@@ -1,0 +1,17 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: the-fabri-studio-api
+  data:
+    mongodb:
+      uri: ${MONGO_URI:mongodb://localhost:27017/the_fabri}
+      auto-index-creation: true
+
+thefabri:
+  studio:
+    name: "THE FABRI"
+    tagline: "We Don't Just Create. We Make It Matter."
+    currency: "INR"
+    contact-email: "hello@thefabri.com"

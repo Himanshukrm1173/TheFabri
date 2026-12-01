@@ -1,0 +1,10 @@
+# Robots.txt for The Fabri (thefabri.com)
+# https://thefabri.com/
+
+User-agent: *
+Allow: /
+Allow: /assets/
+Allow: /site.webmanifest
+
+# Sitemaps
+Sitemap: https://thefabri.com/sitemap.xml

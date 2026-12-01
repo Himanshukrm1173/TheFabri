@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://thefabri.com/</loc>
+    <lastmod>2026-11-24</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://thefabri.com/assets/hero-glass-sculpture-exact.jpg</image:loc>
+      <image:title>The Fabri — Creative Studio Glass Sculpture</image:title>
+      <image:caption>The Fabri official glass sculpture brand visual</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://thefabri.com/assets/hero-glass-sculpture-mobile.jpg</image:loc>
+      <image:title>The Fabri — Mobile Glass Artwork</image:title>
+      <image:caption>Ideas into Extraordinary mobile artwork by The Fabri</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://thefabri.com/assets/hero-dark-sculpture-exact.jpg</image:loc>
+      <image:title>The Fabri — Nocturnal Motion Cinema</image:title>
+      <image:caption>Visions into Pure Cinema by The Fabri</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://thefabri.com/assets/card-laptop-new.jpg</image:loc>
+      <image:title>The Fabri — Flagship Web Engineering</image:title>
+      <image:caption>Bespoke web applications and digital platforms</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://thefabri.com/assets/card-mountain-new.jpg</image:loc>
+      <image:title>The Fabri — Architectural Motion</image:title>
+      <image:caption>Monolithic 3D visualization and brand motion</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://thefabri.com/assets/card-sunset-new.jpg</image:loc>
+      <image:title>The Fabri — Sensory Brand Film</image:title>
+      <image:caption>Cinematic visual storytelling and creative direction</image:caption>
+    </image:image>
+  </url>
+</urlset>
