@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Navbar } from './components/Navbar';
-import { Hero } from './components/Hero';
+import { Hero, defaultHeroSlideIndex, heroSlides } from './components/Hero';
 import { ServicesTicker } from './components/ServicesTicker';
 import { WorkPreview } from './components/WorkPreview';
 import { ServicesBento } from './components/ServicesBento';
@@ -21,8 +21,7 @@ import { initCardSoundListener } from './utils/audio';
 import { LusionFluidCanvas } from './components/LusionFluidCanvas';
 
 export function App() {
-  const [heroMode, setHeroMode] = useState<'light' | 'dark'>('light');
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  const [isDarkMode, setIsDarkMode] = useState(heroSlides[defaultHeroSlideIndex].mode === 'dark');
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [showreelOpen, setShowreelOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
@@ -32,7 +31,6 @@ export function App() {
   // Bright hero image -> Light Mode
   // Dark hero image -> Dark Mode
   const handleHeroSlideChange = (mode: 'light' | 'dark') => {
-    setHeroMode(mode);
     setIsDarkMode(mode === 'dark');
   };
 

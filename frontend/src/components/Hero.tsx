@@ -102,6 +102,8 @@ export const heroSlides = [
   },
 ];
 
+export const defaultHeroSlideIndex = 1;
+
 /**
  * Custom Typewriter Hook
  * Iteratively builds a string slice by slice and returns { displayed, done }.
@@ -141,7 +143,7 @@ export const Hero: React.FC<HeroProps> = ({
   onHeroSlideChange,
   onExploreWork,
 }) => {
-  const [slideIndex, setSlideIndex] = useState(0);
+  const [slideIndex, setSlideIndex] = useState(defaultHeroSlideIndex);
   const [framesReady, setFramesReady] = useState(Boolean(cachedHeroFrames));
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -312,7 +314,7 @@ export const Hero: React.FC<HeroProps> = ({
     syncPlaybackMode();
     window.addEventListener('resize', syncPlaybackMode);
     return () => window.removeEventListener('resize', syncPlaybackMode);
-  }, []);
+  }, [isDarkMode]);
 
   const changeSlide = (newIndex: number) => {
     const nextIndex = (newIndex + heroSlides.length) % heroSlides.length;
