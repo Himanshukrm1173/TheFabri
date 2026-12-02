@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
+import { motion, useMotionValue, useSpring, useTransform, useReducedMotion } from 'framer-motion';
 import { ArrowUp, ArrowDown } from 'lucide-react';
 import { LusionText } from './LusionText';
 import { DarkModeParticleHero } from './DarkModeParticleHero';
@@ -7,8 +7,12 @@ import { NoaBustHero } from './NoaBustHero';
 
 interface HeroProps {
   isDarkMode: boolean;
-  onHeroSlideChange: (mode: 'light' | 'dark') => void;
+  onHeroSlideChange: (mode: 'light' | 'dark', index: number) => void;
+  selectedSlide?: number;
+  alternateLook?: 'paper' | 'color';
   onExploreWork: () => void;
+  primaryCtaLabel?: string;
+  instantCopy?: boolean;
   onWatchShowreel?: () => void;
 }
 
@@ -66,9 +70,23 @@ function loadHeroFrames(): Promise<ImageBitmap[]> {
   return heroFramePromise;
 }
 
+const cinemaScene = {
+  id: 2,
+  key: 'cinematic-dark',
+  mode: 'dark' as const,
+  tag: 'Motion & Cinema • Nocturnal Studio',
+  titleLine1: 'Visions into',
+  highlightWord: 'Pure Cinema.',
+  subtitle:
+    'Cinematic brand storytelling, architectural 3D motion, and dramatic crimson caustic lighting.',
+  bgImage: '/assets/hero-dark-sculpture-exact.jpg',
+  bgMobileImage: '/assets/hero-dark-sculpture-exact.jpg',
+};
+
 export const heroSlides = [
   {
     id: 1,
+    key: 'white-editorial',
     mode: 'light' as const,
     tag: 'The Fabri Presents',
     titleLine1: 'Ideas into',
@@ -78,19 +96,10 @@ export const heroSlides = [
     bgImage: '/assets/hero-glass-sculpture-exact.jpg',
     bgMobileImage: '/assets/hero-glass-sculpture-mobile.jpg',
   },
-  {
-    id: 2,
-    mode: 'dark' as const,
-    tag: 'Motion & Cinema • Nocturnal Studio',
-    titleLine1: 'Visions into',
-    highlightWord: 'Pure Cinema.',
-    subtitle:
-      'Cinematic brand storytelling, architectural 3D motion, and dramatic crimson caustic lighting.',
-    bgImage: '/assets/hero-dark-sculpture-exact.jpg',
-    bgMobileImage: '/assets/hero-dark-sculpture-exact.jpg',
-  },
+  cinemaScene,
   {
     id: 3,
+    key: 'obsidian-3d',
     mode: 'dark' as const,
     tag: 'Living Code • Brutalist Obsidian',
     titleLine1: 'Concepts into',
@@ -100,30 +109,30 @@ export const heroSlides = [
     bgImage: '/assets/card-mountain-new.jpg',
     bgMobileImage: '/assets/card-mountain-new.jpg',
   },
+  { ...cinemaScene, id: 4, key: 'pure-cinema-red' },
 ];
 
 export const defaultHeroSlideIndex = 1;
+export const pureCinemaRedSlideIndex = 3;
 
 /**
  * Custom Typewriter Hook
  * Iteratively builds a string slice by slice and returns { displayed, done }.
  */
-const useTypewriter = (text: string, speed = 38, startDelay = 600) => {
-  const [displayed, setDisplayed] = useState('');
-  const [done, setDone] = useState(false);
+const useTypewriter = (scene: string, text: string, speed = 38, startDelay = 600) => {
+  const [typed, setTyped] = useState({ scene: '', length: 0 });
 
   useEffect(() => {
-    setDisplayed('');
-    setDone(false);
+    setTyped({ scene, length: 0 });
+    if (!text) return;
 
     let intervalId: ReturnType<typeof setInterval> | null = null;
     const timeoutId = setTimeout(() => {
       let index = 0;
       intervalId = setInterval(() => {
         index += 1;
-        setDisplayed(text.slice(0, index));
+        setTyped({ scene, length: index });
         if (index >= text.length) {
-          setDone(true);
           if (intervalId) clearInterval(intervalId);
         }
       }, speed);
@@ -133,17 +142,27 @@ const useTypewriter = (text: string, speed = 38, startDelay = 600) => {
       clearTimeout(timeoutId);
       if (intervalId) clearInterval(intervalId);
     };
-  }, [text, speed, startDelay]);
+  }, [scene, text, speed, startDelay]);
 
-  return { displayed, done };
+  const displayed = typed.scene === scene ? text.slice(0, typed.length) : '';
+  return { displayed, done: displayed === text };
 };
 
 export const Hero: React.FC<HeroProps> = ({
-  isDarkMode,
+  isDarkMode: isGlobalDarkMode,
   onHeroSlideChange,
   onExploreWork,
+  primaryCtaLabel = 'Explore Our Work',
+  instantCopy = false,
+  selectedSlide,
+  alternateLook,
 }) => {
-  const [slideIndex, setSlideIndex] = useState(defaultHeroSlideIndex);
+  const reduceMotion = useReducedMotion();
+  const [internalSlide, setSlideIndex] = useState(defaultHeroSlideIndex);
+  const slideIndex = selectedSlide ?? internalSlide;
+  const isOriginalCinema = slideIndex === pureCinemaRedSlideIndex;
+  const isDarkMode = isGlobalDarkMode || isOriginalCinema;
+  const sceneLook = isOriginalCinema ? undefined : alternateLook;
   const [framesReady, setFramesReady] = useState(Boolean(cachedHeroFrames));
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -158,13 +177,37 @@ export const Hero: React.FC<HeroProps> = ({
   const gazeShiftY = useSpring(useTransform(cursorY, [0, 1], [-12, 12]), gazeSpring);
 
   const currentSlide = heroSlides[slideIndex];
+  const accent = isOriginalCinema ? 'text-[#D92638]' : 'text-fabri-accent';
   const fullHeadline = `${currentSlide.titleLine1}\n${currentSlide.highlightWord}`;
-  const { displayed, done } = useTypewriter(fullHeadline, 38, 600);
+  const animateHeadline = isOriginalCinema ? !reduceMotion : !instantCopy;
+  const typed = useTypewriter(currentSlide.key, animateHeadline ? fullHeadline : '');
+  const { displayed, done } = animateHeadline ? typed : { displayed: fullHeadline, done: true };
+  const typingCinemaHeadline = isOriginalCinema && !done;
 
   // Split typed text across the newline so line 2 keeps The Fabri's serif italic highlight
   const newlineIdx = displayed.indexOf('\n');
   const typedLine1 = newlineIdx === -1 ? displayed : displayed.slice(0, newlineIdx);
   const typedLine2 = newlineIdx === -1 ? '' : displayed.slice(newlineIdx + 1);
+  const highlightClass = 'font-serif italic font-bold tracking-tight transition-colors duration-500';
+  const headline = (
+    <>
+      <span>{typedLine1}</span>
+      {newlineIdx !== -1 && (
+        <>
+          <br />
+          {done ? (
+            <LusionText text={currentSlide.highlightWord}
+              className={`${highlightClass} ${isDarkMode ? accent : 'text-[#7B1427]'}`} />
+          ) : (
+            <span className={`${highlightClass} ${accent}`}>{typedLine2}</span>
+          )}
+        </>
+      )}
+      {!done && (
+        <span aria-hidden="true" className={`inline-block w-[2px] h-[1.1em] align-middle ml-[2px] animate-blink ${isDarkMode ? 'bg-white' : 'bg-[#111111]'}`} />
+      )}
+    </>
+  );
 
   // Desktop Butter-Smooth Canvas Frame Scrubbing & Fallback Video Scrubbing (>= 1024px)
   useEffect(() => {
@@ -320,7 +363,7 @@ export const Hero: React.FC<HeroProps> = ({
     const nextIndex = (newIndex + heroSlides.length) % heroSlides.length;
     setSlideIndex(nextIndex);
     const targetSlide = heroSlides[nextIndex];
-    onHeroSlideChange(targetSlide.mode);
+    onHeroSlideChange(targetSlide.mode, nextIndex);
   };
 
   const handleNext = () => changeSlide(slideIndex + 1);
@@ -329,22 +372,33 @@ export const Hero: React.FC<HeroProps> = ({
   return (
     <section
       id="home"
+      data-hero-scene={currentSlide.key}
       className={`relative z-20 w-full font-sans overflow-x-hidden flex flex-col lg:block lg:min-h-screen transition-colors duration-700 ${
         isDarkMode
-          ? 'bg-black text-[#F4F3EF] selection:bg-[#D92638] selection:text-white min-h-[720px] sm:min-h-[800px]'
+          ? 'bg-fabri-ink text-fabri-paper selection:bg-fabri-paper selection:text-fabri-ink min-h-[720px] sm:min-h-[800px]'
           : 'bg-white text-neutral-900 selection:bg-[#EAECE9] selection:text-[#1C2E1E]'
       }`}
     >
       {/* 1. Background: Slide 3 Dark -> Noa 66,000-Dot Bust | Other Dark -> Particle Fluid | Light -> Scrubbing Video */}
-      {isDarkMode ? (
+      {reduceMotion && !sceneLook ? <div className="pointer-events-none absolute inset-0 z-0" aria-hidden="true">
+        <img src={currentSlide.bgImage} alt="" className="h-full w-full object-cover object-right" />
+        <div className={`absolute inset-0 bg-gradient-to-r ${isDarkMode ? 'from-black via-black/75' : 'from-white via-white/85'} to-transparent`} />
+      </div> : sceneLook ? <div className="fabri-alt-hero pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true" /> : isDarkMode ? (
         <div
           className={`absolute inset-0 z-0 overflow-hidden pointer-events-none ${
             slideIndex === 2 ? 'bg-[#050507]' : 'bg-black'
           }`}
         >
-          {slideIndex === 2 ? <NoaBustHero /> : <DarkModeParticleHero />}
+          {slideIndex === 2 ? <NoaBustHero /> : !typingCinemaHeadline && (
+            <DarkModeParticleHero
+              key={isOriginalCinema ? 'original-red' : 'cinematic-dark'}
+              introFallbackSrc={isOriginalCinema ? currentSlide.bgImage : undefined}
+            />
+          )}
           {/* Subtle left readability vignette over particles */}
-          <div className="hidden lg:block absolute inset-y-0 left-0 w-[44%] pointer-events-none bg-gradient-to-r from-black/75 via-black/30 to-transparent" />
+          <div className={`absolute inset-y-0 left-0 w-full lg:w-[67%] pointer-events-none bg-gradient-to-r from-black/90 via-black/65 to-transparent ${
+            isOriginalCinema ? 'max-md:[mask-image:linear-gradient(to_bottom,transparent_18%,black_32%)]' : ''
+          }`} />
           <div className="absolute bottom-0 inset-x-0 h-14 pointer-events-none bg-gradient-to-t from-[#0D0D0D] to-transparent" />
         </div>
       ) : (
@@ -396,7 +450,7 @@ export const Hero: React.FC<HeroProps> = ({
           isDarkMode ? 'bg-transparent min-h-[720px] sm:min-h-[800px]' : 'bg-white lg:bg-transparent'
         }`}
       >
-        <main
+        <div
           id="spade-hero"
           className="w-full max-w-7xl mx-auto px-6 py-12 flex-1 flex flex-col justify-center relative"
         >
@@ -412,59 +466,40 @@ export const Hero: React.FC<HeroProps> = ({
 
             {/* Typewriter Headline (Preserved Text) */}
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
+              initial={instantCopy ? false : { opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6 }}
             >
-              <h1
+              <h1 aria-label={typingCinemaHeadline ? fullHeadline.replace('\n', ' ') : undefined}
+                data-cinema-typing={typingCinemaHeadline ? '' : undefined}
                 className={`text-5xl md:text-6xl lg:text-[84px] xl:text-[92px] font-bold tracking-[-0.03em] leading-[1.06] mb-6 select-none w-full whitespace-pre-wrap transition-colors duration-500 ${
                   isDarkMode ? 'text-white' : 'text-[#111111]'
                 }`}
               >
-                <span>{typedLine1}</span>
-                {newlineIdx !== -1 && (
-                  <>
-                    <br />
-                    {done ? (
-                      <LusionText
-                        text={currentSlide.highlightWord}
-                        className={`font-serif italic font-bold tracking-tight transition-colors duration-500 ${
-                          isDarkMode ? 'text-[#D92638]' : 'text-[#7B1427]'
-                        }`}
-                      />
-                    ) : (
-                      <span
-                        className={`font-serif italic font-bold tracking-tight transition-colors duration-500 ${
-                          isDarkMode ? 'text-[#D92638]' : 'text-[#7B1427]'
-                        }`}
-                      >
-                        {typedLine2}
-                      </span>
-                    )}
-                  </>
-                )}
-                {!done && (
-                  <span
-                    className={`inline-block w-[2px] h-[1.1em] align-middle ml-[2px] animate-blink ${
-                      isDarkMode ? 'bg-white' : 'bg-[#111111]'
-                    }`}
-                  />
-                )}
+                {typingCinemaHeadline ? (
+                  <span className="grid" aria-hidden="true">
+                    <span className="invisible col-start-1 row-start-1">
+                      {currentSlide.titleLine1}<br />
+                      <span className={`inline-block ${highlightClass}`}>{currentSlide.highlightWord}</span>
+                    </span>
+                    <span className="col-start-1 row-start-1" data-cinema-typed-copy>{headline}</span>
+                  </span>
+                ) : headline}
               </h1>
             </motion.div>
 
             {/* Secondary Description Text */}
             <motion.div
-              initial={{ opacity: 0, y: 16 }}
+              initial={instantCopy ? false : { opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.1 }}
             >
               <p
                 className={`text-[15px] sm:text-[17px] md:text-[18px] leading-[1.55] font-normal mb-8 sm:mb-10 max-w-[460px] transition-colors duration-500 ${
-                  isDarkMode ? 'text-white/75' : 'text-[#555555]'
+                  isDarkMode ? 'text-white/90' : 'text-[#555555]'
                 }`}
               >
-                {currentSlide.subtitle}
+                {instantCopy ? 'Custom websites, AI videos, and design for your next launch.' : currentSlide.subtitle}
               </p>
             </motion.div>
 
@@ -474,28 +509,29 @@ export const Hero: React.FC<HeroProps> = ({
                 onClick={onExploreWork}
                 className={`inline-flex items-center justify-center gap-2 px-6 sm:px-7 py-3 sm:py-3.5 rounded-full text-[13px] sm:text-[14px] font-medium transition-all shadow-md hover:scale-[1.01] active:scale-[0.99] whitespace-nowrap ${
                   isDarkMode
-                    ? 'bg-white hover:bg-cream-100 text-[#111111] shadow-white/10'
+                    ? 'bg-fabri-paper hover:bg-cream-200 text-fabri-ink shadow-white/10'
                     : 'bg-[#111111] hover:bg-black text-white shadow-[0_2px_8px_rgba(0,0,0,0.12)]'
                 }`}
               >
-                <span>Explore Our Work</span>
+                <span>{primaryCtaLabel}</span>
                 <span className="font-sans text-sm">→</span>
               </button>
             </div>
           </div>
 
-          {/* Desktop Slide Counter & Navigation (>= lg) */}
-          <div className="hidden lg:flex flex-col items-end justify-center gap-2.5 absolute right-6 top-1/2 -translate-y-1/2 pointer-events-auto">
+          <div role="group" aria-label="Hero scenes"
+            className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 lg:absolute lg:right-6 lg:top-1/2 lg:mt-0 lg:-translate-y-1/2 lg:flex-col lg:items-end lg:gap-2.5 pointer-events-auto">
             <span
-              className={`text-[12px] font-mono font-medium tracking-wider transition-colors ${
+              aria-live="polite"
+              className={`basis-full text-[12px] font-mono font-medium tracking-wider transition-colors lg:basis-auto ${
                 isDarkMode ? 'text-white/60' : 'text-[#555555]'
               }`}
             >
-              0{currentSlide.id} / 0{heroSlides.length}
+              Scene 0{currentSlide.id} / 0{heroSlides.length}
             </span>
 
             <div
-              className={`w-[1.5px] h-14 relative overflow-hidden rounded-full transition-colors ${
+              className={`hidden lg:block w-[1.5px] h-14 relative overflow-hidden rounded-full transition-colors ${
                 isDarkMode ? 'bg-white/20' : 'bg-black/15'
               }`}
             >
@@ -509,18 +545,20 @@ export const Hero: React.FC<HeroProps> = ({
               />
             </div>
 
-            <div className="flex flex-col gap-1.5 mt-1">
+            <div className="flex gap-1 lg:mt-1 lg:flex-col lg:gap-1.5">
               <button
+                type="button"
                 onClick={handlePrev}
-                className="apple-glass-pill w-7 h-7 rounded-full flex items-center justify-center text-xs transition-transform hover:scale-110 active:scale-95"
+                className="apple-glass-pill flex h-11 w-11 items-center justify-center rounded-full text-xs motion-safe:transition-transform motion-safe:hover:scale-110 motion-safe:active:scale-95 lg:h-7 lg:w-7"
                 aria-label="Previous slide"
                 title="Previous slide"
               >
                 <ArrowUp className="w-3.5 h-3.5" />
               </button>
               <button
+                type="button"
                 onClick={handleNext}
-                className="apple-glass-pill w-7 h-7 rounded-full flex items-center justify-center text-xs transition-transform hover:scale-110 active:scale-95"
+                className="apple-glass-pill flex h-11 w-11 items-center justify-center rounded-full text-xs motion-safe:transition-transform motion-safe:hover:scale-110 motion-safe:active:scale-95 lg:h-7 lg:w-7"
                 aria-label="Next slide"
                 title="Next slide"
               >
@@ -528,26 +566,30 @@ export const Hero: React.FC<HeroProps> = ({
               </button>
             </div>
 
-            <div className="flex flex-col gap-2 mt-3 items-center">
-              {heroSlides.map((s, idx) => (
-                <button
-                  key={s.id}
-                  onClick={() => changeSlide(idx)}
-                  className={`w-2.5 rounded-full transition-all duration-300 ${
-                    slideIndex === idx
-                      ? isDarkMode
-                        ? 'h-6 bg-white'
-                        : 'h-6 bg-[#111111]'
-                      : isDarkMode
-                      ? 'h-2.5 bg-white/30 hover:bg-white/60'
-                      : 'h-2.5 bg-black/20 hover:bg-black/50'
-                  }`}
-                  title={`Slide 0${s.id} · ${s.highlightWord}`}
-                />
-              ))}
+            <div className="flex items-center lg:mt-3 lg:flex-col">
+              {heroSlides.map((s, idx) => {
+                const label = `Slide 0${s.id} · ${s.highlightWord}${idx === pureCinemaRedSlideIndex ? ' (Original Red)' : ''}`;
+                const selected = slideIndex === idx;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => changeSlide(idx)}
+                    aria-label={label}
+                    aria-pressed={selected}
+                    data-hero-scene-option={s.key}
+                    className="flex h-11 w-11 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] lg:h-7 lg:w-7"
+                    title={label}
+                  >
+                    <span aria-hidden="true" className={`rounded-full motion-safe:transition-all ${
+                      selected ? 'h-2.5 w-6 bg-current lg:h-6 lg:w-2.5' : 'h-2.5 w-2.5 bg-current opacity-40'
+                    }`} />
+                  </button>
+                );
+              })}
             </div>
           </div>
-        </main>
+        </div>
       </div>
     </section>
   );

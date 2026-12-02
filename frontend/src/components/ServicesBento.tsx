@@ -1,10 +1,11 @@
 import React, { useState, useRef } from 'react';
-import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
+import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
 import { servicesData } from '../data/services';
 import { ServiceModal } from './ServiceModal';
 import { ServiceItem } from '../types';
 import { Monitor, Film, Layout, Palette, Cpu, ArrowUpRight, CheckCircle2 } from 'lucide-react';
 import { LusionText } from './LusionText';
+import './fabri-motion-pass.css';
 
 interface ServicesBentoProps {
   isDarkMode: boolean;
@@ -25,6 +26,22 @@ interface LusionServiceCardProps {
   isDarkMode: boolean;
   isHighlighted: boolean;
   onSelect: () => void;
+  onPreview: () => void;
+}
+
+function ServicePrism({ service, animate = false, inline = false }: { service: string; animate?: boolean; inline?: boolean }) {
+  return (
+    <div className={inline ? 'fm-prism fm-prism-inline' : 'fm-prism fm-prism-shared'} aria-hidden="true">
+      <div className="fm-prism-facet" />
+      <div
+        key={service}
+        data-prism-service={service}
+        className={'fm-prism-shapes' + (animate ? ' fm-prism-assemble' : '')}
+      >
+        <span /><span />{service !== 'ai-automation' && <span />}
+      </div>
+    </div>
+  );
 }
 
 const LusionServiceCard: React.FC<LusionServiceCardProps> = ({
@@ -33,8 +50,10 @@ const LusionServiceCard: React.FC<LusionServiceCardProps> = ({
   isDarkMode,
   isHighlighted,
   onSelect,
+  onPreview,
 }) => {
   const cardRef = useRef<HTMLDivElement>(null);
+  const reducedMotion = useReducedMotion();
   const [isHovered, setIsHovered] = useState(false);
   const [glarePos, setGlarePos] = useState({ x: 0, y: 0 });
 
@@ -52,8 +71,8 @@ const LusionServiceCard: React.FC<LusionServiceCardProps> = ({
   const shadowX = useSpring(useTransform(mouseX, [-0.5, 0.5], [10, -10]), springConfig);
   const shadowY = useSpring(useTransform(mouseY, [-0.5, 0.5], [14, 26]), springConfig);
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!cardRef.current) return;
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!cardRef.current || !isHovered) return;
     const rect = cardRef.current.getBoundingClientRect();
     const x = (e.clientX - rect.left) / rect.width - 0.5;
     const y = (e.clientY - rect.top) / rect.height - 0.5;
@@ -62,7 +81,10 @@ const LusionServiceCard: React.FC<LusionServiceCardProps> = ({
     setGlarePos({ x: e.clientX - rect.left, y: e.clientY - rect.top });
   };
 
-  const handleMouseEnter = () => {
+  const handlePointerEnter = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== 'mouse' || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    onPreview();
+    if (reducedMotion) return;
     setIsHovered(true);
   };
 
@@ -76,10 +98,15 @@ const LusionServiceCard: React.FC<LusionServiceCardProps> = ({
     <div
       ref={cardRef}
       onClick={onSelect}
-      onMouseMove={handleMouseMove}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-      className={`${service.colSpan || 'col-span-1'} group relative cursor-pointer select-none`}
+      role="button"
+      tabIndex={0}
+      aria-label={service.id === 'ai-automation' ? 'Try Our Chatbot' : 'Learn about ' + service.title}
+      onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelect(); } }}
+      onFocus={event => { if (event.currentTarget.matches(':focus-visible')) onPreview(); }}
+      onPointerMove={handlePointerMove}
+      onPointerEnter={handlePointerEnter}
+      onPointerLeave={handleMouseLeave}
+      className={`${service.colSpan || 'col-span-1'} fm-service-card group relative cursor-pointer select-none`}
       style={{ perspective: 1000 }}
     >
       {/* 1. Lusion Dynamic Perspective Floor Shadow */}
@@ -124,7 +151,7 @@ const LusionServiceCard: React.FC<LusionServiceCardProps> = ({
                 className="apple-glass-pill w-12 h-12 rounded-2xl flex items-center justify-center transition-transform duration-300 group-hover:scale-105"
                 style={{ transform: 'translateZ(25px)' }}
               >
-                <Icon className={`w-6 h-6 ${isDarkMode ? 'text-[#C6FF4D]' : 'text-burgundy'}`} />
+                <Icon className={`w-6 h-6 ${isDarkMode ? 'text-fabri-accent' : 'text-burgundy'}`} />
               </div>
               <span className={`text-[12px] font-mono tracking-wider uppercase font-semibold ${
                 isDarkMode ? 'text-white/70' : 'text-ink-600'
@@ -137,9 +164,11 @@ const LusionServiceCard: React.FC<LusionServiceCardProps> = ({
               className="apple-glass-pill text-xs font-mono px-3 py-1.5 rounded-full font-medium"
               style={{ transform: 'translateZ(25px)' }}
             >
-              From {service.startingPrice}
+              {service.startingPrice}
             </span>
           </div>
+
+          <ServicePrism service={service.id} inline />
 
           {/* Title with Lusion Sliding Arrow Prefix */}
           <div className="flex items-center overflow-hidden mb-4" style={{ transform: 'translateZ(30px)' }}>
@@ -147,11 +176,11 @@ const LusionServiceCard: React.FC<LusionServiceCardProps> = ({
               isHovered 
                 ? 'w-5 opacity-100 translate-x-0 mr-1.5' 
                 : 'w-0 opacity-0 -translate-x-3 mr-0'
-            } ${isDarkMode ? 'text-[#D92638]' : 'text-burgundy'}`}>
+            } ${isDarkMode ? 'text-fabri-accent' : 'text-burgundy'}`}>
               →
             </span>
             <h3 className={`text-2xl sm:text-3xl font-display font-medium tracking-tight transition-colors ${
-              isDarkMode ? 'text-white group-hover:text-[#D92638]' : 'text-ink-900 group-hover:text-burgundy'
+              isDarkMode ? 'text-white group-hover:text-fabri-accent' : 'text-ink-900 group-hover:text-burgundy'
             }`}>
               {service.title}
             </h3>
@@ -168,7 +197,7 @@ const LusionServiceCard: React.FC<LusionServiceCardProps> = ({
             {service.features.map((feature, idx) => (
               <li key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm">
                 <CheckCircle2 className={`w-4 h-4 mt-0.5 flex-shrink-0 ${
-                  isDarkMode ? 'text-[#C6FF4D]' : 'text-burgundy'
+                  isDarkMode ? 'text-fabri-accent' : 'text-burgundy'
                 }`} />
                 <span className={isDarkMode ? 'text-white/80' : 'text-ink-700'}>
                   {feature}
@@ -188,11 +217,11 @@ const LusionServiceCard: React.FC<LusionServiceCardProps> = ({
           <div
             className={`inline-flex items-center gap-2 text-xs sm:text-sm font-semibold transition-all group-hover:translate-x-1 ${
               isDarkMode 
-                ? 'text-[#C6FF4D] group-hover:text-white' 
+                ? 'text-fabri-accent group-hover:text-white'
                 : 'text-ink-900 group-hover:text-burgundy'
             }`}
           >
-            <span>View Scope & Deliverables</span>
+            <span>{service.id === 'ai-automation' ? 'Try Our Chatbot' : 'View Scope & Deliverables'}</span>
             <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </div>
 
@@ -211,29 +240,33 @@ const LusionServiceCard: React.FC<LusionServiceCardProps> = ({
 
 export const ServicesBento: React.FC<ServicesBentoProps> = ({ isDarkMode, onSelectService }) => {
   const [activeService, setActiveService] = useState<ServiceItem | null>(null);
+  const [prismService, setPrismService] = useState<string | null>(null);
   return (
     <section id="services" className="py-24 px-6 md:px-12 transition-colors duration-700 bg-transparent">
       <div className="max-w-[1400px] mx-auto">
         
         {/* Section Header */}
-        <div className="max-w-3xl mb-16">
-          <h2 className={`text-4xl sm:text-5xl md:text-6xl font-display font-medium tracking-tight leading-[1.1] mb-6 transition-colors ${
-            isDarkMode ? 'text-white' : 'text-ink-900'
-          }`}>
-            Everything Your Brand Needs to{' '}
-            <LusionText
-              text="Stand Out."
-              className={`font-serif-italic font-bold transition-colors ${
-                isDarkMode ? 'text-[#D92638]' : 'text-[#7B1427]'
-              }`}
-            />
-          </h2>
-          
-          <p className={`text-base sm:text-lg font-normal leading-relaxed transition-colors ${
-            isDarkMode ? 'text-white/70' : 'text-ink-500'
-          }`}>
-            We reject the separation of design and engineering. Every product we build fuses aesthetic distinction, creative innovation, and production performance.
-          </p>
+        <div className="fm-services-intro mb-16">
+          <div className="max-w-3xl">
+            <h2 className={`text-4xl sm:text-5xl md:text-6xl font-display font-medium tracking-tight leading-[1.1] mb-6 transition-colors ${
+              isDarkMode ? 'text-white' : 'text-ink-900'
+            }`}>
+              Everything Your Brand Needs to{' '}
+              <LusionText
+                text="Stand Out."
+                className={`font-serif-italic font-bold transition-colors ${
+                  isDarkMode ? 'text-fabri-accent' : 'text-[#7B1427]'
+                }`}
+              />
+            </h2>
+
+            <p className={`text-base sm:text-lg font-normal leading-relaxed transition-colors ${
+              isDarkMode ? 'text-white/70' : 'text-ink-500'
+            }`}>
+              We build custom websites, create AI videos, and make chatbots that answer questions and help people get in touch.
+            </p>
+          </div>
+          <ServicePrism key={prismService ?? 'initial'} service={prismService ?? 'web-dev'} animate={prismService !== null} />
         </div>
 
         {/* Asymmetric Bento Grid */}
@@ -247,7 +280,8 @@ export const ServicesBento: React.FC<ServicesBentoProps> = ({ isDarkMode, onSele
                 index={index}
                 isDarkMode={isDarkMode}
                 isHighlighted={isHighlighted}
-                onSelect={() => setActiveService(service)}
+                onPreview={() => setPrismService(service.id)}
+                onSelect={() => service.id === 'ai-automation' ? onSelectService('Chatbots') : setActiveService(service)}
               />
             );
           })}

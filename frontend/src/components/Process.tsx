@@ -1,3 +1,4 @@
+import { visibilityBudget } from '../utils/visibleFrames';
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { LusionText } from './LusionText';
@@ -104,6 +105,8 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
   const trackRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const fallbackRef = useRef<HTMLImageElement>(null);
+  const [videoFailed, setVideoFailed] = useState(false);
   const cloudCanvasRef = useRef<HTMLCanvasElement>(null);
   const isDarkRef = useRef(isDarkMode);
   const [videoSrc, setVideoSrc] = useState(VIDEO_1080P);
@@ -116,10 +119,10 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
     {
       num: '01',
       title: 'Discover',
-      tagline: 'Deconstruct & Strategize',
+      tagline: 'Understand the brief',
       icon: Compass,
       description:
-        'We immerse ourselves in your brand world, competitive ecosystem, and target audience motivations. We clarify the core problem before pushing a single pixel.',
+        'We talk through what you need, who it is for, and what success looks like. Then we agree on scope.',
       milestones: [
         'Strategic Briefing & Brand Audit',
         'Competitive Landscape & Gap Mapping',
@@ -127,15 +130,15 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
         'Art Direction Moodboards & Visual North Star',
       ],
       deliverable: 'Strategic Blueprint & Creative Direction Doc',
-      duration: 'Week 1',
+      duration: 'Brief',
     },
     {
       num: '02',
       title: 'Design',
-      tagline: 'Sculpt & Prototype',
+      tagline: 'Agree on the direction',
       icon: PenTool,
       description:
-        'Translating strategy into arresting visual form. We craft bespoke typography hierarchies, layout systems, 3D assets, and interactive Figma prototypes.',
+        'We sketch the layout or storyboard and show you the direction before we build.',
       milestones: [
         'Information Architecture & Wireframes',
         'Custom Design Systems & Component Libraries',
@@ -143,39 +146,39 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
         'Micro-Interactions & Motion Choreography',
       ],
       deliverable: 'Interactive Figma Prototype & Design Tokens',
-      duration: 'Week 2',
+      duration: 'Preview',
     },
     {
       num: '03',
       title: 'Develop',
-      tagline: 'Engineer & Integrate',
+      tagline: 'Build and test',
       icon: Code2,
       description:
-        'Writing clean, resilient, high-performance code. We build modern React/TypeScript frontends, headless content architectures, and fluid interactive motion.',
+        'We build the agreed design, then check how it looks and works on different screens.',
       milestones: [
         'Component Architecture & State Logic',
-        'Responsive Precision Across 10+ Viewports',
+        'Responsive layout checks',
         'Motion Choreography & Performance Tuning',
-        'Sub-Second Performance & Core Web Vitals Tuning',
+        'Performance checks',
       ],
       deliverable: 'Staging Environment & Production Codebase',
-      duration: 'Week 3',
+      duration: 'Build',
     },
     {
       num: '04',
       title: 'Deliver',
-      tagline: 'Refine & Deploy',
+      tagline: 'Launch or hand over',
       icon: Rocket,
       description:
-        'Rigorous cross-browser stress-testing, analytics orchestration, and frictionless zero-downtime deployment. We ensure your brand launches with maximum impact.',
+        'We work through final feedback and hand over the files or help launch on your chosen hosting, as agreed.',
       milestones: [
         'Cross-Browser & Device Regression QA',
         'Technical SEO, Metadata & OpenGraph Setup',
         'DNS Domain Configuration & SSL Encryption',
-        'Post-Launch Warranty & Growth Playbook',
+        'Handover and agreed support',
       ],
       deliverable: 'Live Production Flagship & Handover Kit',
-      duration: 'Week 4',
+      duration: 'Launch',
     },
   ];
 
@@ -196,15 +199,24 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
     const video = videoRef.current;
     const canvas = cloudCanvasRef.current;
     if (!track || !content || !video || !canvas) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) { setVideoFailed(true); return; }
 
     // Setup WebGL Cloud Renderer
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    const renderer = new THREE.WebGLRenderer({
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
       canvas,
       alpha: true,
       antialias: false,
       powerPreference: 'high-performance',
     });
+    } catch {
+      setVideoFailed(true);
+      return;
+    }
+    const frameBudget = visibilityBudget(track);
     renderer.setPixelRatio(dpr);
     renderer.setSize(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight, false);
 
@@ -257,6 +269,9 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
       // Train moves FORWARD smoothly as you scroll down (video scrubs 0.78 -> 0.0)
       const moveProgress = Math.min(1, p / 0.92);
       targetClipProgress = 0.78 * (1.0 - moveProgress);
+      if (fallbackRef.current) {
+        fallbackRef.current.style.transform = 'scale(1.12) translateX(' + (5 - 10 * moveProgress) + '%)';
+      }
 
       // Minimal subtle mist at the very end (p: 0.90 -> 1.0)
       bottomCloudTarget = Math.max(0, Math.min(0.55, (p - 0.9) / 0.1));
@@ -272,6 +287,8 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
     };
 
     const tick = (now: number) => {
+      rafId = requestAnimationFrame(tick);
+      if (!frameBudget.shouldDraw()) return;
       computeScrollProgress();
       currentClipProgress += (targetClipProgress - currentClipProgress) * 0.12;
       syncSeek();
@@ -285,7 +302,6 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
       cloudMat.uniforms.uIsDark.value += ((isDarkRef.current ? 1.0 : 0.0) - cloudMat.uniforms.uIsDark.value) * 0.1;
 
       renderer.render(cloudScene, cloudCam);
-      rafId = requestAnimationFrame(tick);
     };
 
     const handleSeeked = () => {
@@ -297,6 +313,7 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
 
     return () => {
       cancelAnimationFrame(rafId);
+      frameBudget.dispose();
       window.removeEventListener('resize', handleResize);
       video.removeEventListener('seeked', handleSeeked);
       cloudGeo.dispose();
@@ -387,13 +404,18 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
 
         {/* Sticky Full-Viewport Scrubbed Aerial Video + Real-Time Volumetric Clouds */}
         <div className="sticky top-0 h-screen w-full overflow-hidden z-0 pointer-events-none">
+          <img ref={fallbackRef} src="/assets/train-fallback.svg" alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />
           <video
             ref={videoRef}
+            onError={() => setVideoFailed(true)}
+            onLoadedData={() => setVideoFailed(false)}
+            aria-hidden="true"
+            style={videoFailed ? { visibility: 'hidden' } : undefined}
             src={videoSrc}
             poster={POSTER_URL}
             muted
             playsInline
-            preload="auto"
+            preload="metadata"
             className={`w-full h-full object-cover object-center transition-all duration-700 ${
               isDarkMode ? 'brightness-90 contrast-105' : 'brightness-100'
             }`}
@@ -424,7 +446,7 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
               <span className="block">
                 <LusionText
                   text="Final Pixel."
-                  className="font-serif-italic font-bold text-[#D92638]"
+                  className="font-serif-italic font-bold text-fabri-accent"
                 />
               </span>
             </h2>
@@ -433,7 +455,7 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
               className="max-w-xl text-sm sm:text-base md:text-lg text-[#F7F5EF]/90 leading-relaxed font-normal"
               style={{ textShadow: '0 4px 20px rgba(0,0,0,0.75)' }}
             >
-              Our creative process is disciplined yet radically experimental. We eliminate ambiguity and deliver unforgettable digital work on predictable timelines.
+              From first conversation to launch, you’ll know what we’re making and what to review next.
             </p>
           </div>
 
@@ -459,7 +481,7 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
               className="text-2xl sm:text-3xl font-display font-semibold tracking-tight text-[#F9F9F9] mb-3"
               style={{ textShadow: '0 6px 24px rgba(0,0,0,0.8)' }}
             >
-              Zero Scope Drift
+              Clear Scope
             </h3>
             <p
               className="text-sm text-white/90 leading-relaxed font-normal"

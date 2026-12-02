@@ -7,14 +7,16 @@
     --bg-primary: #F4F3EF;
     --text-primary: #111111;
     --accent-red: #7B1427;
+    --fabri-accent: 123 20 39;
     --dot-red: #D9383A;
   }
 
   .dark {
     --bg-primary: #0D0D0D;
     --text-primary: #F4F3EF;
-    --accent-red: #ff0026;
-    --dot-red: #ff0026;
+    --accent-red: #FF8796;
+    --fabri-accent: 255 135 150;
+    --dot-red: #FF8796;
   }
 
   * {

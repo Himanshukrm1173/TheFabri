@@ -1,4 +1,5 @@
-import React, { useEffect, useRef } from 'react';
+import { visibilityBudget } from '../utils/visibleFrames';
+import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 
 /**
@@ -290,6 +291,11 @@ const FLUID_DISPLAY_FRAG = /* glsl */ `
   }
 `;
 
+const morphStart = 2.0;
+const morphEnd = 3.4;
+const scatterStart = 4.5;
+const scatterEnd = 6.5;
+
 const PARTICLE_SIM_FRAG = /* glsl */ `
   precision highp float;
   varying vec2 vUv;
@@ -302,6 +308,7 @@ const PARTICLE_SIM_FRAG = /* glsl */ `
   uniform sampler2D uFluidDensity;
   uniform float uTime;
   uniform float uIntroTime;
+  uniform float uMonogramGatherDuration;
   uniform float uHZ;
   uniform mat4 uProjMatrix;
   uniform mat4 uModelMatrix;
@@ -371,6 +378,13 @@ const PARTICLE_SIM_FRAG = /* glsl */ `
     vec3 posF = texture2D(uTexF, vUv).xyz;
     vec3 posFabri = texture2D(uTexFabri, vUv).xyz;
 
+    // Let the particles gather visibly before handing off to the existing morph.
+    if (uIntroTime < uMonogramGatherDuration) {
+      float gather = smoothstep(0.0, uMonogramGatherDuration, uIntroTime);
+      gl_FragColor = vec4(mix(origin, posF, mix(0.25, 1.0, gather)), 1.0);
+      return;
+    }
+
     // Sample mouse fluid
     float localDensity = 0.0;
     vec3 fluidFlow = vec3(0.0);
@@ -389,8 +403,8 @@ const PARTICLE_SIM_FRAG = /* glsl */ `
     // 2.0 - 3.4s: morph "F." -> "The Fabri"
     // 3.4 - 4.5s: hold "The Fabri"
     // 4.5 - 6.5s: scatter & settle into sculpted ring shape
-    float morphToFabri = smoothstep(2.0, 3.4, uIntroTime);
-    float scatterBlend = smoothstep(4.5, 6.5, uIntroTime);
+    float morphToFabri = smoothstep(${morphStart.toFixed(1)}, ${morphEnd.toFixed(1)}, uIntroTime);
+    float scatterBlend = smoothstep(${scatterStart.toFixed(1)}, ${scatterEnd.toFixed(1)}, uIntroTime);
 
     if (scatterBlend < 0.999) {
       vec3 textTarget = mix(posF, posFabri, morphToFabri);
@@ -517,8 +531,9 @@ const PARTICLE_RENDER_FRAG = /* glsl */ `
   }
 `;
 
-export const DarkModeParticleHero: React.FC = () => {
+export function DarkModeParticleHero({ introFallbackSrc }: { introFallbackSrc?: string }) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [staticFallback, setStaticFallback] = useState(false);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -528,11 +543,18 @@ export const DarkModeParticleHero: React.FC = () => {
     const height = container.clientHeight || window.innerHeight;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: false,
-      alpha: false,
-      powerPreference: 'high-performance',
-    });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: false,
+        alpha: false,
+        powerPreference: 'high-performance',
+      });
+    } catch (error) {
+      if (!introFallbackSrc) throw error;
+      setStaticFallback(true);
+      return;
+    }
     renderer.setPixelRatio(dpr);
     renderer.setSize(width, height);
     renderer.setClearColor(0x000000, 1);
@@ -745,13 +767,15 @@ export const DarkModeParticleHero: React.FC = () => {
     const invGroupMatrix = particleGroup.matrixWorld.clone().invert();
 
     // Build "F." and "The Fabri" target textures in theme font (Instrument Serif italic)
-    const textOffsetX = isMobile ? -0.4 : 1;
+    const mobileIntro = isMobile && Boolean(introFallbackSrc);
+    const textOffsetX = mobileIntro ? 0.02 : isMobile ? -0.4 : 1;
+    const textOffsetY = mobileIntro ? 0.98 : 0.05;
     const fScaleW = isMobile ? 2.4 : 3.4;
     const fScaleH = isMobile ? 0.9 : 1.15;
     const fabriScaleW = isMobile ? 2.85 : 4.3;
     const fabriScaleH = isMobile ? 0.95 : 1.25;
-    let texF = createTextTargetTexture('F.', 260, texSize, invGroupMatrix, fScaleW, fScaleH, textOffsetX, 0.05, 8);
-    let texFabri = createTextTargetTexture('The Fabri', 175, texSize, invGroupMatrix, fabriScaleW, fabriScaleH, textOffsetX, 0.05, 16);
+    let texF = createTextTargetTexture('F.', 260, texSize, invGroupMatrix, fScaleW, fScaleH, textOffsetX, textOffsetY, 8);
+    let texFabri = createTextTargetTexture('The Fabri', 175, texSize, invGroupMatrix, fabriScaleW, fabriScaleH, textOffsetX, textOffsetY, 16);
 
     const simMat = new THREE.ShaderMaterial({
       vertexShader: FULLSCREEN_VERT,
@@ -765,6 +789,7 @@ export const DarkModeParticleHero: React.FC = () => {
         uFluidDensity: { value: displayRT.texture },
         uTime: { value: 0 },
         uIntroTime: { value: 0 },
+        uMonogramGatherDuration: { value: introFallbackSrc ? 1.35 : 0 },
         uHZ: { value: 1 },
         uProjMatrix: { value: new THREE.Matrix4() },
         uModelMatrix: { value: new THREE.Matrix4() },
@@ -776,8 +801,8 @@ export const DarkModeParticleHero: React.FC = () => {
     let unmounted = false;
     document.fonts?.ready?.then(() => {
       if (unmounted) return;
-      const nextF = createTextTargetTexture('F.', 260, texSize, invGroupMatrix, fScaleW, fScaleH, textOffsetX, 0.05, 8);
-      const nextFabri = createTextTargetTexture('The Fabri', 175, texSize, invGroupMatrix, fabriScaleW, fabriScaleH, textOffsetX, 0.05, 16);
+      const nextF = createTextTargetTexture('F.', 260, texSize, invGroupMatrix, fScaleW, fScaleH, textOffsetX, textOffsetY, 8);
+      const nextFabri = createTextTargetTexture('The Fabri', 175, texSize, invGroupMatrix, fabriScaleW, fabriScaleH, textOffsetX, textOffsetY, 16);
       texF.dispose();
       texFabri.dispose();
       texF = nextF;
@@ -891,24 +916,41 @@ export const DarkModeParticleHero: React.FC = () => {
     };
 
     // 5. Animation Loop
+    const frameBudget = visibilityBudget(renderer.domElement);
     let animId = 0;
     const mountTime = performance.now();
     let lastFrameTime = mountTime;
+    let drawnIntroTime = 0;
+    let introPhase = '';
     const camTarget = new THREE.Vector3();
     const projMatrix = new THREE.Matrix4();
 
     const animate = () => {
       animId = requestAnimationFrame(animate);
+      if (!frameBudget.shouldDraw()) return;
       const now = performance.now();
       const dt = Math.min((now - lastFrameTime) / 1000, 0.05);
       lastFrameTime = now;
       const timeSec = now * 0.001;
       const hz = dt * 60;
+      // The sequenced intro advances only while the canvas can draw.
+      const introTime = introFallbackSrc ? (drawnIntroTime += dt) : (now - mountTime) * 0.001;
+      const interactive = !introFallbackSrc || introTime >= scatterEnd;
+      if (introFallbackSrc) {
+        const phase = introTime < morphStart ? 'monogram'
+          : introTime < morphEnd ? 'morph'
+          : introTime < scatterStart ? 'wordmark'
+          : interactive ? 'interactive' : 'settling';
+        if (phase !== introPhase) {
+          introPhase = phase;
+          container.dataset.cinemaParticlePhase = phase;
+        }
+      }
 
       // Gaze camera lerp
       camTarget.set(
-        baseCamPos.x + normMouseX * -1,
-        baseCamPos.y + normMouseY * 2,
+        baseCamPos.x - (interactive ? normMouseX : 0),
+        baseCamPos.y + (interactive ? normMouseY * 2 : 0),
         baseCamPos.z
       );
       camera.position.lerp(camTarget, 0.05);
@@ -923,7 +965,7 @@ export const DarkModeParticleHero: React.FC = () => {
       const dy = mousePxY - prevPxY;
       const len = Math.hypot(dx, dy);
 
-      if (len > 0.01) {
+      if (interactive && len > 0.01) {
         if (now - lastSplatTime > 50) {
           prevPxX = mousePxX;
           prevPxY = mousePxY;
@@ -1007,7 +1049,7 @@ export const DarkModeParticleHero: React.FC = () => {
       simMat.uniforms.uFluidVel.value = velocityFBO.read.texture;
       simMat.uniforms.uFluidDensity.value = displayRT.texture;
       simMat.uniforms.uTime.value = timeSec;
-      simMat.uniforms.uIntroTime.value = (now - mountTime) * 0.001;
+      simMat.uniforms.uIntroTime.value = introTime;
       simMat.uniforms.uHZ.value = hz;
       simMat.uniforms.uProjMatrix.value.copy(projMatrix);
       simMat.uniforms.uModelMatrix.value.copy(particleGroup.matrixWorld);
@@ -1031,6 +1073,7 @@ export const DarkModeParticleHero: React.FC = () => {
     return () => {
       unmounted = true;
       cancelAnimationFrame(animId);
+      frameBudget.dispose();
       window.removeEventListener('mousemove', onMouseMove);
       document.removeEventListener('mouseleave', onMouseLeave);
       window.removeEventListener('touchstart', onTouchStart);
@@ -1071,13 +1114,16 @@ export const DarkModeParticleHero: React.FC = () => {
         container.removeChild(renderer.domElement);
       }
     };
-  }, []);
+  }, [introFallbackSrc]);
 
   return (
     <div
       ref={containerRef}
       aria-hidden="true"
+      data-cinema-particle-phase={staticFallback ? 'static' : undefined}
       className="absolute inset-0 w-full h-full pointer-events-none"
-    />
+    >
+      {staticFallback && <img src={introFallbackSrc} alt="" className="h-full w-full object-cover object-right" />}
+    </div>
   );
-};
+}

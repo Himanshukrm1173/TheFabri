@@ -8,6 +8,9 @@ export default {
   theme: {
     extend: {
       colors: {
+        'fabri-accent': 'rgb(var(--fabri-accent) / <alpha-value>)',
+        'fabri-paper': '#F4F3EF',
+        'fabri-ink': '#0D0D0D',
         cream: {
           50: '#F9F8F5',
           100: '#F4F3EF',

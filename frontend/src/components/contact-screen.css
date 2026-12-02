@@ -1,0 +1,61 @@
+html:has(.fc-screen[open]) { overflow: hidden; scrollbar-gutter: stable; }
+
+.fc-screen {
+  position: fixed; inset: 0; margin: 0; border: 0; padding: 0;
+  width: 100%; max-width: none; height: 100%; max-height: none;
+  overflow: hidden;
+  background: transparent; color: #f4f3ef; color-scheme: dark;
+}
+.fc-screen::backdrop { background: transparent; }
+.fc-inner {
+  height: 100%; overflow: auto; overscroll-behavior: contain;
+  padding: clamp(20px, 4vw, 72px);
+  background: radial-gradient(ellipse at 90% 75%, #371a26 0, transparent 49%), #100e11;
+  animation: fc-fade-in .30s ease-out both;
+}
+.fc-dust {
+  display: none; position: absolute; inset: 0;
+  width: 100%; height: 100%; pointer-events: none;
+}
+.fc-screen[data-dust-active] .fc-inner { animation: none; opacity: 0; pointer-events: none; }
+.fc-screen[data-dust-active] .fc-dust { display: block; }
+.fc-top { display: flex; align-items: center; justify-content: space-between; font-weight: 600; }
+.fc-top, .fc-kicker { animation: fc-fade-in .24s .07s ease-out both; }
+.fc-top > span span { color: #ff8796; margin-inline-start: .3em; }
+.fc-close { min-height: 44px; display: inline-flex; gap: 10px; align-items: center; border: 1px solid #ffffff40; border-radius: 999px; padding: 8px 16px; }
+.fc-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .65fr); align-items: center; gap: clamp(18px, 5vw, 92px); max-width: 1440px; min-height: min(73svh, 860px); margin: auto; padding-block: 36px; }
+.fc-kicker, .fc-coordinate { font: 600 .67rem/1.5 monospace; letter-spacing: .2em; text-transform: uppercase; color: #ff9ca9; }
+.fc-title { margin: 14px 0 20px; font-size: clamp(3.05rem, 8.7vw, 10rem); font-weight: 600; line-height: .91; letter-spacing: -.075em; }
+.fc-title > span { display: block; overflow: hidden; padding: 0 .08em .13em 0; margin-bottom: -.09em; }
+.fc-title > span > span { display: block; animation: fc-line-in .42s .06s cubic-bezier(.22,1,.36,1) both; }
+.fc-title > span:last-child > span { animation-delay: .13s; }
+.fc-title > span:last-child { color: #ff8796; }
+.fc-details, .fc-art { animation: fc-rise-in .30s .24s cubic-bezier(.22,1,.36,1) both; }
+.fc-details p { max-width: 38ch; color: #f4f3efd9; }
+.fc-actions { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; margin: 23px 0 17px; }
+.fc-actions > * { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: .86rem; }
+.fc-brief { background: #f4f3ef; color: #100e11; padding: 10px 16px; border-radius: 999px; font-weight: 600; }
+.fc-email { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-align: start; }
+.fc-email svg { display: inline-block; vertical-align: middle; }
+.fc-letter { display: inline-block; transform-origin: 50% 85%; }
+.fc-email-note { display: block; opacity: .8; font-size: .74rem; }
+.fc-close:focus-visible, .fc-email:focus-visible, .fc-actions > *:focus-visible { outline: 2px solid #ff8796; outline-offset: 4px; }
+.fc-art { display: grid; gap: 25px; place-items: center; }
+.fc-frame { width: min(75%, 245px); aspect-ratio: 1; display: grid; place-items: center; border: 1px solid #ff879673; transform: rotate(16deg); box-shadow: 0 0 60px #ff879626, inset 0 0 42px #ff879619; background: radial-gradient(circle, #ff87962f, transparent 70%); }
+.fc-frame > span { font-size: clamp(2.8rem, 8vw, 7rem); color: #ff8796; transform: rotate(-16deg); }
+@keyframes fc-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fc-line-in { from { transform: translateY(95%); } to { transform: translateY(0); } }
+@keyframes fc-rise-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.fc-snapshot, .fc-snapshot * { animation: none !important; }
+@media (max-width: 700px) {
+  .fc-grid { grid-template-columns: 1fr; min-height: auto; padding-block: 44px 21px; }
+  .fc-art { justify-items: start; gap: 13px; padding-top: 8px; }
+  .fc-frame { width: 60px; margin-inline-start: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fc-inner { animation: fc-fade-in .12s ease-out both; }
+  .fc-top, .fc-kicker, .fc-title > span > span, .fc-details, .fc-art { animation: none; }
+}
