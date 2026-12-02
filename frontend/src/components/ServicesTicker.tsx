@@ -8,7 +8,7 @@ interface ServicesTickerProps {
 
 export const ServicesTicker: React.FC<ServicesTickerProps> = ({ isDarkMode, onSelectService }) => {
   return (
-    <div className={`w-full py-3.5 sm:py-4 px-5 sm:px-8 md:px-12 transition-colors duration-500 border-t border-b ${
+    <div className={`fabri-services-ticker w-full py-3.5 sm:py-4 px-5 sm:px-8 md:px-12 transition-colors duration-500 border-t border-b ${
       isDarkMode 
         ? 'bg-[#0D0D0D] border-white/10 text-white/90' 
         : 'bg-[#F4F3EF] border-[#E2E0D8] text-[#222222]'
@@ -25,52 +25,52 @@ export const ServicesTicker: React.FC<ServicesTickerProps> = ({ isDarkMode, onSe
 
         {/* Center: 2x2 Clean Services Grid */}
         <div className="grid grid-cols-2 gap-y-3 gap-x-4 mb-3">
-          {/* 1. Web Development */}
+          {/* 1. Websites */}
           <button
             onClick={() => onSelectService('web-dev')}
             className={`flex items-center gap-2 text-left transition-colors ${
-              isDarkMode ? 'text-white/85 hover:text-brand-red' : 'text-[#222222] hover:text-[#7B1427]'
+              isDarkMode ? 'text-white/85 hover:text-fabri-accent' : 'text-[#222222] hover:text-[#7B1427]'
             }`}
           >
             <Monitor className="w-3.5 h-3.5 opacity-75 shrink-0" strokeWidth={1.8} />
-            <span className="font-normal text-[12px] truncate">Web Development</span>
+            <span className="font-normal text-[12px] truncate">Websites</span>
           </button>
 
-          {/* 2. UI/UX Design */}
+          {/* 2. Website Design */}
           <button
             onClick={() => onSelectService('ui-ux')}
             className={`flex items-center gap-2 text-left transition-colors ${
-              isDarkMode ? 'text-white/85 hover:text-brand-red' : 'text-[#222222] hover:text-[#7B1427]'
+              isDarkMode ? 'text-white/85 hover:text-fabri-accent' : 'text-[#222222] hover:text-[#7B1427]'
             }`}
           >
             <svg className="w-3.5 h-3.5 fill-current opacity-75 shrink-0" viewBox="0 0 24 24">
               <path d="M12 0C12 6.627 6.627 12 0 12C6.627 12 12 17.373 12 24C12 17.373 17.373 12 24 12C17.373 12 12 6.627 12 0Z" />
             </svg>
-            <span className="font-normal text-[12px] truncate">UI/UX Design</span>
+            <span className="font-normal text-[12px] truncate">Website Design</span>
           </button>
 
-          {/* 3. AI & Automation */}
+          {/* 3. Chatbots */}
           <button
             onClick={() => onSelectService('ai-automation')}
             className={`flex items-center gap-2 text-left transition-colors ${
-              isDarkMode ? 'text-white/85 hover:text-brand-red' : 'text-[#222222] hover:text-[#7B1427]'
+              isDarkMode ? 'text-white/85 hover:text-fabri-accent' : 'text-[#222222] hover:text-[#7B1427]'
             }`}
           >
             <svg className="w-3 h-3 fill-current opacity-75 shrink-0 ml-0.5" viewBox="0 0 24 24">
               <path d="M5 3l14 9-14 9V3z" />
             </svg>
-            <span className="font-normal text-[12px] truncate">AI & Automation</span>
+            <span className="font-normal text-[12px] truncate">Chatbots</span>
           </button>
 
-          {/* 4. Video Production */}
+          {/* 4. AI Videos */}
           <button
             onClick={() => onSelectService('ai-video')}
             className={`flex items-center gap-2 text-left transition-colors ${
-              isDarkMode ? 'text-white/85 hover:text-brand-red' : 'text-[#222222] hover:text-[#7B1427]'
+              isDarkMode ? 'text-white/85 hover:text-fabri-accent' : 'text-[#222222] hover:text-[#7B1427]'
             }`}
           >
             <Video className="w-3.5 h-3.5 opacity-75 shrink-0" strokeWidth={1.8} />
-            <span className="font-normal text-[12px] truncate">Video Production</span>
+            <span className="font-normal text-[12px] truncate">AI Videos</span>
           </button>
         </div>
 
@@ -79,7 +79,7 @@ export const ServicesTicker: React.FC<ServicesTickerProps> = ({ isDarkMode, onSe
           <a
             href="#services"
             className={`inline-flex items-center gap-1 font-medium text-[12px] transition-colors ${
-              isDarkMode ? 'text-white hover:text-brand-red' : 'text-[#111111] hover:text-[#7B1427]'
+              isDarkMode ? 'text-white hover:text-fabri-accent' : 'text-[#111111] hover:text-[#7B1427]'
             }`}
           >
             <span>View All Services</span>
@@ -102,71 +102,71 @@ export const ServicesTicker: React.FC<ServicesTickerProps> = ({ isDarkMode, onSe
         {/* Center: List of services with icons and vertical dividers */}
         <div className="flex items-center justify-between flex-1 px-4 lg:px-8">
           
-          {/* 1. Web Development */}
+          {/* 1. Websites */}
           <button
             onClick={() => onSelectService('web-dev')}
             className={`flex items-center gap-2 transition-colors whitespace-nowrap ${
-              isDarkMode ? 'text-white/80 hover:text-brand-red' : 'text-[#222222] hover:text-[#7B1427]'
+              isDarkMode ? 'text-white/80 hover:text-fabri-accent' : 'text-[#222222] hover:text-[#7B1427]'
             }`}
           >
             <Monitor className="w-4 h-4 opacity-75" strokeWidth={1.8} />
-            <span>Web Development</span>
+            <span>Websites</span>
           </button>
 
           <span className={`h-4 w-[1px] mx-2 ${isDarkMode ? 'bg-white/15' : 'bg-black/15'}`} />
 
-          {/* 2. UI/UX Design */}
+          {/* 2. Website Design */}
           <button
             onClick={() => onSelectService('ui-ux')}
             className={`flex items-center gap-2 transition-colors whitespace-nowrap ${
-              isDarkMode ? 'text-white/80 hover:text-brand-red' : 'text-[#222222] hover:text-[#7B1427]'
+              isDarkMode ? 'text-white/80 hover:text-fabri-accent' : 'text-[#222222] hover:text-[#7B1427]'
             }`}
           >
             <svg className="w-3.5 h-3.5 fill-current opacity-75" viewBox="0 0 24 24">
               <path d="M12 0C12 6.627 6.627 12 0 12C6.627 12 12 17.373 12 24C12 17.373 17.373 12 24 12C17.373 12 12 6.627 12 0Z" />
             </svg>
-            <span>UI/UX Design</span>
+            <span>Website Design</span>
           </button>
 
           <span className={`h-4 w-[1px] mx-2 ${isDarkMode ? 'bg-white/15' : 'bg-black/15'}`} />
 
-          {/* 3. AI & Automation */}
+          {/* 3. Chatbots */}
           <button
             onClick={() => onSelectService('ai-automation')}
             className={`flex items-center gap-2 transition-colors whitespace-nowrap ${
-              isDarkMode ? 'text-white/80 hover:text-brand-red' : 'text-[#222222] hover:text-[#7B1427]'
+              isDarkMode ? 'text-white/80 hover:text-fabri-accent' : 'text-[#222222] hover:text-[#7B1427]'
             }`}
           >
             <svg className="w-3 h-3 fill-current opacity-75 ml-0.5" viewBox="0 0 24 24">
               <path d="M5 3l14 9-14 9V3z" />
             </svg>
-            <span>AI & Automation</span>
+            <span>Chatbots</span>
           </button>
 
           <span className={`h-4 w-[1px] mx-2 ${isDarkMode ? 'bg-white/15' : 'bg-black/15'}`} />
 
-          {/* 4. Graphics & Design */}
+          {/* 4. Launch Design */}
           <button
             onClick={() => onSelectService('graphic-design')}
             className={`flex items-center gap-2 transition-colors whitespace-nowrap ${
-              isDarkMode ? 'text-white/80 hover:text-brand-red' : 'text-[#222222] hover:text-[#7B1427]'
+              isDarkMode ? 'text-white/80 hover:text-fabri-accent' : 'text-[#222222] hover:text-[#7B1427]'
             }`}
           >
             <Palette className="w-4 h-4 opacity-75" strokeWidth={1.8} />
-            <span>Graphics & Design</span>
+            <span>Launch Design</span>
           </button>
 
           <span className={`h-4 w-[1px] mx-2 ${isDarkMode ? 'bg-white/15' : 'bg-black/15'}`} />
 
-          {/* 5. Video Production */}
+          {/* 5. AI Videos */}
           <button
             onClick={() => onSelectService('ai-video')}
             className={`flex items-center gap-2 transition-colors whitespace-nowrap ${
-              isDarkMode ? 'text-white/80 hover:text-brand-red' : 'text-[#222222] hover:text-[#7B1427]'
+              isDarkMode ? 'text-white/80 hover:text-fabri-accent' : 'text-[#222222] hover:text-[#7B1427]'
             }`}
           >
             <Video className="w-4 h-4 opacity-75" strokeWidth={1.8} />
-            <span>Video Production</span>
+            <span>AI Videos</span>
           </button>
 
         </div>
@@ -175,7 +175,7 @@ export const ServicesTicker: React.FC<ServicesTickerProps> = ({ isDarkMode, onSe
         <a
           href="#services"
           className={`inline-flex items-center gap-1 font-medium whitespace-nowrap transition-colors pl-2 ${
-            isDarkMode ? 'text-white hover:text-brand-red' : 'text-[#111111] hover:text-[#7B1427]'
+            isDarkMode ? 'text-white hover:text-fabri-accent' : 'text-[#111111] hover:text-[#7B1427]'
           }`}
         >
           <span>View All Services</span>

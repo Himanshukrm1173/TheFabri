@@ -1,3 +1,4 @@
+import { visibilityBudget } from '../utils/visibleFrames';
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -559,7 +560,8 @@ const BUST_VERT = /* glsl */ `
 const BUST_FRAG = /* glsl */ `
   precision highp float;
   uniform vec3 uInk;
-  uniform vec3 uBlue;
+  uniform vec3 uRuby;
+  uniform vec3 uVisorBlue;
   uniform vec3 uCream;
 
   varying float vBright;
@@ -574,12 +576,20 @@ const BUST_FRAG = /* glsl */ `
     if (r2 > 0.25) discard;
 
     float alpha = exp(-16.0 * r2) * vAlpha;
-    vec3 ink = mix(uInk, uCream, clamp(vShine * 0.6, 0.0, 1.0));
-    if (vPart > 3.5) {
-      ink = mix(ink, uBlue, 0.6);
+    if (vPart > 2.5) {
+      // Parts 3 and 4 are the alabaster visor rim and blue glass.
+      vec3 base = vPart > 3.5 ? uVisorBlue : uInk;
+      float reflectedLight = vGlint * 1.2 + vShine * 1.3;
+      float baseLight = max(vBright - reflectedLight, 0.0);
+      float reflection = smoothstep(0.0, 0.5, max(vGlint, vShine));
+      vec3 color = mix(base, uVisorBlue, reflection) * baseLight
+        + uVisorBlue * reflectedLight;
+      gl_FragColor = vec4(color * alpha, 1.0);
+      return;
     }
-    ink = mix(ink, uBlue, clamp(vGlint * 0.7, 0.0, 1.0));
 
+    vec3 ink = mix(uInk, uCream, clamp(vShine * 0.6, 0.0, 1.0));
+    ink = mix(ink, uRuby, clamp(vGlint * 0.7, 0.0, 1.0));
     gl_FragColor = vec4(ink * vBright * alpha, 1.0);
   }
 `;
@@ -702,9 +712,10 @@ export const NoaBustHero: React.FC = () => {
     };
     updateCamera(width, height);
 
-    // Dark theme palette: warm alabaster bust + Crimson Ruby visor & glints + pure white shine
+    // Match the visor glass and reflection to the Obsidian 3D headline.
     const inkColor = new THREE.Color('#EBE7DF');
-    const blueColor = new THREE.Color('#D92638');
+    const rubyColor = new THREE.Color('#D92638');
+    const visorBlue = new THREE.Color('#B8C6FA');
     const creamColor = new THREE.Color('#FFFFFF');
 
     // Twinkling Deep Starfield (1,800 stars)
@@ -728,7 +739,7 @@ export const NoaBustHero: React.FC = () => {
         uSize: { value: 34 * dpr },
         uOn: { value: 0 },
         uInk: { value: inkColor },
-        uAccent: { value: blueColor },
+        uAccent: { value: rubyColor },
       },
       transparent: true,
       depthWrite: false,
@@ -794,7 +805,8 @@ export const NoaBustHero: React.FC = () => {
             uCursorWorld: { value: new THREE.Vector3(0, 0, 0.25) },
             uDistort: { value: 0 },
             uInk: { value: inkColor },
-            uBlue: { value: blueColor },
+            uRuby: { value: rubyColor },
+            uVisorBlue: { value: visorBlue },
             uCream: { value: creamColor },
           },
           transparent: true,
@@ -862,12 +874,14 @@ export const NoaBustHero: React.FC = () => {
     window.addEventListener('resize', onResize);
 
     // Animation loop
+    const frameBudget = visibilityBudget(renderer.domElement);
     let animId = 0;
     let lastTime = performance.now();
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const animate = () => {
       animId = requestAnimationFrame(animate);
+      if (!frameBudget.shouldDraw()) return;
       const now = performance.now();
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
@@ -967,6 +981,7 @@ export const NoaBustHero: React.FC = () => {
     return () => {
       disposed = true;
       cancelAnimationFrame(animId);
+      frameBudget.dispose();
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('mouseleave', onMouseLeave);

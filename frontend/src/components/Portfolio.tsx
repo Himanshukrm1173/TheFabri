@@ -1,9 +1,28 @@
+import { LocalPortfolioGallery } from './LocalPortfolioGallery';
+import { workLinks } from '../data/contactSettings';
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, useMotionValue, useSpring, useTransform, useScroll, useInView } from 'framer-motion';
 import { projectsData } from '../data/projects';
 import { Project, ProjectCategory } from '../types';
 import { ArrowUpRight } from 'lucide-react';
 import { LusionText } from './LusionText';
+import './fabri-motion-pass.css';
+
+function WorkStudy({ index, features }: { index: number; features: string[] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { once: true, amount: .55 });
+  return (
+    <div ref={ref} className={`fabri-work-study fabri-work-study-${index + 1} fm-work-study`}
+      data-revealed={inView} aria-hidden="true">
+      <div className="fabri-work-window">
+        <span /><span /><span />
+        <div className="fm-work-features">
+          {features.map((feature, i) => <i key={feature} className={i === 2 ? 'fm-work-action' : undefined}>{feature}</i>)}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 interface PortfolioProps {
   isDarkMode: boolean;
@@ -311,11 +330,11 @@ const LusionPortfolioCard: React.FC<LusionPortfolioCardProps> = ({
                       isHovered
                         ? 'w-5 opacity-100 translate-x-0 mr-1.5'
                         : 'w-0 opacity-0 -translate-x-3 mr-0'
-                    } ${isDarkMode ? 'text-[#D92638]' : 'text-burgundy'}`}>
+                    } ${isDarkMode ? 'text-fabri-accent' : 'text-burgundy'}`}>
                       →
                     </span>
                     <h3 className={`text-2xl sm:text-3xl font-display font-medium tracking-tight transition-all duration-300 ${
-                      isDarkMode ? 'text-white group-hover:text-[#D92638]' : 'text-ink-900 group-hover:text-burgundy'
+                      isDarkMode ? 'text-white group-hover:text-fabri-accent' : 'text-ink-900 group-hover:text-burgundy'
                     }`}>
                       {project.name}
                     </h3>
@@ -328,7 +347,7 @@ const LusionPortfolioCard: React.FC<LusionPortfolioCardProps> = ({
 
                 {/* Tagline */}
                 <p className={`text-xs font-mono uppercase tracking-wider mb-2 ${
-                  isDarkMode ? 'text-[#D92638]' : 'text-burgundy'
+                  isDarkMode ? 'text-fabri-accent' : 'text-burgundy'
                 }`}>
                   {project.tagline}
                 </p>
@@ -383,7 +402,7 @@ export const Portfolio: React.FC<PortfolioProps> = ({
               <LusionText
                 text="Speaks."
                 className={`font-serif-italic font-bold transition-colors ${
-                  isDarkMode ? 'text-[#D92638]' : 'text-[#7B1427]'
+                  isDarkMode ? 'text-fabri-accent' : 'text-[#7B1427]'
                 }`}
               />
             </h2>
@@ -391,47 +410,30 @@ export const Portfolio: React.FC<PortfolioProps> = ({
             <p className={`text-base sm:text-lg font-normal leading-relaxed mb-8 transition-colors ${
               isDarkMode ? 'text-white/70' : 'text-ink-500'
             }`}>
-              Explore our gallery of flagship websites, cinematic brand films, design systems, and digital interfaces.
+              Explore what we’ve built. We’ll add more projects as they go live.
             </p>
           </div>
 
-          {/* Category Filter Selectors (Centered Segmented Glass Capsule) */}
-          <div className="w-full flex justify-center overflow-x-auto hide-scrollbar">
-            <div className="apple-glass-pill inline-flex flex-wrap sm:flex-nowrap justify-center items-center gap-1 sm:gap-1.5 p-1.5 rounded-2xl sm:rounded-full shadow-sm border border-black/5 dark:border-white/10">
-              {categories.map((cat) => (
-                <button
-                  key={cat.key}
-                  onClick={() => setActiveCategory(cat.key)}
-                  className={`px-4 sm:px-5 py-2 rounded-full text-[12px] sm:text-[13px] font-medium transition-all duration-300 whitespace-nowrap cursor-pointer ${
-                    activeCategory === cat.key
-                      ? isDarkMode 
-                        ? 'bg-white text-black shadow-sm font-semibold scale-[1.02]' 
-                        : 'bg-[#111111] text-white shadow-sm font-semibold scale-[1.02]'
-                      : isDarkMode 
-                        ? 'text-white/70 hover:text-white hover:bg-white/10' 
-                        : 'text-neutral-600 hover:text-black hover:bg-black/5'
-                  }`}
-                >
-                  {cat.label}
-                </button>
-              ))}
-            </div>
-          </div>
         </div>
-
-        {/* Lusion Staggered 2-Column Masonry Layout with Scroll Entrance */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-8 lg:gap-12 items-start">
-          {filteredProjects.map((project, index) => (
-            <LusionPortfolioCard
-              key={project.id}
-              project={project}
-              index={index}
-              isDarkMode={isDarkMode}
-              onOpenModal={onOpenProjectModal}
-            />
-          ))}
+        <div className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-2 lg:gap-10">
+          {[
+            { type: 'School website', title: 'A school website that keeps families informed', detail: 'Students can check notices online. Parents can learn about the school, meet the teachers, explore the gallery and labs, and send an admission enquiry.', tags: ['Notices', 'Teachers & labs', 'Admissions'] },
+            { type: 'Agency website', title: 'A simpler website that explains what the agency does', detail: 'Visitors can understand the agency’s services, explore its YouTube content, and reach out using a simple enquiry form.', tags: ['Services', 'YouTube content', 'Enquiry'] },
+          ].map((p, index) => <article key={p.type} className="apple-glass rounded-[2rem] p-7 sm:p-10">
+            <p className="font-mono text-xs uppercase tracking-[.2em] text-fabri-accent">0{index + 1} / {p.type}</p>
+            <WorkStudy index={index} features={index === 0
+              ? ['Notice board', 'Teachers & labs', 'Admissions']
+              : ['Services', 'YouTube content', 'Enquiry']} />
+            <p className="mt-2 text-[11px] opacity-70">Project illustration</p>
+            <h3 className="mb-4 mt-8 max-w-md font-display text-3xl font-medium tracking-tight sm:text-4xl">{p.title}</h3>
+            <p className={isDarkMode ? 'leading-relaxed text-white/75' : 'leading-relaxed text-ink-600'}>{p.detail}</p>
+            <ul className="mt-6 flex flex-wrap gap-2" aria-label="Project features">
+              {p.tags.map(tag => <li key={tag} className="apple-glass-pill rounded-full px-3 py-1.5 text-xs">{tag}</li>)}
+            </ul>
+            {workLinks[index] && <a href={workLinks[index]} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex min-h-11 items-center rounded-full border border-current px-4 py-2 text-sm font-semibold">Visit Live Website</a>}
+          </article>)}
         </div>
-
+        <LocalPortfolioGallery />
       </div>
     </section>
   );

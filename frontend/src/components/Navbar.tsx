@@ -1,26 +1,29 @@
 import React, { useState, useEffect } from 'react';
 import { X, ArrowUpRight } from 'lucide-react';
+import { ThemePicker, type Look } from './ThemeControls';
 
 interface NavbarProps {
   isDarkMode: boolean;
-  onOpenTalk: () => void;
+  darkHero?: boolean;
+  onOpenTalk: (trigger: HTMLButtonElement) => void;
   onOpenAssistant?: () => void;
+  activeLook?: Look;
+  onSelectLook?: (look: Look) => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ isDarkMode, onOpenTalk }) => {
+export const Navbar: React.FC<NavbarProps> = ({ isDarkMode, darkHero = false, onOpenTalk, activeLook, onSelectLook }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [overProcess, setOverProcess] = useState(false);
+  const [overHero, setOverHero] = useState(false);
 
   useEffect(() => {
     const checkSection = () => {
-      const processEl = document.getElementById('process');
-      if (!processEl) {
-        setOverProcess(false);
-        return;
-      }
-      const rect = processEl.getBoundingClientRect();
-      // Active when the Process section sits behind the top navbar (48px)
-      setOverProcess(rect.top <= 48 && rect.bottom >= 48);
+      const overlapsNav = (id: string) => {
+        const rect = document.getElementById(id)?.getBoundingClientRect();
+        return !!rect && rect.top <= 48 && rect.bottom >= 48;
+      };
+      setOverProcess(overlapsNav('process'));
+      setOverHero(darkHero && overlapsNav('home'));
     };
 
     checkSection();
@@ -30,23 +33,21 @@ export const Navbar: React.FC<NavbarProps> = ({ isDarkMode, onOpenTalk }) => {
       window.removeEventListener('scroll', checkSection);
       window.removeEventListener('resize', checkSection);
     };
-  }, []);
+  }, [darkHero]);
 
-  const useLightNav = isDarkMode || (overProcess && !menuOpen);
+  const useHeroContrast = darkHero && overHero && !menuOpen;
+  const useLightNav = isDarkMode || useHeroContrast || (overProcess && !menuOpen);
 
   const navItems = [
-    { label: 'Home', href: '#home' },
-    { label: 'Services', href: '#services' },
     { label: 'Work', href: '#work' },
-    { label: 'Process', href: '#process' },
-    { label: 'About', href: '#about' },
-    { label: 'Pricing', href: '#pricing' },
+    { label: 'Services', href: '#services' },
+    { label: 'Packages', href: '#pricing' },
     { label: 'Contact', href: '#contact' },
   ];
 
   return (
     <>
-      <header className="fixed top-0 left-0 right-0 z-50 transition-all duration-500 py-4 px-6 md:px-12 flex justify-between items-center bg-transparent">
+      <header id="fabri-main-nav" className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 py-4 px-6 md:px-12 flex justify-between items-center bg-transparent${useHeroContrast ? ' text-white' : ''}`}>
         {/* Left: Brand Logo + Name */}
         <a href="#home" className="flex items-center gap-2.5 group">
           <svg
@@ -67,13 +68,15 @@ export const Navbar: React.FC<NavbarProps> = ({ isDarkMode, onOpenTalk }) => {
         </a>
 
         {/* Right: "Let's Talk →" + Three-Strip Menu Button */}
-        <div className="flex items-center gap-3">
+        <div className="fabri-nav-actions flex items-center gap-3">
+          {activeLook && onSelectLook && <ThemePicker active={activeLook} onChoose={(look) => { setMenuOpen(false); onSelectLook(look); }} />}
           <button
-            onClick={onOpenTalk}
+            aria-haspopup="dialog"
+            onClick={event => { setMenuOpen(false); onOpenTalk(event.currentTarget); }}
             className={`inline-flex items-center gap-1.5 text-[12px] sm:text-[13px] font-medium rounded-full px-4 py-2 sm:px-5 sm:py-2.5 transition-all duration-300 shadow-sm hover:scale-[1.02] active:scale-[0.98] ${
               useLightNav
-                ? 'bg-white hover:bg-cream-100 text-[#111111] shadow-white/10'
-                : 'bg-[#111111] hover:bg-black text-white'
+                ? 'bg-fabri-paper hover:bg-cream-200 text-fabri-ink shadow-white/10'
+                : 'bg-burgundy hover:bg-burgundy-dark text-white'
             }`}
           >
             <span>Let&apos;s Talk</span>
@@ -83,30 +86,31 @@ export const Navbar: React.FC<NavbarProps> = ({ isDarkMode, onOpenTalk }) => {
           {/* Three-strip menu toggle (always visible on desktop & mobile) */}
           <button
             onClick={() => setMenuOpen((prev) => !prev)}
-            className={`w-10 h-10 rounded-full transition-all duration-300 flex items-center justify-center border ${
+            className={`inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-xs font-semibold transition-all duration-300 border ${
               useLightNav
-                ? 'text-white border-white/20 bg-white/10 hover:bg-white/20'
-                : 'text-[#111111] border-black/10 bg-black/5 hover:bg-black/10'
+                ? 'text-white border-white/25 bg-transparent hover:bg-white/10'
+                : 'text-[#111111] border-black/20 bg-transparent hover:bg-black/5'
             }`}
-            aria-label="Toggle navigation menu"
+            aria-label={menuOpen ? "Close Explore menu" : "Open Explore menu"}
             aria-expanded={menuOpen}
           >
+            <span>Explore</span>
             {menuOpen ? (
               <X className="w-4 h-4" />
             ) : (
-              <div className="w-4.5 h-3.5 flex flex-col justify-between items-center">
+              <div className="w-[18px] h-3.5 flex flex-col justify-between items-center">
                 <span
-                  className={`w-4.5 h-[1.5px] rounded-full transition-colors ${
+                  className={`w-[18px] h-[1.5px] rounded-full transition-colors ${
                     useLightNav ? 'bg-white' : 'bg-[#111111]'
                   }`}
                 />
                 <span
-                  className={`w-4.5 h-[1.5px] rounded-full transition-colors ${
+                  className={`w-[18px] h-[1.5px] rounded-full transition-colors ${
                     useLightNav ? 'bg-white' : 'bg-[#111111]'
                   }`}
                 />
                 <span
-                  className={`w-4.5 h-[1.5px] rounded-full transition-colors ${
+                  className={`w-[18px] h-[1.5px] rounded-full transition-colors ${
                     useLightNav ? 'bg-white' : 'bg-[#111111]'
                   }`}
                 />
@@ -138,7 +142,7 @@ export const Navbar: React.FC<NavbarProps> = ({ isDarkMode, onOpenTalk }) => {
                 <div className="flex items-baseline gap-4">
                   <span
                     className={`font-mono text-xs ${
-                      isDarkMode ? 'text-[#D92638]' : 'text-[#7B1427]'
+                      isDarkMode ? 'text-fabri-accent' : 'text-[#7B1427]'
                     }`}
                   >
                     0{idx + 1}
@@ -157,12 +161,13 @@ export const Navbar: React.FC<NavbarProps> = ({ isDarkMode, onOpenTalk }) => {
               Ideas into Extraordinary.
             </p>
             <button
-              onClick={() => {
+              aria-haspopup="dialog"
+              onClick={event => {
                 setMenuOpen(false);
-                onOpenTalk();
+                onOpenTalk(event.currentTarget);
               }}
               className={`px-6 py-3 rounded-full font-medium inline-flex items-center justify-center gap-2 text-sm transition hover:scale-[1.02] ${
-                isDarkMode ? 'bg-white text-black' : 'bg-[#111111] text-white'
+                isDarkMode ? 'bg-fabri-paper text-fabri-ink' : 'bg-burgundy text-white'
               }`}
             >
               <span>Let&apos;s Talk</span>

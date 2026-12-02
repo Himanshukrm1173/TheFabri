@@ -1,11 +1,12 @@
 import React from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import { AnimatedEmail } from './ContactScreen';
 
 interface FooterProps {
   isDarkMode?: boolean;
+  onOpenTalk: (trigger: HTMLButtonElement) => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ isDarkMode }) => {
+export const Footer: React.FC<FooterProps> = ({ onOpenTalk }) => {
   return (
     <footer className="bg-[#0A0A0A] text-white pt-20 pb-12 px-6 md:px-12 border-t border-white/10 transition-colors duration-700">
       <div className="max-w-[1400px] mx-auto">
@@ -32,11 +33,11 @@ export const Footer: React.FC<FooterProps> = ({ isDarkMode }) => {
             </p>
 
             <p className="text-xs text-white/50 leading-relaxed max-w-sm mb-6">
-              An independent creative studio engineering digital flagships, cinematic brand films, and unforgettable brand identities for global innovators.
+              An independent creative studio for custom websites, AI videos, chatbots and launch design.
             </p>
 
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-[11px] font-mono text-accent-lime">
-              <span className="w-1.5 h-1.5 rounded-full bg-accent-lime animate-pulse" />
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-[11px] font-mono text-fabri-accent">
+              <span className="w-1.5 h-1.5 rounded-full bg-fabri-accent animate-pulse" />
               Built on creativity. Powered by innovation.
             </div>
           </div>
@@ -63,12 +64,12 @@ export const Footer: React.FC<FooterProps> = ({ isDarkMode }) => {
               Services
             </h4>
             <ul className="space-y-2.5 text-xs text-white/70">
-              <li><a href="#services" className="hover:text-white transition">Website Development</a></li>
-              <li><a href="#services" className="hover:text-white transition">Cinematic Video Production</a></li>
+              <li><a href="#services" className="hover:text-white transition">Websites</a></li>
+              <li><a href="#services" className="hover:text-white transition">AI Videos</a></li>
               <li><a href="#services" className="hover:text-white transition">UI/UX Design Systems</a></li>
               <li><a href="#services" className="hover:text-white transition">Brand Identity & Graphics</a></li>
-              <li><a href="#services" className="hover:text-white transition">Interactive Systems & Automation</a></li>
-              <li><a href="#pricing" className="hover:text-white transition">Scoped Launch Bundles</a></li>
+              <li><a href="#services" className="hover:text-white transition">Chatbots</a></li>
+              <li><a href="#pricing" className="hover:text-white transition">Launch Packages</a></li>
             </ul>
           </div>
 
@@ -78,30 +79,8 @@ export const Footer: React.FC<FooterProps> = ({ isDarkMode }) => {
               Connect
             </h4>
             <ul className="space-y-2.5 text-xs text-white/70 mb-6">
-              <li>
-                <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" className="hover:text-white transition flex items-center gap-1">
-                  <span>Twitter / X</span>
-                  <ArrowUpRight className="w-3 h-3 text-white/40" />
-                </a>
-              </li>
-              <li>
-                <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" className="hover:text-white transition flex items-center gap-1">
-                  <span>Instagram</span>
-                  <ArrowUpRight className="w-3 h-3 text-white/40" />
-                </a>
-              </li>
-              <li>
-                <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" className="hover:text-white transition flex items-center gap-1">
-                  <span>LinkedIn</span>
-                  <ArrowUpRight className="w-3 h-3 text-white/40" />
-                </a>
-              </li>
-              <li>
-                <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="hover:text-white transition flex items-center gap-1">
-                  <span>GitHub</span>
-                  <ArrowUpRight className="w-3 h-3 text-white/40" />
-                </a>
-              </li>
+              <li><button type="button" className="hover:text-white transition" aria-haspopup="dialog" onClick={event => onOpenTalk(event.currentTarget)}>Let’s Talk ↗</button></li>
+              <li><AnimatedEmail /></li>
             </ul>
           </div>
 
@@ -113,7 +92,7 @@ export const Footer: React.FC<FooterProps> = ({ isDarkMode }) => {
             © {new Date().getFullYear()} <span className="text-white font-medium">THE FABRI</span> (<a href="https://thefabri.com" className="hover:text-white transition underline underline-offset-2">thefabri.com</a>). All rights reserved.
           </p>
           <div className="flex items-center gap-6">
-            <span>Crafted with React, TypeScript & Spring Boot</span>
+            <span>Made by The Fabri</span>
             <a href="#home" className="hover:text-white transition">Back to Top ↑</a>
           </div>
         </div>

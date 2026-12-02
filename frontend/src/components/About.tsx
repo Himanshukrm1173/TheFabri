@@ -204,14 +204,14 @@ const LusionPillarCard: React.FC<{
           <div className="inline-flex items-center gap-2">
             <span
               className={`font-mono text-xs sm:text-sm font-bold tracking-wider transition-colors duration-300 ${
-                isDarkMode ? 'text-[#C6FF4D]' : 'text-[#7B1427]'
+                isDarkMode ? 'text-fabri-accent' : 'text-[#7B1427]'
               }`}
             >
               {pillar.num} /
             </span>
             <span
               className={`text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.18em] font-semibold transition-colors duration-300 ${
-                isDarkMode ? 'text-[#C6FF4D]' : 'text-[#7B1427]'
+                isDarkMode ? 'text-fabri-accent' : 'text-[#7B1427]'
               }`}
             >
               {scrambledTag}
@@ -221,7 +221,7 @@ const LusionPillarCard: React.FC<{
           <div
             className={`w-7 h-7 rounded-full border flex items-center justify-center transition-all duration-300 group-hover:scale-110 ${
               isDarkMode
-                ? 'border-white/15 bg-white/5 text-white/60 group-hover:bg-[#D92638] group-hover:text-white group-hover:border-[#D92638]'
+                ? 'border-white/15 bg-white/5 text-white/60 group-hover:bg-fabri-paper group-hover:text-fabri-ink group-hover:border-fabri-paper'
                 : 'border-black/10 bg-black/5 text-ink-600 group-hover:bg-[#7B1427] group-hover:text-white group-hover:border-[#7B1427]'
             }`}
           >
@@ -237,14 +237,14 @@ const LusionPillarCard: React.FC<{
           <span
             className={`inline-block font-mono font-bold transition-all duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] ${
               isHovered ? 'w-5 opacity-100 translate-x-0 mr-1.5' : 'w-0 opacity-0 -translate-x-3 mr-0'
-            } ${isDarkMode ? 'text-[#D92638]' : 'text-[#7B1427]'}`}
+            } ${isDarkMode ? 'text-fabri-accent' : 'text-[#7B1427]'}`}
           >
             →
           </span>
           <h3
             className={`text-xl font-display font-semibold transition-colors duration-300 tracking-tight ${
               isDarkMode
-                ? 'text-white group-hover:text-[#D92638]'
+                ? 'text-white group-hover:text-fabri-accent'
                 : 'text-ink-900 group-hover:text-[#7B1427]'
             }`}
           >
@@ -313,32 +313,32 @@ export const About: React.FC<AboutProps> = ({ isDarkMode, onStartProject }) => {
   const pillars: PillarData[] = [
     {
       num: '01',
-      tag: 'POETICS & ARCHITECTURE',
-      title: 'The Fusion of Code & Poetics',
+      tag: 'WEBSITE DESIGN',
+      title: 'Websites That Explain What You Do',
       description:
-        'Modern brands cannot survive on dry templates or disembodied animations. We craft bespoke architectures where every interaction is purposeful, delightful, and brand-defining.',
+        'We make your offer easy to understand, write the copy, and design a site that fits your business.',
     },
     {
       num: '02',
-      tag: 'MOTION & 3D CINEMA',
-      title: 'Cinematic Direction & Motion Design',
+      tag: 'AI VIDEOS',
+      title: 'Show Your Product in Motion',
       description:
-        'We architect high-fidelity 3D visuals, fluid interaction choreography, and sensory brand films that elevate your product into an unforgettable visual experience.',
+        'Start with a short product clip or brief us on a scripted AI ad. We’ll agree on what the video needs to show.',
     },
     {
       num: '03',
       tag: 'SYSTEMS & PRECISION',
-      title: 'Uncompromising Execution',
+      title: 'Clear Answers and Enquiries',
       description:
-        'Great ideas decay without flawless execution. We guarantee sub-second page performance, crisp typographic rhythm, and bulletproof engineering from day one.',
+        'A website chatbot can answer common questions and guide people to the right next step.',
     },
   ];
 
   const stats = [
-    { value: '45+', label: 'Digital Flagships Launched' },
-    { value: '99.4%', label: 'Client Satisfaction Rate' },
-    { value: '12', label: 'Design & Craft Mentions' },
-    { value: '4.2x', label: 'Average Client Engagement Lift' },
+    { value: '01', label: 'Websites' },
+    { value: '02', label: 'AI Videos' },
+    { value: '03', label: 'Chatbots' },
+    { value: '04', label: 'Launch Branding' },
   ];
 
   const handleVisualMove = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -393,7 +393,7 @@ export const About: React.FC<AboutProps> = ({ isDarkMode, onStartProject }) => {
             <LusionText
               text="Technology."
               className={`font-serif-italic font-bold transition-colors ${
-                isDarkMode ? 'text-[#D92638]' : 'text-[#7B1427]'
+                isDarkMode ? 'text-fabri-accent' : 'text-[#7B1427]'
               }`}
             />
           </h2>
@@ -403,7 +403,7 @@ export const About: React.FC<AboutProps> = ({ isDarkMode, onStartProject }) => {
               isDarkMode ? 'text-neutral-300' : 'text-ink-600'
             }`}
           >
-            The Fabri is an independent creative technology studio. We partner with ambitious founders, cultural brands, and high-growth ventures to build digital identities that refuse to be ignored.
+            The Fabri is an independent creative studio. We work with founders and small teams on websites, AI videos, chatbots and design for their next launch.
           </p>
 
           <div
@@ -450,7 +450,7 @@ export const About: React.FC<AboutProps> = ({ isDarkMode, onStartProject }) => {
               }}
               className={`group relative rounded-3xl overflow-hidden aspect-[16/9] flex items-center justify-center cursor-pointer select-none transition-colors duration-500 will-change-transform transform-gpu border ${
                 isDarkMode
-                  ? 'bg-[#151518] border-white/15 hover:border-[#D92638]/50 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.85)]'
+                  ? 'bg-[#151518] border-white/15 hover:border-fabri-accent/50 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.85)]'
                   : 'bg-ink-900 border-black/10 hover:border-[#7B1427]/40 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.22)]'
               }`}
             >
@@ -494,7 +494,7 @@ export const About: React.FC<AboutProps> = ({ isDarkMode, onStartProject }) => {
               >
                 <div className="flex items-center overflow-hidden">
                   <span
-                    className={`inline-block font-mono font-bold text-[#D92638] transition-all duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                    className={`inline-block font-mono font-bold text-fabri-accent transition-all duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                       visualHovered
                         ? 'w-5 opacity-100 translate-x-0 mr-1.5'
                         : 'w-0 opacity-0 -translate-x-3 mr-0'
@@ -546,7 +546,7 @@ export const About: React.FC<AboutProps> = ({ isDarkMode, onStartProject }) => {
               <span
                 className={`text-4xl sm:text-5xl font-display font-medium tracking-tight mb-2 transition-colors duration-300 ${
                   isDarkMode
-                    ? 'text-white group-hover:text-[#D92638]'
+                    ? 'text-white group-hover:text-fabri-accent'
                     : 'text-ink-900 group-hover:text-[#7B1427]'
                 }`}
               >

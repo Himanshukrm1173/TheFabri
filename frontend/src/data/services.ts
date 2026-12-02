@@ -1,94 +1,38 @@
-import { ServiceItem } from '../types';
+import type { ServiceItem } from '../types';
+import { clipPrice, fullAdPrice, starterWebsitePrice } from './approvedOffers';
 
 export const servicesData: ServiceItem[] = [
   {
     id: 'web-dev',
-    title: 'Website Development',
-    shortDesc: 'High-performance digital flagships, web apps, and immersive brand landing pages engineered with speed and aesthetic distinction.',
-    fullDesc: 'We build digital destinations that load instantly, animate fluidly, and command attention. From custom React/Next.js architectures to headless e-commerce, every line of code is written to convert visitors into loyal advocates.',
-    category: 'Engineering & Craft',
-    startingPrice: '₹20,000 / $250',
-    accentBadge: 'Core Flagship',
-    colSpan: 'md:col-span-2 lg:col-span-2',
+    title: 'Websites',
+    shortDesc: 'Start with a one-page Starter Website or enquire about a custom multi-page site.',
+    fullDesc: 'Choose one of our layouts or bring your own. Both options use the same Starter Website starting price. Domain and hosting are separate. You’ll meet the people designing and coding your site. We’ll talk through what you need, write the copy, and build it for you.',
+    category: 'Design & Development',
+    startingPrice: 'From ' + starterWebsitePrice,
+    accentBadge: 'Starter or custom',
     iconName: 'Globe',
-    features: [
-      'Bespoke Business & Agency Websites',
-      'High-Conversion Campaign Landing Pages',
-      'Headless & Next-Gen E-commerce',
-      'Interactive Portfolios & Spatial Showcases',
-      'Custom Fullstack Web Applications'
-    ]
+    features: ['Copy, design and development', 'A layout adapted to your brand', 'Files handover or launch on your chosen hosting, as agreed'],
   },
   {
     id: 'ai-video',
-    title: 'Cinematic Video Production',
-    shortDesc: 'Cinematic brand films, promotional teasers, and photorealistic commercials with studio-grade sound and art direction.',
-    fullDesc: 'We merge cutting-edge visual synthesis with professional cinematography and precision sound design. Turn product concepts or scripts into awe-inspiring 4K films in days, not months.',
-    category: 'Motion & Direction',
-    startingPrice: '₹6,000 / $75',
-    accentBadge: 'High Demand',
-    colSpan: 'md:col-span-1 lg:col-span-1',
+    title: 'AI Videos',
+    shortDesc: 'From a short product clip to a scripted ad for your next launch.',
+    fullDesc: 'Our starting offer is a 10-second motion clip made from one product photo. Tell us if you need a scripted product ad, extra versions or a wider campaign so we can quote the scope.',
+    category: 'Product & Campaign',
+    startingPrice: 'From ' + clipPrice,
+    accentBadge: 'Product clips and ads',
     iconName: 'Film',
-    features: [
-      'Cinematic Commercials & Brand Films',
-      'Product Reveal & Campaign Teasers',
-      'High-Impact Vertical Reels for Social',
-      'Brand World-Building & Visual Lore',
-      'Full Sound Design & Spatial Audio'
-    ]
-  },
-  {
-    id: 'ui-ux',
-    title: 'UI/UX Design',
-    shortDesc: 'Intuitive, art-directed interfaces for web applications, mobile apps, and SaaS dashboards that users genuinely love using.',
-    fullDesc: 'Great design is both emotional and systematic. We craft cohesive design systems, user journeys, wireframes, and high-fidelity Figma prototypes that bridge user desires with commercial objectives.',
-    category: 'Interface Architecture',
-    startingPrice: 'Custom Quote',
-    accentBadge: 'User Centric',
-    colSpan: 'md:col-span-1 lg:col-span-1',
-    iconName: 'Layout',
-    features: [
-      'Web & Mobile App Interface Design',
-      'Complex SaaS Dashboards & Portals',
-      'Interactive Prototyping & Micro-interactions',
-      'Comprehensive Design Systems & Component Kits',
-      'UX Audits & Conversion Optimization'
-    ]
-  },
-  {
-    id: 'graphic-design',
-    title: 'Graphic & Brand Identity',
-    shortDesc: 'Distinctive visual identities, bespoke typographic marks, packaging, and advertising collateral that make your brand impossible to ignore.',
-    fullDesc: 'Your identity is your reputation made visible. We define unforgettable marks, expressive typography palettes, print collateral, and social design guidelines that resonate at first glance.',
-    category: 'Visual Identity',
-    startingPrice: 'Custom Quote',
-    accentBadge: 'Signature',
-    colSpan: 'md:col-span-2 lg:col-span-2',
-    iconName: 'Palette',
-    features: [
-      'Brand Identity Systems & Guidelines',
-      'Custom Logo Marks & Monograms',
-      'Social Media Creative Toolkits',
-      'Posters, Editorial Books & Print Art',
-      'Product Packaging & Unboxing Concepts'
-    ]
+    features: ['10-second product clip from one photo', 'Full AI product ads from ' + fullAdPrice + ' after enquiry'],
   },
   {
     id: 'ai-automation',
-    title: 'Interactive Systems & Automation',
-    shortDesc: 'Curated 24/7 client concierge systems, automated inquiry routing, and bespoke workflow integrations tailored to your business.',
-    fullDesc: 'Turn routine visitor inquiries into qualified clients. We build branded, intelligent studio concierge systems that understand your offerings, qualify high-intent leads, and synchronize with your calendar and CRM.',
-    category: 'Intelligent Systems',
-    startingPrice: '₹5,000 / $65',
-    accentBadge: 'Conversion Multiplier',
-    colSpan: 'md:col-span-3 lg:col-span-3',
+    title: 'Chatbots',
+    shortDesc: 'Answer FAQs, suggest the right service and let visitors tell you about their projects.',
+    fullDesc: 'A website chatbot can guide visitors to the right information and help them start an enquiry. Try the assistant on this site to see how it works.',
+    category: 'Website Assistant',
+    startingPrice: 'Quote after enquiry',
+    accentBadge: 'Try our chatbot',
     iconName: 'Cpu',
-    features: [
-      'Bespoke Client FAQ & Knowledge Concierge',
-      'Lead Qualification & Instant CRM Sync',
-      'Direct WhatsApp & Studio Messaging',
-      'Automated Booking & Calendar Routing',
-      'Custom API & Business Workflow Automation'
-    ]
-  }
+    features: ['Answers based on your approved information', 'Service recommendations', 'Project brief handoff'],
+  },
 ];

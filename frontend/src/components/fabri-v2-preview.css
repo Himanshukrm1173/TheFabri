@@ -1,0 +1,41 @@
+.fv2-nav { position:fixed;top:0;inset-inline:0;z-index:55;display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.8rem clamp(.9rem,4vw,3.25rem);color:#171513;background:transparent; }
+.fv2-nav-dark { color:#f7f3ed; }
+.fv2-mark,.fv2-nav-actions,.fv2-talk,.fv2-explore,.fv2-menu-icon { display:inline-flex;align-items:center; }
+.fv2-mark { gap:.55rem;font-weight:650;letter-spacing:-.035em;white-space:nowrap;line-height:1;min-height:44px;font-size:clamp(1rem,2vw,1.23rem); }
+.fv2-nav-actions { gap:clamp(.35rem,1.3vw,.95rem); }
+.fv2-talk { gap:.5rem;border-radius:99px;padding:.55rem clamp(.55rem,1.5vw,1rem);min-height:44px;background:#171513;color:#faf8f3;white-space:nowrap;font-size:.8rem;font-weight:650; }
+.fv2-nav-dark .fv2-talk { color:#171513;background:#f7f3ed; }
+.fv2-explore { gap:.35rem;font-size:.78rem;white-space:nowrap; }
+.fv2-menu-icon { justify-content:center;width:44px;height:44px;border-radius:50%;border:1px solid currentColor; }
+.fv2-nav-dark .fv2-mark,.fv2-nav-dark .fv2-explore { text-shadow:0 1px 9px #000d; }
+.fv2-nav :focus-visible { outline:2px solid #bf6380;outline-offset:4px; }
+.fv2-menu:not([hidden]) { position:absolute;right:clamp(.9rem,4vw,3.25rem);top:calc(100% + .45rem);display:grid;width:min(25rem,calc(100vw - 1.8rem));padding:.6rem 1.15rem;background:#f4f3ef;color:#171513;border:1px solid #17151328;border-radius:1.2rem;box-shadow:0 12px 42px #0004; }
+.fv2-nav-dark .fv2-menu { color:#f7f3ed;background:#161317;border-color:#ffffff25; }
+.fv2-menu button { display:grid;grid-template-columns:2rem 1fr auto;align-items:center;gap:.65rem;min-height:54px;text-align:left;font-size:1.1rem;border-bottom:1px solid #8885; }
+.fv2-menu button:last-child { border:0; }
+.fv2-menu small { opacity:.65;font-size:.72rem; }
+.fv2-menu button:hover span { text-decoration:underline;text-underline-offset:.2em; }
+.fv2-intro h2 { font-size:clamp(2.65rem,8vw,7rem);line-height:.95;max-width:10ch; }
+.fv2-work-grid { grid-template-columns:1fr; }
+.fv2-case { overflow:hidden; }
+.fv2-case-art { position:relative;display:grid;place-content:center;min-height:clamp(8rem,19vw,18rem);margin-top:1.35rem;border-radius:1rem;overflow:hidden;background:radial-gradient(ellipse at 58% 40%,#9c2a50,#451125 42%,#1b1319 80%); }
+.fv2-case-2 .fv2-case-art { background:radial-gradient(ellipse at 40% 45%,#4b627d,#282f42 55%,#171820 87%); }
+.fv2-case-art span { position:absolute;inset:22% 24%;border:1px solid #fffb;border-radius:.55rem;transform:rotate(-13deg) skewX(-8deg);background:linear-gradient(145deg,#fff3,transparent 68%); }
+.fv2-case-art span:nth-child(2) { transform:translate(-9%,11%) rotate(-13deg) skewX(-8deg);opacity:.5; }
+.fv2-case-art span:nth-child(3) { transform:translate(9%,-11%) rotate(-13deg) skewX(-8deg);opacity:.7; }
+.fv2-service { position:relative; }
+.fv2-package { display:grid;gap:.7rem;align-items:center;padding:1.3rem 0;border-block-start:1px solid #8886; }
+.fv2-package:last-child { border-block-end:1px solid #8886; }
+@media(min-width:768px) { .fv2-work-grid { grid-template-columns:1.25fr 1fr; }.fv2-package { grid-template-columns:2.5rem 1fr auto;gap:1.2rem; }.fv2-case-2 .fv2-case-art { min-height:clamp(8rem,15vw,15rem); } }
+@media(max-width:355px) { .fv2-mark svg { display:none; }.fv2-nav-actions { gap:.28rem; } }
+/* The film stays dark; warm paper is a pause for reading, not a new theme. */
+.fv2-editorial { padding:clamp(1.5rem,6vw,6rem);border-radius:clamp(1rem,2.1vw,2rem);background:#f4f3ef;color:#0d0d0d; }
+.fv2-editorial > :first-child { color:#7b1427;opacity:1; }
+.fv2-editorial h2 { max-width:11ch;font-weight:600;letter-spacing:-.075em; }
+.fv2-proof { display:flex;flex-wrap:wrap;gap:.4rem;margin-top:1.35rem; }
+.fv2-proof li { border:1px solid #8888;border-radius:999px;padding:.35rem .65rem;font-size:.74rem; }
+.fv2-primary { color:#fff;background:#7b1427;border-color:#7b1427; }
+.fv2-primary:disabled { opacity:.78; }
+.fv2-case-art span { transition:transform .45s cubic-bezier(.22,.61,.36,1); }
+@media (hover:hover) { .fv2-case:hover .fv2-case-art span:nth-child(3) { transform:translate(13%,-14%) rotate(-10deg) skewX(-6deg); } }
+@media (prefers-reduced-motion:reduce) { .fv2-case-art span { transition:none; } }

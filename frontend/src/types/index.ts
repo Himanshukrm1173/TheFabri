@@ -52,10 +52,10 @@ export interface PricingPlan {
 
 export interface InquiryFormData {
   name: string;
-  email: string;
+  replyContact: string;
   company: string;
   service: string;
   budget: string;
   description: string;
-  timeline?: string;
+  timeline: string;
 }

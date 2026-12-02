@@ -164,7 +164,7 @@ const LusionPreviewCard: React.FC<LusionPreviewCardProps> = ({
           <div className="flex items-center overflow-hidden">
             <span className={`inline-block font-mono font-bold transition-all duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] ${
               isHovered ? 'w-4 opacity-100 translate-x-0 mr-1.5' : 'w-0 opacity-0 -translate-x-3 mr-0'
-            } ${isDarkMode ? 'text-[#D92638]' : 'text-accent-lime'}`}>
+            } ${isDarkMode ? 'text-fabri-accent' : 'text-fabri-accent'}`}>
               →
             </span>
             <h4 className="text-sm sm:text-base font-bold text-white truncate drop-shadow-md tracking-tight">
@@ -252,7 +252,7 @@ export const WorkPreview: React.FC<WorkPreviewProps> = ({
             onClick={onViewPortfolio}
             className={`inline-flex items-center gap-2 px-5 py-2.5 sm:px-6 sm:py-2.5 rounded-full text-[12px] sm:text-[13px] font-semibold transition-all shadow-sm hover:scale-[1.01] active:scale-[0.99] ${
               isDarkMode 
-                ? 'bg-white hover:bg-neutral-100 text-[#111111]' 
+                ? 'bg-fabri-paper hover:bg-cream-200 text-fabri-ink'
                 : 'bg-[#111111] hover:bg-black text-white'
             }`}
           >

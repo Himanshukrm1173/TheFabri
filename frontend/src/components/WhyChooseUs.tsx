@@ -91,7 +91,7 @@ const PlayingCardFront: React.FC<{
   isDarkMode: boolean;
 }> = ({ pillar, isHovered, glarePos, isDarkMode }) => {
   const suitColor = pillar.isRedSuit
-    ? isDarkMode ? 'text-[#D92638]' : 'text-[#8B1528]'
+    ? isDarkMode ? 'text-fabri-accent' : 'text-[#8B1528]'
     : isDarkMode ? 'text-white' : 'text-neutral-900';
 
   return (
@@ -428,7 +428,7 @@ export const WhyChooseUs: React.FC<WhyChooseUsProps> = ({ isDarkMode }) => {
       features: [
         'React & TypeScript Engine',
         'Tailwind CSS Architecture',
-        'Sub-Second Global Speed',
+        'Performance and mobile checks',
         'Scalable Cloud Systems',
       ],
     },
@@ -440,7 +440,7 @@ export const WhyChooseUs: React.FC<WhyChooseUsProps> = ({ isDarkMode }) => {
       tag: 'Motion & 3D',
       title: 'Bespoke Visual Direction',
       features: [
-        'Cinema-Grade 3D Assets',
+        'Original visual direction',
         'Fluid Micro-Interactions',
         'Motion Choreography',
         'Immersive Web Experiences',
@@ -457,7 +457,7 @@ export const WhyChooseUs: React.FC<WhyChooseUsProps> = ({ isDarkMode }) => {
         'Calibrated Negative Space',
         'Physics-Based Easing',
         'Fine Typographic Kerning',
-        'Pixel-Perfect Execution',
+        'Readable on real screens',
       ],
     },
     {
@@ -468,10 +468,10 @@ export const WhyChooseUs: React.FC<WhyChooseUsProps> = ({ isDarkMode }) => {
       tag: 'Integrity',
       title: 'Custom-Built Architecture',
       features: [
-        'Zero Generic Templates',
-        'Zero Bloatware or Junk',
+        'Choose or bring a layout',
+        'Only the features you need',
         'Conversion-Engineered UX',
-        'Measurable Growth',
+        'Clear enquiry paths',
       ],
     },
     {
@@ -483,8 +483,8 @@ export const WhyChooseUs: React.FC<WhyChooseUsProps> = ({ isDarkMode }) => {
       title: 'Direct Senior Collaboration',
       features: [
         'Direct Senior Partnership',
-        'Zero Account Middlemen',
-        'Transparent Rapid Delivery',
+        'Speak directly with the team',
+        'Timeline agreed up front',
         'Agile Feedback Cycles',
       ],
     },
@@ -578,7 +578,7 @@ export const WhyChooseUs: React.FC<WhyChooseUsProps> = ({ isDarkMode }) => {
               <LusionText
                 text="The Fabri."
                 className={`font-serif italic font-bold transition-colors ${
-                  isDarkMode ? 'text-[#D92638]' : 'text-[#7B1427]'
+                  isDarkMode ? 'text-fabri-accent' : 'text-[#7B1427]'
                 }`}
               />
             </h2>

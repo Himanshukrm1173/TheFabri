@@ -73,7 +73,7 @@ export const ServiceModal: React.FC<ServiceModalProps> = ({
                   Estimated Timeline
                 </span>
                 <span className="text-sm font-bold text-ink-900 dark:text-white">
-                  2-3 Weeks Fast-Track
+                  {service.id === 'web-dev' ? 'Starter: 1–2 weeks' : 'Agreed with your brief'}
                 </span>
               </div>
             </div>
@@ -84,7 +84,7 @@ export const ServiceModal: React.FC<ServiceModalProps> = ({
               </div>
               <div>
                 <span className="text-[10px] font-mono uppercase tracking-wider block text-ink-500 dark:text-neutral-400 font-semibold">
-                  Starting Investment
+                  Pricing
                 </span>
                 <span className="text-sm font-bold text-ink-900 dark:text-white">
                   {service.startingPrice}
