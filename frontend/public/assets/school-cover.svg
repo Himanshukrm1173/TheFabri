@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" fill="none">
+  <defs>
+    <radialGradient id="sky" cy="40%" r="70%">
+      <stop stop-color="#306a91"/><stop offset=".61" stop-color="#102f51"/><stop offset="1" stop-color="#071325"/>
+    </radialGradient>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#fff8da"/><stop offset=".55" stop-color="#ffc676"/><stop offset="1" stop-color="#de7041"/>
+    </linearGradient>
+    <linearGradient id="page">
+      <stop stop-color="#f2c488"/><stop offset=".35" stop-color="#fff1cf"/><stop offset=".78" stop-color="#fffbe9"/><stop offset="1" stop-color="#d9b779"/>
+    </linearGradient>
+    <g id="pages">
+      <path d="M400 513Q293 468 184 489V350Q283 326 400 402Z" fill="#0b1c37" stroke="#edb980" stroke-width="6"/>
+      <path d="M400 503Q310 454 194 474V342Q287 320 400 392Z" fill="#e3b56e"/>
+      <path d="M400 503Q312 442 206 463V329Q304 315 400 388Z" fill="#fff2c9"/>
+      <path d="M400 503Q321 427 222 452V311Q300 298 400 388Z" fill="#ca9451"/>
+      <path d="M400 503Q332 423 232 439V300Q318 295 400 383Z" fill="url(#page)"/>
+      <path d="M400 503Q354 423 291 414L264 290Q342 312 400 383Z" fill="#fffdf2" opacity=".68"/>
+    </g>
+    <path id="ray" d="M400 123v65" stroke="#ffe3a0" stroke-width="2.5" stroke-linecap="round"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h800v800H0z"/>
+  <g stroke="#efc989" opacity=".3">
+    <circle cx="400" cy="334" r="240"/><circle cx="400" cy="334" r="250"/>
+    <circle cx="400" cy="334" r="311" stroke-dasharray="2 9"/>
+  </g>
+  <g>
+    <use href="#ray" transform="rotate(-70 400 334)"/><use href="#ray" transform="rotate(-56 400 334)"/>
+    <use href="#ray" transform="rotate(-42 400 334)"/><use href="#ray" transform="rotate(-28 400 334)"/>
+    <use href="#ray" transform="rotate(-14 400 334)"/><use href="#ray"/>
+    <use href="#ray" transform="rotate(14 400 334)"/><use href="#ray" transform="rotate(28 400 334)"/>
+    <use href="#ray" transform="rotate(42 400 334)"/><use href="#ray" transform="rotate(56 400 334)"/>
+    <use href="#ray" transform="rotate(70 400 334)"/>
+  </g>
+  <circle cx="400" cy="334" r="123" fill="url(#sun)"/>
+  <use href="#pages"/><use href="#pages" transform="translate(800 0) scale(-1 1)"/>
+  <path d="M400 384v123" stroke="#e4be82" stroke-width="3"/>
+</svg>

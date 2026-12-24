@@ -1,0 +1,22 @@
+[
+  {
+    "id": "shri-krishna-high-school",
+    "name": "+2 Shri Krishna High School, Chewara",
+    "category": "websites",
+    "categoryLabel": "School website",
+    "description": "Students and families can check school notices, find the syllabus and explore the labs.",
+    "liveUrl": "https://srikrishnahschewara.school.in/#home",
+    "thumbnail": "/assets/school-cover.svg",
+    "featured": true
+  },
+  {
+    "id": "peblo",
+    "name": "Peblo",
+    "category": "websites",
+    "categoryLabel": "Learning platform",
+    "description": "Children can explore stories, watch learning videos and practise with games and quizzes.",
+    "liveUrl": "https://peblo.online/",
+    "thumbnail": "/assets/peblo-cover.svg",
+    "featured": true
+  }
+]

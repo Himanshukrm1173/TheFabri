@@ -1,6 +1,8 @@
-import { visibilityBudget } from '../utils/visibleFrames';
-import React, { useEffect, useRef, useState } from 'react';
+import { animateWhileVisible } from '../utils/visibleAnimation';
+import React, { useEffect, useRef } from 'react';
+import { useReducedMotion } from 'framer-motion';
 import * as THREE from 'three';
+import { createMorphStructureTextures } from '../utils/particleStructures';
 
 /**
  * Generates a 64x64 soft spherical matcap texture as a CanvasTexture
@@ -291,11 +293,6 @@ const FLUID_DISPLAY_FRAG = /* glsl */ `
   }
 `;
 
-const morphStart = 2.0;
-const morphEnd = 3.4;
-const scatterStart = 4.5;
-const scatterEnd = 6.5;
-
 const PARTICLE_SIM_FRAG = /* glsl */ `
   precision highp float;
   varying vec2 vUv;
@@ -304,12 +301,16 @@ const PARTICLE_SIM_FRAG = /* glsl */ `
   uniform sampler2D uOriginTex;
   uniform sampler2D uTexF;
   uniform sampler2D uTexFabri;
+  uniform sampler2D uStructTex;
   uniform sampler2D uFluidVel;
   uniform sampler2D uFluidDensity;
   uniform float uTime;
   uniform float uIntroTime;
-  uniform float uMonogramGatherDuration;
+  uniform float uStructBlend;
+  uniform float uEmerge;
+  uniform float uDissolve;
   uniform float uHZ;
+  uniform float uGravity;
   uniform mat4 uProjMatrix;
   uniform mat4 uModelMatrix;
   uniform mat4 uCameraWorld;
@@ -325,13 +326,32 @@ const PARTICLE_SIM_FRAG = /* glsl */ `
     // Rotate by quaternion (0.5, 0.5, 0.5, 0.5)
     p = rotateByQuat(p, normalize(vec4(0.5, 0.5, 0.5, 0.5)));
 
-    // Sculpted twisted hollow ring / torus-like form
     float angle = atan(p.y, p.x);
-    float twist = sin(angle * 2.0 + p.z * 3.0) * 0.06;
-    vec2 q = vec2(length(p.xy) - (0.36 + twist), p.z + sin(angle * 3.0) * 0.04);
-    float torus = length(q) - (0.14 + 0.03 * cos(angle * 2.0));
-    float wave = sin(p.x * 6.0) * sin(p.y * 6.0) * sin(p.z * 6.0) * 0.025;
-    return torus + wave;
+
+    // Form 0: Sculpted Twisted Hollow Ring (AXON-inspired)
+    float twist = sin(angle * 3.0 + p.z * 3.5 + uTime * 0.85) * 0.085;
+    float rMajor = 0.36 + 0.04 * sin(uTime * 0.65 + angle * 2.0);
+    vec2 q0 = vec2(length(p.xy) - (rMajor + twist), p.z + sin(angle * 3.0 - uTime * 0.6) * 0.045);
+    float ringSdf = length(q0) - (0.14 + 0.03 * cos(angle * 2.0 + uTime * 0.5))
+      + sin(p.x * 5.8 + uTime * 0.9) * cos(p.y * 5.8 - uTime * 0.7) * sin(p.z * 5.8) * 0.028;
+
+    // Form 1: Helical Double-Spiral Vortex
+    float helixPhase = p.z * 5.5 + angle * 2.0 - uTime * 1.1;
+    vec2 q1 = vec2(length(p.xy) - (0.28 + 0.06 * cos(helixPhase)), sin(helixPhase) * 0.13);
+    float helixSdf = length(q1) - 0.095;
+
+    // Form 2: Kinetic Starburst / Sculpted Lotus
+    float starR = 0.34 + 0.13 * sin(angle * 4.0 + uTime * 0.8) * cos(p.z * 4.5 - uTime * 0.6);
+    float starSdf = length(p) - starR;
+
+    // Smoothly morph between all 3 forms continuously
+    float phase = mod(uTime * 0.13, 3.0);
+    float w01 = smoothstep(0.6, 1.4, phase) * (1.0 - smoothstep(1.6, 2.4, phase));
+    float w2 = smoothstep(1.6, 2.4, phase) * (1.0 - smoothstep(2.6, 3.0, phase));
+    float wWrap = smoothstep(2.6, 3.0, phase);
+    float s01 = mix(ringSdf, helixSdf, w01);
+    float s012 = mix(s01, starSdf, w2);
+    return mix(s012, ringSdf, wWrap);
   }
 
   vec3 sdfNormal(vec3 p) {
@@ -378,13 +398,6 @@ const PARTICLE_SIM_FRAG = /* glsl */ `
     vec3 posF = texture2D(uTexF, vUv).xyz;
     vec3 posFabri = texture2D(uTexFabri, vUv).xyz;
 
-    // Let the particles gather visibly before handing off to the existing morph.
-    if (uIntroTime < uMonogramGatherDuration) {
-      float gather = smoothstep(0.0, uMonogramGatherDuration, uIntroTime);
-      gl_FragColor = vec4(mix(origin, posF, mix(0.25, 1.0, gather)), 1.0);
-      return;
-    }
-
     // Sample mouse fluid
     float localDensity = 0.0;
     vec3 fluidFlow = vec3(0.0);
@@ -403,8 +416,8 @@ const PARTICLE_SIM_FRAG = /* glsl */ `
     // 2.0 - 3.4s: morph "F." -> "The Fabri"
     // 3.4 - 4.5s: hold "The Fabri"
     // 4.5 - 6.5s: scatter & settle into sculpted ring shape
-    float morphToFabri = smoothstep(${morphStart.toFixed(1)}, ${morphEnd.toFixed(1)}, uIntroTime);
-    float scatterBlend = smoothstep(${scatterStart.toFixed(1)}, ${scatterEnd.toFixed(1)}, uIntroTime);
+    float morphToFabri = smoothstep(2.0, 3.4, uIntroTime);
+    float scatterBlend = smoothstep(4.5, 6.5, uIntroTime);
 
     if (scatterBlend < 0.999) {
       vec3 textTarget = mix(posF, posFabri, morphToFabri);
@@ -428,24 +441,74 @@ const PARTICLE_SIM_FRAG = /* glsl */ `
       return;
     }
 
-    if (length(pos) > 0.7) pos /= 2.0;
+    if (uGravity > 0.01) {
+      // Gravity fall: sparkles drop to the floor and scatter softly
+      pos.y -= (0.012 + 0.008 * fract(vUv.x * 13.7 + vUv.y * 7.3)) * uGravity * uHZ;
+      pos.x += (fract(vUv.y * 19.1) - 0.5) * 0.004 * uGravity * uHZ;
+      if (pos.y < -0.52) {
+        pos.y = -0.52;
+      }
+      pos += fluidFlow * 0.00012 * uHZ * localDensity;
+      gl_FragColor = vec4(pos, 1.0);
+      return;
+    }
 
-    pos += curlNoise(pos * 0.1 + uTime * 0.05) * 1.0 * 0.0002 * uHZ;
-
-    vec3 gradient = sdfNormal(pos);
-    float sdf = sdfShape(pos);
+    if (length(pos) > 1.25 && uStructBlend < 0.01 && uDissolve < 0.01) pos /= 2.0;
 
     float healFactor = 1.0 - localDensity;
     float posLen = length(pos);
     vec3 posNorm = posLen > 0.00001 ? pos / posLen : vec3(0.0, 1.0, 0.0);
 
-    // Surface swirl + smooth reverse-healing pull back onto the sculpted form
-    pos += cross(posNorm, gradient) * 0.0005 * uHZ;
-    pos += -gradient * sdf * mix(0.18, 0.48, healFactor);
-    pos += (origin - pos) * mix(0.0002, 0.006, healFactor * healFactor) * uHZ;
+    // 1. Irregular organic SDF formation (continuous base state)
+    vec3 irregPos = pos + curlNoise(pos * 0.35 + uTime * 0.14) * 0.00085 * uHZ;
+    vec3 gradient = sdfNormal(irregPos);
+    float sdf = sdfShape(irregPos);
+    float irregLen = length(irregPos);
+    vec3 irregNorm = irregLen > 0.00001 ? irregPos / irregLen : vec3(0.0, 1.0, 0.0);
 
-    // Apply fluid push where cursor is active
-    pos += fluidFlow * 0.0001 * uHZ * 0.4 * localDensity;
+    irregPos += cross(irregNorm, gradient) * 0.0022 * uHZ;
+    irregPos += -gradient * sdf * mix(0.28, 0.52, healFactor);
+    irregPos += (origin - irregPos) * mix(0.0003, 0.006, healFactor * healFactor) * uHZ;
+    irregPos += fluidFlow * 0.000045 * uHZ * localDensity;
+
+    // 2. Meaningful 3D Structure Morph -> Hold (~10s) -> Disintegration Cycle
+    if (uStructBlend > 0.001 || uDissolve > 0.001) {
+      float stagger = fract(sin(dot(vUv, vec2(127.1, 311.7))) * 43758.5453);
+      vec3 target = texture2D(uStructTex, vUv).xyz;
+
+      // Subtle living breath & shimmer while structure is formed
+      float breath = 1.0 + 0.024 * sin(uTime * 1.35 + length(target) * 3.8);
+      target *= breath;
+      target += curlNoise(target * 2.6 + uTime * 0.35) * 0.005 * (1.0 - uDissolve * 0.35);
+
+      float pEmerge = uEmerge > 0.0
+        ? smoothstep(stagger * 0.36, stagger * 0.36 + 0.64, uEmerge)
+        : 1.0;
+      float pRelease = uDissolve > 0.0
+        ? smoothstep(stagger * 0.42, stagger * 0.42 + 0.58, uDissolve)
+        : 0.0;
+
+      float activeWeight = clamp(uStructBlend * pEmerge * (1.0 - pRelease), 0.0, 1.0);
+
+      // Spiral swirl during emergence + turbulent fracture dispersion during disintegration
+      float emergeSwirl = uEmerge > 0.0 ? sin(pEmerge * 3.1415926) * 0.013 : 0.0;
+      float dissolveBurst = uDissolve > 0.0 ? sin(pRelease * 3.1415926) : 0.0;
+
+      vec3 structPos = pos;
+      float pullRate = mix(0.06, 0.23, activeWeight) * min(uHZ, 2.0) * mix(0.18, 1.0, healFactor);
+      structPos += (target - pos) * pullRate;
+      structPos += (cross(posNorm, vec3(0.0, 1.0, 0.0)) + curlNoise(pos * 1.9 + uTime * 0.55) * 0.7) * emergeSwirl * uHZ;
+      structPos += fluidFlow * 0.000095 * uHZ * localDensity;
+
+      // Disintegration distortion & release burst
+      vec3 burstForce = curlNoise(pos * 2.4 + uTime * 0.85) * 0.017 * dissolveBurst * uHZ;
+      burstForce += posNorm * (0.0075 * dissolveBurst * uHZ);
+      burstForce += cross(posNorm, vec3(0.0, 1.0, 0.0)) * (0.006 * dissolveBurst * uHZ);
+
+      pos = mix(irregPos, structPos, activeWeight) + burstForce;
+    } else {
+      pos = irregPos;
+    }
 
     gl_FragColor = vec4(pos, 1.0);
   }
@@ -455,20 +518,24 @@ const PARTICLE_RENDER_VERT = /* glsl */ `
   attribute vec4 aRandom;
   uniform sampler2D uPosTex;
   uniform float uDpr;
+  uniform float uStructBlend;
   varying vec4 vRandom;
   varying float vScale;
+  varying vec3 vPos;
 
   void main() {
     vRandom = aRandom;
     vec3 pos = texture2D(uPosTex, position.xy).xyz;
-    pos *= mix(1.0, 1.5, pow(aRandom.y, 125.0));
+    float auraLift = mix(1.5, 1.12, uStructBlend);
+    pos *= mix(1.0, auraLift, pow(aRandom.y, 125.0));
+    vPos = pos;
 
     vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
     float viewDistance = max(-mvPosition.z, 0.01);
-    float scale = smoothstep(3.0, 15.0, viewDistance) * mix(0.5, 1.0, aRandom.z);
+    float scale = smoothstep(3.0, 15.0, viewDistance) * mix(0.55, 1.15, aRandom.z);
     vScale = scale;
 
-    gl_PointSize = 0.04 * uDpr * 2.0 * scale * (1000.0 / viewDistance);
+    gl_PointSize = 0.055 * uDpr * 2.0 * scale * (1000.0 / viewDistance);
     gl_Position = projectionMatrix * mvPosition;
   }
 `;
@@ -479,6 +546,7 @@ const PARTICLE_RENDER_FRAG = /* glsl */ `
   uniform float uTime;
   varying vec4 vRandom;
   varying float vScale;
+  varying vec3 vPos;
 
   float blendSoftLight(float base, float blend) {
     return (blend < 0.5)
@@ -508,14 +576,25 @@ const PARTICLE_RENDER_FRAG = /* glsl */ `
 
   void main() {
     vec2 centered = gl_PointCoord - 0.5;
-    if (length(centered) > 0.5 || vScale < 0.1) discard;
+    float dist = length(centered);
+    if (dist > 0.5 || vScale < 0.1) discard;
 
-    // Warm ivory-obsidian base + Crimson Ruby (#D92638) accent sparkles matching Hero theme
-    vec3 baseIvory = vec3(0.96, 0.94, 0.90) * mix(0.015, 0.22, vRandom.x);
-    vec3 crimsonRuby = vec3(0.92, 0.15, 0.23);
-    vec3 col = mix(baseIvory, crimsonRuby, pow(vRandom.z, 82.0));
+    // Soft radial star-glow falloff for luminous stardust
+    float radialGlow = smoothstep(0.5, 0.04, dist);
 
-    float sparkle = 0.5 + (0.4 + sin(uTime * 4.0 + vRandom.y * 20.0)) * pow(vRandom.z, 8.2) * 2.5;
+    // Traveling 3D crimson-gold energy crest across the sculpture
+    float energyWave = pow(max(0.0, sin(vPos.x * 4.8 + vPos.y * 3.6 - vPos.z * 2.8 - uTime * 1.85)), 3.0);
+
+    // Luminous ivory-silver base + Crimson Ruby (#D92638) + Champagne Gold (#D4AF6A) highlights
+    vec3 baseIvory = vec3(0.97, 0.95, 0.92) * mix(0.10, 0.46, vRandom.x);
+    vec3 crimsonRuby = vec3(1.0, 0.14, 0.24) * mix(0.75, 1.25, vRandom.y);
+    vec3 champagneGold = vec3(0.98, 0.82, 0.52);
+
+    float crimsonMask = clamp(pow(vRandom.z, 13.0) + energyWave * 0.42 * vRandom.y, 0.0, 1.0);
+    vec3 col = mix(baseIvory, crimsonRuby, crimsonMask);
+    col = mix(col, champagneGold, energyWave * pow(vRandom.w, 5.0) * 0.85);
+
+    float sparkle = 0.8 + (0.55 + 0.45 * sin(uTime * 3.8 + vRandom.y * 22.0)) * pow(vRandom.z, 4.8) * 3.4;
     col *= sparkle;
 
     float angle = sin(uTime + vRandom.z * 20.0) * 0.5 + 1.0;
@@ -524,16 +603,16 @@ const PARTICLE_RENDER_FRAG = /* glsl */ `
     vec2 rotUv = mat2(c, -s, s, c) * centered + 0.5;
     vec3 matcapCol = texture2D(uMatcap, clamp(rotUv, 0.0, 1.0)).rgb;
 
-    col = mix(col, blendSoftLight(col, matcapCol), 0.8);
+    col = mix(col, blendSoftLight(col, matcapCol), 0.75);
     col = mix(col, blendOverlay(col, matcapCol), 0.2);
 
-    gl_FragColor = vec4(col, 1.0);
+    gl_FragColor = vec4(col * radialGlow, radialGlow);
   }
 `;
 
-export function DarkModeParticleHero({ introFallbackSrc }: { introFallbackSrc?: string }) {
+export const DarkModeParticleHero: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [staticFallback, setStaticFallback] = useState(false);
+  const reducedMotion = useReducedMotion();
 
   useEffect(() => {
     const container = containerRef.current;
@@ -541,7 +620,7 @@ export function DarkModeParticleHero({ introFallbackSrc }: { introFallbackSrc?: 
 
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
 
     let renderer: THREE.WebGLRenderer;
     try {
@@ -550,9 +629,7 @@ export function DarkModeParticleHero({ introFallbackSrc }: { introFallbackSrc?: 
         alpha: false,
         powerPreference: 'high-performance',
       });
-    } catch (error) {
-      if (!introFallbackSrc) throw error;
-      setStaticFallback(true);
+    } catch {
       return;
     }
     renderer.setPixelRatio(dpr);
@@ -576,9 +653,9 @@ export function DarkModeParticleHero({ introFallbackSrc }: { introFallbackSrc?: 
       gl.getExtension('EXT_color_buffer_float');
     const rtType = hasFloatLinear ? THREE.FloatType : THREE.HalfFloatType;
 
-    // 1. Particle Simulation Setup
-    const isMobile = window.innerWidth < 768;
-    const texSize = isMobile ? 128 : 512; // 16,384 on mobile, 262,144 on desktop
+    // 1. Particle Simulation Setup (102,400 points on desktop, 16,384 on mobile for locked 60fps)
+    const isMobile = width < 768;
+    const texSize = isMobile ? 128 : 320;
     const count = texSize * texSize;
 
     const originData = new Float32Array(count * 4);
@@ -629,8 +706,8 @@ export function DarkModeParticleHero({ introFallbackSrc }: { introFallbackSrc?: 
     renderer.setRenderTarget(null);
 
     // 2. GPU Fluid Simulation Targets
-    const simRes = 256;
-    const dyeRes = 512;
+    const simRes = 128;
+    const dyeRes = 256;
     const fluidOpts: THREE.RenderTargetOptions = {
       minFilter: THREE.LinearFilter,
       magFilter: THREE.LinearFilter,
@@ -767,15 +844,14 @@ export function DarkModeParticleHero({ introFallbackSrc }: { introFallbackSrc?: 
     const invGroupMatrix = particleGroup.matrixWorld.clone().invert();
 
     // Build "F." and "The Fabri" target textures in theme font (Instrument Serif italic)
-    const mobileIntro = isMobile && Boolean(introFallbackSrc);
-    const textOffsetX = mobileIntro ? 0.02 : isMobile ? -0.4 : 1;
-    const textOffsetY = mobileIntro ? 0.98 : 0.05;
+    const textOffsetX = isMobile ? -0.4 : 1;
     const fScaleW = isMobile ? 2.4 : 3.4;
     const fScaleH = isMobile ? 0.9 : 1.15;
     const fabriScaleW = isMobile ? 2.85 : 4.3;
     const fabriScaleH = isMobile ? 0.95 : 1.25;
-    let texF = createTextTargetTexture('F.', 260, texSize, invGroupMatrix, fScaleW, fScaleH, textOffsetX, textOffsetY, 8);
-    let texFabri = createTextTargetTexture('The Fabri', 175, texSize, invGroupMatrix, fabriScaleW, fabriScaleH, textOffsetX, textOffsetY, 16);
+    let texF = createTextTargetTexture('F.', 260, texSize, invGroupMatrix, fScaleW, fScaleH, textOffsetX, 0.05, 8);
+    let texFabri = createTextTargetTexture('The Fabri', 175, texSize, invGroupMatrix, fabriScaleW, fabriScaleH, textOffsetX, 0.05, 16);
+    const morphStructures = createMorphStructureTextures(texSize, invGroupMatrix, isMobile);
 
     const simMat = new THREE.ShaderMaterial({
       vertexShader: FULLSCREEN_VERT,
@@ -785,12 +861,16 @@ export function DarkModeParticleHero({ introFallbackSrc }: { introFallbackSrc?: 
         uOriginTex: { value: originTex },
         uTexF: { value: texF },
         uTexFabri: { value: texFabri },
+        uStructTex: { value: morphStructures[0].texture },
         uFluidVel: { value: velocityFBO.read.texture },
         uFluidDensity: { value: displayRT.texture },
         uTime: { value: 0 },
         uIntroTime: { value: 0 },
-        uMonogramGatherDuration: { value: introFallbackSrc ? 1.35 : 0 },
+        uStructBlend: { value: 0 },
+        uEmerge: { value: 0 },
+        uDissolve: { value: 0 },
         uHZ: { value: 1 },
+        uGravity: { value: 0 },
         uProjMatrix: { value: new THREE.Matrix4() },
         uModelMatrix: { value: new THREE.Matrix4() },
         uCameraWorld: { value: new THREE.Matrix4() },
@@ -801,14 +881,15 @@ export function DarkModeParticleHero({ introFallbackSrc }: { introFallbackSrc?: 
     let unmounted = false;
     document.fonts?.ready?.then(() => {
       if (unmounted) return;
-      const nextF = createTextTargetTexture('F.', 260, texSize, invGroupMatrix, fScaleW, fScaleH, textOffsetX, textOffsetY, 8);
-      const nextFabri = createTextTargetTexture('The Fabri', 175, texSize, invGroupMatrix, fabriScaleW, fabriScaleH, textOffsetX, textOffsetY, 16);
+      const nextF = createTextTargetTexture('F.', 260, texSize, invGroupMatrix, fScaleW, fScaleH, textOffsetX, 0.05, 8);
+      const nextFabri = createTextTargetTexture('The Fabri', 175, texSize, invGroupMatrix, fabriScaleW, fabriScaleH, textOffsetX, 0.05, 16);
       texF.dispose();
       texFabri.dispose();
       texF = nextF;
       texFabri = nextFabri;
       simMat.uniforms.uTexF.value = texF;
       simMat.uniforms.uTexFabri.value = texFabri;
+      if (reducedMotion) drawWordmark();
     });
 
     const geo = new THREE.BufferGeometry();
@@ -838,6 +919,7 @@ export function DarkModeParticleHero({ introFallbackSrc }: { introFallbackSrc?: 
         uMatcap: { value: matcapTex },
         uDpr: { value: dpr },
         uTime: { value: 0 },
+        uStructBlend: { value: 0 },
       },
       blending: THREE.AdditiveBlending,
       transparent: true,
@@ -848,6 +930,13 @@ export function DarkModeParticleHero({ introFallbackSrc }: { introFallbackSrc?: 
     const points = new THREE.Points(geo, pointsMat);
     points.frustumCulled = false;
     particleGroup.add(points);
+
+    // Use the actual particles for a still wordmark without running the simulation.
+    function drawWordmark() {
+      pointsMat.uniforms.uPosTex.value = texFabri;
+      renderer.setRenderTarget(null);
+      renderer.render(scene, camera);
+    }
 
     // 4. Cursor & Touch Tracking
     let mousePxX = width * 0.5;
@@ -895,6 +984,7 @@ export function DarkModeParticleHero({ introFallbackSrc }: { introFallbackSrc?: 
       renderer.setSize(w, h);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
+      if (reducedMotion) drawWordmark();
       splatMat.uniforms.uAspect.value = w / h;
       displayRT.setSize(
         Math.max(1, Math.floor(w * 0.5)),
@@ -916,46 +1006,92 @@ export function DarkModeParticleHero({ introFallbackSrc }: { introFallbackSrc?: 
     };
 
     // 5. Animation Loop
-    const frameBudget = visibilityBudget(renderer.domElement);
-    let animId = 0;
+    let targetGravity = 0;
+    let currentGravity = 0;
+    const onGravity = (e: Event) => {
+      const detail = (e as CustomEvent<{ active: boolean; restoring: boolean }>).detail;
+      if (!detail || !detail.active || detail.restoring) {
+        targetGravity = 0;
+      } else {
+        targetGravity = 1;
+      }
+    };
+    window.addEventListener('fabri-gravity', onGravity);
+
     const mountTime = performance.now();
     let lastFrameTime = mountTime;
-    let drawnIntroTime = 0;
-    let introPhase = '';
+    let activeElapsed = 0;
     const camTarget = new THREE.Vector3();
     const projMatrix = new THREE.Matrix4();
 
+    // Continuous Cycle:
+    // 0-6.5s intro -> [22s irregular -> 4s emerge -> 10s hold -> 5s dissolve] repeat with next structure
+    const INTRO_END = 6.5;
+    const IRREGULAR_SEC = 22.0;
+    const EMERGE_SEC = 4.0;
+    const HOLD_SEC = 10.0;
+    const DISSOLVE_SEC = 5.0;
+    const CYCLE_SEC = IRREGULAR_SEC + EMERGE_SEC + HOLD_SEC + DISSOLVE_SEC;
+    let activeStructIdx = 0;
+
+    const smooth01 = (t: number) => {
+      const c = Math.max(0, Math.min(1, t));
+      return c * c * (3 - 2 * c);
+    };
+
     const animate = () => {
-      animId = requestAnimationFrame(animate);
-      if (!frameBudget.shouldDraw()) return;
+      if (document.hidden || window.scrollY > window.innerHeight * 1.15) {
+        lastFrameTime = performance.now();
+        return;
+      }
       const now = performance.now();
       const dt = Math.min((now - lastFrameTime) / 1000, 0.05);
       lastFrameTime = now;
+      activeElapsed += dt;
       const timeSec = now * 0.001;
       const hz = dt * 60;
-      // The sequenced intro advances only while the canvas can draw.
-      const introTime = introFallbackSrc ? (drawnIntroTime += dt) : (now - mountTime) * 0.001;
-      const interactive = !introFallbackSrc || introTime >= scatterEnd;
-      if (introFallbackSrc) {
-        const phase = introTime < morphStart ? 'monogram'
-          : introTime < morphEnd ? 'morph'
-          : introTime < scatterStart ? 'wordmark'
-          : interactive ? 'interactive' : 'settling';
-        if (phase !== introPhase) {
-          introPhase = phase;
-          container.dataset.cinemaParticlePhase = phase;
+
+      // Evaluate continuous morph cycle (irregular -> emerge -> 10s hold -> dissolve)
+      let structBlend = 0;
+      let emergeVal = 0;
+      let dissolveVal = 0;
+      if (activeElapsed > INTRO_END && targetGravity < 0.01) {
+        const postIntro = activeElapsed - INTRO_END;
+        const cycleIdx = Math.floor(postIntro / CYCLE_SEC);
+        const cycleT = postIntro % CYCLE_SEC;
+        const nextStructIdx = cycleIdx % morphStructures.length;
+        if (nextStructIdx !== activeStructIdx) {
+          activeStructIdx = nextStructIdx;
+          simMat.uniforms.uStructTex.value = morphStructures[activeStructIdx].texture;
+        }
+
+        if (cycleT >= IRREGULAR_SEC && cycleT < IRREGULAR_SEC + EMERGE_SEC) {
+          emergeVal = smooth01((cycleT - IRREGULAR_SEC) / EMERGE_SEC);
+          structBlend = emergeVal;
+        } else if (cycleT >= IRREGULAR_SEC + EMERGE_SEC && cycleT < IRREGULAR_SEC + EMERGE_SEC + HOLD_SEC) {
+          structBlend = 1;
+        } else if (cycleT >= IRREGULAR_SEC + EMERGE_SEC + HOLD_SEC) {
+          dissolveVal = smooth01((cycleT - (IRREGULAR_SEC + EMERGE_SEC + HOLD_SEC)) / DISSOLVE_SEC);
+          structBlend = 1 - dissolveVal;
         }
       }
 
       // Gaze camera lerp
       camTarget.set(
-        baseCamPos.x - (interactive ? normMouseX : 0),
-        baseCamPos.y + (interactive ? normMouseY * 2 : 0),
+        baseCamPos.x + normMouseX * -1,
+        baseCamPos.y + normMouseY * 2,
         baseCamPos.z
       );
       camera.position.lerp(camTarget, 0.05);
       camera.lookAt(0, 0, 0);
       camera.updateMatrixWorld();
+
+      // Continuous sculptural drift & expanded 3D orbital turntable during structure holds
+      const yawAmp = 0.22 + structBlend * 0.26;
+      const pitchAmp = structBlend * 0.12;
+      particleGroup.rotation.x = THREE.MathUtils.degToRad(-28.4) + Math.sin(timeSec * 0.34) * pitchAmp;
+      particleGroup.rotation.y = THREE.MathUtils.degToRad(390) + Math.sin(timeSec * 0.38) * yawAmp;
+      particleGroup.rotation.z = THREE.MathUtils.degToRad(4.92) + Math.cos(timeSec * 0.22) * 0.08;
       particleGroup.updateMatrixWorld();
 
       // Fluid splat from cursor delta
@@ -965,15 +1101,15 @@ export function DarkModeParticleHero({ introFallbackSrc }: { introFallbackSrc?: 
       const dy = mousePxY - prevPxY;
       const len = Math.hypot(dx, dy);
 
-      if (interactive && len > 0.01) {
+      if (len > 0.01) {
         if (now - lastSplatTime > 50) {
           prevPxX = mousePxX;
           prevPxY = mousePxY;
         }
         lastSplatTime = now;
 
-        const radiusPx = clampMap(len, 0, 5, 0, 60) * 0.6 * (isMobile ? 0.8 : 1.0);
-        const mult = clampMap(len, 0, 15, 0, 10);
+        const radiusPx = clampMap(len, 0, 5, 0, 42) * 0.55 * (isMobile ? 0.8 : 1.0);
+        const mult = clampMap(len, 0, 15, 0, 4.5);
 
         splatMat.uniforms.uPoint.value.set(mousePxX / w, 1 - mousePxY / h);
         splatMat.uniforms.uPrevPoint.value.set(prevPxX / w, 1 - prevPxY / h);
@@ -1012,7 +1148,7 @@ export function DarkModeParticleHero({ introFallbackSrc }: { introFallbackSrc?: 
       pressureFBO.swap();
 
       pressureMat.uniforms.uDivergence.value = divergenceRT.texture;
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < 3; i++) {
         pressureMat.uniforms.uPressure.value = pressureFBO.read.texture;
         blit(pressureMat, pressureFBO.write);
         pressureFBO.swap();
@@ -1027,7 +1163,7 @@ export function DarkModeParticleHero({ introFallbackSrc }: { introFallbackSrc?: 
       advectMat.uniforms.uVelocity.value = velocityFBO.read.texture;
       advectMat.uniforms.uSource.value = velocityFBO.read.texture;
       advectMat.uniforms.uTexelSize.value.set(1 / simRes, 1 / simRes);
-      advectMat.uniforms.uDissipation.value = 0.94;
+      advectMat.uniforms.uDissipation.value = 0.98;
       blit(advectMat, velocityFBO.write);
       velocityFBO.swap();
 
@@ -1035,7 +1171,7 @@ export function DarkModeParticleHero({ introFallbackSrc }: { introFallbackSrc?: 
       advectMat.uniforms.uVelocity.value = velocityFBO.read.texture;
       advectMat.uniforms.uSource.value = densityFBO.read.texture;
       advectMat.uniforms.uTexelSize.value.set(1 / dyeRes, 1 / dyeRes);
-      advectMat.uniforms.uDissipation.value = 0.92;
+      advectMat.uniforms.uDissipation.value = 0.97;
       blit(advectMat, densityFBO.write);
       densityFBO.swap();
 
@@ -1049,8 +1185,13 @@ export function DarkModeParticleHero({ introFallbackSrc }: { introFallbackSrc?: 
       simMat.uniforms.uFluidVel.value = velocityFBO.read.texture;
       simMat.uniforms.uFluidDensity.value = displayRT.texture;
       simMat.uniforms.uTime.value = timeSec;
-      simMat.uniforms.uIntroTime.value = introTime;
+      simMat.uniforms.uIntroTime.value = activeElapsed;
+      simMat.uniforms.uStructBlend.value = structBlend;
+      simMat.uniforms.uEmerge.value = emergeVal;
+      simMat.uniforms.uDissolve.value = dissolveVal;
       simMat.uniforms.uHZ.value = hz;
+      currentGravity += (targetGravity - currentGravity) * (targetGravity > currentGravity ? 0.08 : 0.03);
+      simMat.uniforms.uGravity.value = currentGravity;
       simMat.uniforms.uProjMatrix.value.copy(projMatrix);
       simMat.uniforms.uModelMatrix.value.copy(particleGroup.matrixWorld);
       simMat.uniforms.uCameraWorld.value.copy(camera.matrixWorld);
@@ -1064,27 +1205,30 @@ export function DarkModeParticleHero({ introFallbackSrc }: { introFallbackSrc?: 
       // Render particles to screen
       pointsMat.uniforms.uPosTex.value = posRT1.texture;
       pointsMat.uniforms.uTime.value = timeSec;
+      pointsMat.uniforms.uStructBlend.value = structBlend;
       renderer.setRenderTarget(null);
       renderer.render(scene, camera);
     };
 
-    animId = requestAnimationFrame(animate);
+    if (reducedMotion) drawWordmark();
+    const stop = reducedMotion ? undefined : animateWhileVisible(container, animate);
 
     return () => {
       unmounted = true;
-      cancelAnimationFrame(animId);
-      frameBudget.dispose();
+      stop?.();
       window.removeEventListener('mousemove', onMouseMove);
       document.removeEventListener('mouseleave', onMouseLeave);
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('resize', onResize);
+      window.removeEventListener('fabri-gravity', onGravity);
 
       posRT1.dispose();
       posRT2.dispose();
       originTex.dispose();
       texF.dispose();
       texFabri.dispose();
+      new Set(morphStructures.map((s) => s.texture)).forEach((t) => t.dispose());
       matcapTex.dispose();
       velocityFBO.read.dispose();
       velocityFBO.write.dispose();
@@ -1114,16 +1258,13 @@ export function DarkModeParticleHero({ introFallbackSrc }: { introFallbackSrc?: 
         container.removeChild(renderer.domElement);
       }
     };
-  }, [introFallbackSrc]);
+  }, [reducedMotion]);
 
   return (
     <div
       ref={containerRef}
       aria-hidden="true"
-      data-cinema-particle-phase={staticFallback ? 'static' : undefined}
-      className="absolute inset-0 w-full h-full pointer-events-none"
-    >
-      {staticFallback && <img src={introFallbackSrc} alt="" className="h-full w-full object-cover object-right" />}
-    </div>
+      className="cinema-particles absolute inset-0 w-full h-full pointer-events-none"
+    />
   );
-}
+};

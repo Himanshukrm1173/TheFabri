@@ -1,5 +1,5 @@
-// Enter your real details when they are ready. Blank fields stay hidden.
+// Contact for legacy static pages. Keep in sync with the studio and Gifts.
 window.FABRI_CONTACT = {
   email: "",
-  whatsapp: ""
+  whatsapp: "919217283607"
 };

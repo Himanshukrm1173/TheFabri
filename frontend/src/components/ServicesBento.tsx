@@ -1,11 +1,12 @@
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
 import { servicesData } from '../data/services';
-import { ServiceModal } from './ServiceModal';
-import { ServiceItem } from '../types';
-import { Monitor, Film, Layout, Palette, Cpu, ArrowUpRight, CheckCircle2 } from 'lucide-react';
-import { LusionText } from './LusionText';
-import './fabri-motion-pass.css';
+import type { ServiceItem } from '../types';
+import { Monitor, Film, Images, Layout, Palette, Cpu, ArrowUpRight, Minus, Plus } from 'lucide-react';
+import { KineticText } from './KineticText';
+import { StudioWatchers } from './PlayfulElements';
+import { ClipReveal } from './LandoMotion';
+import { CardOrnaments } from './CardDecor';
 
 interface ServicesBentoProps {
   isDarkMode: boolean;
@@ -14,287 +15,288 @@ interface ServicesBentoProps {
 
 const iconMap: Record<string, React.ElementType> = {
   Globe: Monitor,
-  Film: Film,
-  Layout: Layout,
-  Palette: Palette,
-  Cpu: Cpu,
+  Film,
+  Images,
+  Layout,
+  Palette,
+  Cpu,
 };
 
-interface LusionServiceCardProps {
+interface ServiceCardProps {
   service: ServiceItem;
   index: number;
   isDarkMode: boolean;
-  isHighlighted: boolean;
   onSelect: () => void;
-  onPreview: () => void;
 }
 
-function ServicePrism({ service, animate = false, inline = false }: { service: string; animate?: boolean; inline?: boolean }) {
-  return (
-    <div className={inline ? 'fm-prism fm-prism-inline' : 'fm-prism fm-prism-shared'} aria-hidden="true">
-      <div className="fm-prism-facet" />
-      <div
-        key={service}
-        data-prism-service={service}
-        className={'fm-prism-shapes' + (animate ? ' fm-prism-assemble' : '')}
-      >
-        <span /><span />{service !== 'ai-automation' && <span />}
-      </div>
-    </div>
-  );
-}
-
-const LusionServiceCard: React.FC<LusionServiceCardProps> = ({
+const ServiceCard: React.FC<ServiceCardProps> = ({
   service,
   index,
   isDarkMode,
-  isHighlighted,
   onSelect,
-  onPreview,
 }) => {
-  const cardRef = useRef<HTMLDivElement>(null);
-  const reducedMotion = useReducedMotion();
+  const reduced = useReducedMotion();
+  const [expanded, setExpanded] = useState(false);
+  const id = `service-${service.id}`;
+  // Flip the wide side each row without changing reading or tab order.
+  const wide = index % 4 === 0 || index % 4 === 3;
+  const span = wide ? 'md:col-span-3 xl:col-span-2' : 'md:col-span-2 xl:col-span-1';
   const [isHovered, setIsHovered] = useState(false);
   const [glarePos, setGlarePos] = useState({ x: 0, y: 0 });
 
   const Icon = iconMap[service.iconName] || Monitor;
 
-  // Spring physics setup matching Lusion's organic tilt
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
 
   const springConfig = { damping: 24, stiffness: 220, mass: 0.6 };
-  const rotateX = useSpring(useTransform(mouseY, [-0.5, 0.5], [8, -8]), springConfig);
-  const rotateY = useSpring(useTransform(mouseX, [-0.5, 0.5], [-8, 8]), springConfig);
-  const scale = useSpring(isHovered ? 1.025 : 1, springConfig);
+  const rotateX = useSpring(useTransform(mouseY, [-0.5, 0.5], [4, -4]), springConfig);
+  const rotateY = useSpring(useTransform(mouseX, [-0.5, 0.5], [-4, 4]), springConfig);
 
   const shadowX = useSpring(useTransform(mouseX, [-0.5, 0.5], [10, -10]), springConfig);
-  const shadowY = useSpring(useTransform(mouseY, [-0.5, 0.5], [14, 26]), springConfig);
+  const shadowY = useSpring(useTransform(mouseY, [-0.5, 0.5], [14, 24]), springConfig);
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!cardRef.current || !isHovered) return;
-    const rect = cardRef.current.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / rect.width - 0.5;
-    const y = (e.clientY - rect.top) / rect.height - 0.5;
-    mouseX.set(x);
-    mouseY.set(y);
+  const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (reduced || e.pointerType !== 'mouse') return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    mouseX.set((e.clientX - rect.left) / rect.width - 0.5);
+    mouseY.set((e.clientY - rect.top) / rect.height - 0.5);
     setGlarePos({ x: e.clientX - rect.left, y: e.clientY - rect.top });
   };
 
-  const handlePointerEnter = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType !== 'mouse' || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-    onPreview();
-    if (reducedMotion) return;
-    setIsHovered(true);
-  };
-
-  const handleMouseLeave = () => {
+  const handlePointerLeave = () => {
     setIsHovered(false);
     mouseX.set(0);
     mouseY.set(0);
   };
 
+  const accent = isDarkMode ? 'text-[#D4AF6A]' : 'text-[#7B1427]';
+  const border = isDarkMode ? 'border-white/15' : 'border-black/15';
+  const secondary = isDarkMode ? 'text-white/75' : 'text-ink-700';
+  const ToggleIcon = expanded ? Minus : Plus;
+
   return (
-    <div
-      ref={cardRef}
-      onClick={onSelect}
-      role="button"
-      tabIndex={0}
-      aria-label={service.id === 'ai-automation' ? 'Try Our Chatbot' : 'Learn about ' + service.title}
-      onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelect(); } }}
-      onFocus={event => { if (event.currentTarget.matches(':focus-visible')) onPreview(); }}
+    <motion.article
+      id={id}
+      aria-labelledby={`${id}-title`}
+      initial={reduced ? false : { opacity: 0, y: 36, scale: 0.97 }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+      viewport={{ once: true, amount: 0.15 }}
+      transition={{ duration: reduced ? 0 : 0.75, delay: reduced ? 0 : index * 0.08, ease: [0.16, 1, 0.3, 1] }}
       onPointerMove={handlePointerMove}
-      onPointerEnter={handlePointerEnter}
-      onPointerLeave={handleMouseLeave}
-      className={`${service.colSpan || 'col-span-1'} fm-service-card group relative cursor-pointer select-none`}
+      onPointerEnter={event => setIsHovered(!reduced && event.pointerType === 'mouse')}
+      onPointerLeave={handlePointerLeave}
+      data-card-sound="true"
+      className={`${span} ${reduced ? '' : 'group'} relative scroll-mt-24`}
       style={{ perspective: 1000 }}
     >
-      {/* 1. Lusion Dynamic Perspective Floor Shadow */}
+      {/* Dynamic Perspective Floor Shadow */}
       <motion.div
         aria-hidden="true"
-        style={{
-          x: shadowX,
-          y: shadowY,
-        }}
+        style={{ x: shadowX, y: shadowY }}
         className={`absolute -bottom-3 sm:-bottom-4 inset-x-6 sm:inset-x-8 h-8 sm:h-10 rounded-[28px] bg-black/40 dark:bg-black/95 blur-xl pointer-events-none transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-          isHovered ? 'opacity-90 blur-2xl scale-110' : 'opacity-20 blur-lg scale-95'
+          isHovered ? 'opacity-85 blur-2xl scale-105' : 'opacity-20 blur-lg scale-95'
         }`}
       />
 
-      {/* 2. 3D Card Shell with transform-style: preserve-3d */}
+      {/* 3D Card Shell */}
       <motion.div
-        style={{
-          rotateX,
-          rotateY,
-          scale,
-          transformStyle: 'preserve-3d',
-        }}
-        className={`apple-glass rounded-3xl p-8 sm:p-10 transition-colors duration-500 relative overflow-hidden flex flex-col justify-between h-full ${
-          isHighlighted && !isDarkMode ? 'ring-2 ring-burgundy/30' : ''
-        }`}
+        style={reduced ? { transform: 'none' } : { rotateX, rotateY, transformStyle: 'preserve-3d' }}
+        className="apple-glass h-full rounded-3xl p-5 sm:p-7 md:p-5 lg:p-7 2xl:p-9 transition-colors duration-500 relative overflow-hidden flex flex-col"
       >
-        {/* Lusion Dynamic Cursor-Tracking Glare Highlight */}
+        {/* Decorative Corner Registration Marks, Dot Lattice & Glass Sheen */}
+        <CardOrnaments
+          isDarkMode={isDarkMode}
+          isHovered={isHovered}
+          accent={index % 2 === 1 ? 'gold' : 'crimson'}
+          pointerPos={glarePos}
+        />
+
+        {/* Giant Architectural Index Watermark */}
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute -bottom-4 right-5 font-display font-bold text-[88px] leading-none select-none transition-all duration-500 ${
+            isDarkMode ? 'text-white/[0.03]' : 'text-black/[0.03]'
+          } ${isHovered ? 'translate-y-[-4px] opacity-80' : ''}`}
+        >
+          0{index + 1}
+        </span>
+
+        {/* Cursor-Tracking Specular Glare */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-30 transition-opacity duration-300 rounded-[inherit]"
           style={{
-            opacity: isHovered ? 0.35 : 0,
-            background: `radial-gradient(circle 380px at ${glarePos.x}px ${glarePos.y}px, rgba(255, 255, 255, 0.3), transparent 75%)`,
+            opacity: isHovered ? 0.32 : 0,
+            background: `radial-gradient(circle 360px at ${glarePos.x}px ${glarePos.y}px, rgba(255, 255, 255, 0.28), transparent 75%)`,
           }}
         />
 
-        {/* Top Header Row with Category & Starting Price (pops in 3D) */}
-        <div style={{ transform: 'translateZ(20px)' }}>
-          <div className="flex items-center justify-between mb-8">
-            <div className="flex items-center gap-3">
-              <div 
-                className="apple-glass-pill w-12 h-12 rounded-2xl flex items-center justify-center transition-transform duration-300 group-hover:scale-105"
-                style={{ transform: 'translateZ(25px)' }}
-              >
-                <Icon className={`w-6 h-6 ${isDarkMode ? 'text-fabri-accent' : 'text-burgundy'}`} />
-              </div>
-              <span className={`text-[12px] font-mono tracking-wider uppercase font-semibold ${
-                isDarkMode ? 'text-white/70' : 'text-ink-600'
-              }`}>
-                {service.category}
-              </span>
-            </div>
-
-            <span 
-              className="apple-glass-pill text-xs font-mono px-3 py-1.5 rounded-full font-medium"
-              style={{ transform: 'translateZ(25px)' }}
+        {/* Service identity */}
+        <div className="relative z-10">
+          <div className="flex items-center gap-2.5 min-w-0 mb-6">
+            <div
+              className={`max-md:bg-[#83142c] max-md:text-white w-8 h-8 rounded-full border flex items-center justify-center flex-shrink-0 transition-colors ${
+                isDarkMode
+                  ? 'border-white/15 bg-white/5 text-[#D4AF6A]'
+                  : 'border-black/10 bg-black/[0.03] text-[#7B1427]'
+              }`}
             >
-              {service.startingPrice}
-            </span>
-          </div>
-
-          <ServicePrism service={service.id} inline />
-
-          {/* Title with Lusion Sliding Arrow Prefix */}
-          <div className="flex items-center overflow-hidden mb-4" style={{ transform: 'translateZ(30px)' }}>
-            <span className={`inline-block font-mono font-bold transition-all duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-              isHovered 
-                ? 'w-5 opacity-100 translate-x-0 mr-1.5' 
-                : 'w-0 opacity-0 -translate-x-3 mr-0'
-            } ${isDarkMode ? 'text-fabri-accent' : 'text-burgundy'}`}>
-              →
-            </span>
-            <h3 className={`text-2xl sm:text-3xl font-display font-medium tracking-tight transition-colors ${
-              isDarkMode ? 'text-white group-hover:text-fabri-accent' : 'text-ink-900 group-hover:text-burgundy'
-            }`}>
-              {service.title}
-            </h3>
-          </div>
-          
-          <p className={`text-sm sm:text-base leading-relaxed mb-8 ${
-            isDarkMode ? 'text-white/70' : 'text-ink-500'
-          }`}>
-            {service.shortDesc}
-          </p>
-
-          {/* Feature Checklist */}
-          <ul className="space-y-2.5 mb-8" style={{ transform: 'translateZ(15px)' }}>
-            {service.features.map((feature, idx) => (
-              <li key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm">
-                <CheckCircle2 className={`w-4 h-4 mt-0.5 flex-shrink-0 ${
-                  isDarkMode ? 'text-fabri-accent' : 'text-burgundy'
-                }`} />
-                <span className={isDarkMode ? 'text-white/80' : 'text-ink-700'}>
-                  {feature}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        {/* Bottom Action Footer (pops in 3D) */}
-        <div 
-          style={{ transform: 'translateZ(20px)' }}
-          className={`pt-6 border-t flex items-center justify-between mt-auto ${
-            isDarkMode ? 'border-white/10' : 'border-black/5'
-          }`}
-        >
-          <div
-            className={`inline-flex items-center gap-2 text-xs sm:text-sm font-semibold transition-all group-hover:translate-x-1 ${
-              isDarkMode 
-                ? 'text-fabri-accent group-hover:text-white'
-                : 'text-ink-900 group-hover:text-burgundy'
-            }`}
-          >
-            <span>{service.id === 'ai-automation' ? 'Try Our Chatbot' : 'View Scope & Deliverables'}</span>
-            <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className={`text-xs font-mono ${
-              isDarkMode ? 'text-white/40' : 'text-ink-400'
-            }`}>
+              <Icon className="w-3.5 h-3.5" strokeWidth={1.8} />
+            </div>
+            <span
+              className={`font-mono text-xs font-bold tracking-wider ${
+                isDarkMode ? 'text-[#D4AF6A]' : 'text-[#7B1427]'
+              }`}
+            >
               0{index + 1}
             </span>
+            <span
+              className={`text-[11px] font-mono tracking-[0.16em] md:max-lg:tracking-[0.06em] uppercase font-semibold ${
+                isDarkMode ? 'text-white/55' : 'text-ink-500'
+              }`}
+            >
+              / {service.category}
+            </span>
           </div>
+
+          <h3
+            id={`${id}-title`}
+            className={`mb-3 text-2xl sm:text-[28px] font-display font-medium tracking-tight leading-tight ${isDarkMode ? 'text-white' : 'text-ink-900'}`}
+          >
+            {service.title}
+          </h3>
+          <p className={`text-[15px] leading-relaxed max-w-xl mb-6 ${secondary}`}>
+            {service.shortDesc}
+          </p>
+        </div>
+
+        <div className={`relative z-10 border-y ${border}`} style={{ perspective: 900 }}>
+          <button
+            type="button"
+            aria-expanded={expanded}
+            aria-controls={`${id}-details`}
+            onClick={() => setExpanded(open => !open)}
+            className={`flex w-full items-center justify-between gap-3 py-3.5 text-sm font-semibold focus-visible:outline-offset-2 ${accent}`}
+          >
+            What We Create<span className="sr-only"> for {service.title}</span>
+            <ToggleIcon size={18} aria-hidden="true" />
+          </button>
+          <motion.div
+            id={`${id}-details`}
+            aria-hidden={!expanded}
+            initial={false}
+            hidden={!!reduced && !expanded}
+            animate={reduced ? undefined : expanded
+              ? { height: 'auto', opacity: 1, rotateX: 0 }
+              : { height: 0, opacity: 0, rotateX: -12 }}
+            transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden origin-top"
+          >
+            <div className={`pt-2 pb-5 text-sm ${secondary}`}>
+              <ul className={`grid gap-y-2.5 gap-x-5 ${wide ? 'xl:grid-cols-2' : ''}`}>
+                {service.features.map(feature => (
+                  <li key={feature} className="flex items-start gap-2">
+                    <span aria-hidden="true" className={accent}>—</span>
+                    {feature}
+                  </li>
+                ))}
+              </ul>
+              {service.timelines && (
+                <dl className={`mt-4 pt-4 border-t space-y-2 ${border}`}>
+                  {service.timelines.map(({ label, duration }) => (
+                    <div key={label} className="flex flex-col sm:flex-row sm:flex-wrap sm:justify-between gap-x-3 gap-y-1">
+                      <dt className="font-medium">{label}</dt>
+                      <dd>{duration}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              {service.note && <p className={`mt-4 pt-4 border-t leading-relaxed ${border}`}>{service.note}</p>}
+            </div>
+          </motion.div>
+        </div>
+
+        <div className="relative z-10 mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-4">
+          <span className={`text-sm font-medium ${secondary}`}>{service.startingPrice}</span>
+          <button
+            type="button"
+            onClick={onSelect}
+            className={`inline-flex min-h-11 items-center gap-1.5 px-3.5 rounded-full text-sm font-semibold transition-colors ${isDarkMode
+              ? 'bg-[#D4AF6A]/10 text-[#E5C588] hover:bg-[#D4AF6A]/20'
+              : 'bg-[#7B1427]/10 text-[#7B1427] hover:bg-[#7B1427]/15'}`}
+          >
+            Make Inquiry<span className="sr-only"> for {service.title}</span>
+            <ArrowUpRight size={16} aria-hidden="true" />
+          </button>
         </div>
       </motion.div>
-    </div>
+    </motion.article>
   );
 };
 
 export const ServicesBento: React.FC<ServicesBentoProps> = ({ isDarkMode, onSelectService }) => {
-  const [activeService, setActiveService] = useState<ServiceItem | null>(null);
-  const [prismService, setPrismService] = useState<string | null>(null);
-  return (
-    <section id="services" className="py-24 px-6 md:px-12 transition-colors duration-700 bg-transparent">
-      <div className="max-w-[1400px] mx-auto">
-        
-        {/* Section Header */}
-        <div className="fm-services-intro mb-16">
-          <div className="max-w-3xl">
-            <h2 className={`text-4xl sm:text-5xl md:text-6xl font-display font-medium tracking-tight leading-[1.1] mb-6 transition-colors ${
-              isDarkMode ? 'text-white' : 'text-ink-900'
-            }`}>
-              Everything Your Brand Needs to{' '}
-              <LusionText
-                text="Stand Out."
-                className={`font-serif-italic font-bold transition-colors ${
-                  isDarkMode ? 'text-fabri-accent' : 'text-[#7B1427]'
-                }`}
-              />
-            </h2>
+  const reduced = useReducedMotion();
+  const Reveal = reduced ? React.Fragment : ClipReveal;
 
-            <p className={`text-base sm:text-lg font-normal leading-relaxed transition-colors ${
-              isDarkMode ? 'text-white/70' : 'text-ink-500'
-            }`}>
-              We build custom websites, create AI videos, and make chatbots that answer questions and help people get in touch.
+  return (
+    <section id="services" className="py-14 px-5 md:py-24 md:px-12 transition-colors duration-700 bg-transparent">
+      <div className="max-w-[1400px] mx-auto">
+        {/* Section Header + Playful Studio Watchers */}
+        <motion.div
+          initial={reduced ? false : { opacity: 0, y: 28 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.25 }}
+          transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
+          className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-16"
+        >
+          <div className="max-w-3xl">
+            <Reveal>
+              <h2
+                className={`text-4xl sm:text-5xl md:text-6xl font-display font-medium tracking-tight leading-[1.1] mb-6 transition-colors ${
+                  isDarkMode ? 'text-white' : 'text-ink-900'
+                }`}
+              >
+                What We{' '}
+                {reduced ? (
+                  <span className={`font-serif-italic font-bold ${isDarkMode ? 'text-[#D92638]' : 'text-[#7B1427]'}`}>Build.</span>
+                ) : <KineticText
+                  text="Build."
+                  className={`font-serif-italic font-bold transition-colors ${
+                    isDarkMode ? 'text-[#D92638]' : 'text-[#7B1427]'
+                  }`}
+                />}
+              </h2>
+            </Reveal>
+
+            <p
+              className={`text-base sm:text-lg font-normal leading-relaxed transition-colors ${
+                isDarkMode ? 'text-white/70' : 'text-ink-500'
+              }`}
+            >
+              What we can create for your brand
             </p>
           </div>
-          <ServicePrism key={prismService ?? 'initial'} service={prismService ?? 'web-dev'} animate={prismService !== null} />
-        </div>
+
+          {!reduced && (
+            <div className="self-start lg:self-end">
+              <StudioWatchers isDarkMode={isDarkMode} />
+            </div>
+          )}
+        </motion.div>
 
         {/* Asymmetric Bento Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {servicesData.map((service, index) => {
-            const isHighlighted = service.id === 'ai-automation';
-            return (
-              <LusionServiceCard
-                key={service.id}
-                service={service}
-                index={index}
-                isDarkMode={isDarkMode}
-                isHighlighted={isHighlighted}
-                onPreview={() => setPrismService(service.id)}
-                onSelect={() => service.id === 'ai-automation' ? onSelectService('Chatbots') : setActiveService(service)}
-              />
-            );
-          })}
+        <div className="grid grid-cols-1 md:grid-cols-5 xl:grid-cols-3 gap-6">
+          {servicesData.map((service, index) => (
+            <ServiceCard
+              key={service.id}
+              service={service}
+              index={index}
+              isDarkMode={isDarkMode}
+              onSelect={() => onSelectService(service.title)}
+            />
+          ))}
         </div>
-
-        {/* Dedicated Service Scope Details Popup Modal */}
-        <ServiceModal
-          service={activeService}
-          isOpen={!!activeService}
-          onClose={() => setActiveService(null)}
-          onBookService={(serviceTitle) => onSelectService(serviceTitle)}
-        />
-
       </div>
     </section>
   );

@@ -1,0 +1,244 @@
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { after, test } from 'node:test';
+import nodemailer from 'nodemailer';
+import { GiftOrder } from '../src/models/GiftOrder.js';
+import { Inquiry } from '../src/models/Inquiry.js';
+
+// Use an ephemeral port and never connect tests to a configured production database.
+process.env.PORT = '0';
+process.env.BIND_HOST = '127.0.0.1';
+process.env.ENQUIRY_MAIL_ENABLED = 'false';
+process.env.MONGO_URI = 'mongodb://127.0.0.1:1/test';
+const { server } = await import('../src/index.js');
+if (!server.listening) await once(server, 'listening');
+after(() => server.close());
+const request = (path, options) => fetch(`http://127.0.0.1:${server.address().port}${path}`, options);
+
+test('production homepage serves its JavaScript and CSS', async () => {
+  const html = await (await request('/')).text();
+  assert.match(html, /<title>The Fabri/);
+  for (const [extension, type] of [['js', 'javascript'], ['css', 'text/css']]) {
+    const assets = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)]
+      .map(match => match[1]).filter(url => url.endsWith('.' + extension));
+    assert.ok(assets.length > 0, 'Run npm run build before testing');
+    for (const url of assets) {
+      const asset = await request(url);
+      assert.equal(asset.status, 200, url);
+      assert.ok(asset.headers.get('content-type').includes(type), url);
+      await asset.body.cancel();
+    }
+  }
+});
+
+test('the gift landing page can be opened directly or shared', async () => {
+  const response = await request('/gifts?occasion=proposal');
+  assert.equal(response.status, 200);
+  assert.match(await response.text(), /<title>The Fabri Gifts/);
+  assert.equal(new URL(response.url).searchParams.get('occasion'), 'proposal');
+});
+
+test('SPA navigation falls back to HTML but unknown assets and APIs return 404', async () => {
+  assert.match(await (await request('/work')).text(), /<title>The Fabri/);
+  for (const path of ['/api/missing', '/assets/missing.js']) {
+    assert.equal((await request(path)).status, 404);
+  }
+});
+
+test('health and portfolio respond without MongoDB', async () => {
+  assert.equal((await (await request('/api/health')).json()).status, 'healthy');
+  const portfolio = await (await request('/api/portfolio')).json();
+  assert.ok(portfolio.success);
+  assert.deepEqual(portfolio.data.map(project => project.liveUrl), [
+    'https://srikrishnahschewara.school.in/#home',
+    'https://peblo.online/',
+  ]);
+  assert.ok(portfolio.data.every(project => project.category === 'websites'));
+  const videos = await (await request('/api/portfolio?category=video')).json();
+  assert.deepEqual(videos.data, []);
+});
+
+const contact = {
+  requestId: '00000000-0000-4000-8000-000000000001',
+  name: 'Synthetic Test', phone: '+1 (202) 555-0109', message: 'Example request',
+};
+const gifts = '/api/gift-orders';
+const studio = '/api/inquiries';
+const gift = { ...contact, occasion: 'birthday', packageId: 'video' };
+const brief = { ...contact, service: 'Business Automation', email: 'test@example.invalid' };
+const post = (path, body) => request(path, {
+  method: 'POST', headers: { 'Content-Type': 'application/json' },
+  body: typeof body === 'string' ? body : JSON.stringify(body),
+});
+
+function mockStore(t, model) {
+  const saved = new Map();
+  t.mock.method(model, 'findOneAndUpdate', async (filter, update, options) => {
+    assert.equal(options.upsert, true);
+    assert.equal(options.writeConcern.w, 'majority');
+    assert.equal(options.writeConcern.j, true);
+    if (!saved.has(filter._id)) saved.set(filter._id, update.$setOnInsert);
+    return { ...saved.get(filter._id) };
+  });
+  t.mock.method(model, 'updateOne', async (filter, update) => {
+    Object.assign(saved.get(filter._id), update.$set);
+  });
+  return saved;
+}
+
+function mockMail(t, sendMail) {
+  Object.assign(process.env, {
+    ENQUIRY_MAIL_ENABLED: 'true', SMTP_FROM: 'studio@example.invalid',
+    STUDIO_ENQUIRY_TO: 'inbox@example.invalid', SMTP_HOST: 'mail.example.invalid',
+    SMTP_PORT: '587', SMTP_USER: 'mock', SMTP_PASS: 'test-only',
+  });
+  t.after(() => { process.env.ENQUIRY_MAIL_ENABLED = 'false'; });
+  return t.mock.method(nodemailer, 'createTransport', () => ({ sendMail }));
+}
+
+test('both forms reject invalid data and never echo malformed JSON', async () => {
+  for (const [path, input] of [[gifts, gift], [studio, brief]]) {
+    for (const invalid of [
+      { requestId: 'no' }, { name: '  ' }, { name: 'a'.repeat(81) }, { name: 'a\nb' },
+      { phone: '123456' }, { phone: '1'.repeat(16) }, { phone: '+1 202 55A 0109' },
+      { email: 'invalid' }, { email: 'a'.repeat(250) + '@test.invalid' }, { email: null },
+      { message: '  ' }, { message: 'a'.repeat(1501) }, { deliveryDate: '2027-02-29' },
+      { deliveryDate: 'Feb 18' }, { deliveryDate: {} },
+    ]) {
+      assert.equal((await post(path, { ...input, ...invalid })).status, 400);
+    }
+    const malformed = await post(path, '{"name":"synthetic private text');
+    assert.equal(malformed.status, 400);
+    assert.doesNotMatch(await malformed.text(), /synthetic private text/);
+    assert.equal((await post(path, { ...input, message: 'a'.repeat(20000) })).status, 413);
+    assert.equal((await post(path, {})).status, 400);
+  }
+  for (const selection of [
+    { occasion: 'winter' }, { packageId: 'toString' }, { packageId: 'proposal-site' },
+    { packageId: { $gt: '' } },
+  ]) {
+    assert.equal((await post(gifts, { ...gift, ...selection })).status, 400);
+  }
+  for (const service of ['', null, 'a'.repeat(101), 'one\ntwo']) {
+    assert.equal((await post(studio, { ...brief, service })).status, 400);
+  }
+});
+
+test('both forms have no public read route and never send mail without storage', async t => {
+  const transport = mockMail(t, async () => {});
+  for (const [path, input] of [[gifts, gift], [studio, brief]]) {
+    for (const suffix of ['', '/' + input.requestId]) {
+      assert.equal((await request(path + suffix)).status, 404);
+    }
+    const result = await post(path, input);
+    assert.equal(result.status, 503);
+    assert.equal((await result.json()).success, false);
+  }
+  assert.equal(transport.mock.callCount(), 0);
+});
+
+test('a stored gift gets the server price and a receipt when mail is disabled', async t => {
+  const saved = mockStore(t, GiftOrder);
+  const original = await post(gifts, { ...gift, priceINR: 1, startingPrice: true });
+  assert.equal(original.status, 201);
+  const receipt = await original.json();
+  assert.match(receipt.receipt, /^FG-[A-F0-9]{16}$/);
+  assert.deepEqual(receipt, { success: true, receipt: receipt.receipt, emailCopy: 'unavailable' });
+  assert.equal(saved.get(gift.requestId).priceINR, 199);
+  assert.equal(saved.get(gift.requestId).startingPrice, false);
+  assert.deepEqual(await (await post(gifts, gift)).json(), receipt);
+  assert.equal((await post(gifts, { ...gift, packageId: 'custom-site' })).status, 409);
+  assert.equal(saved.size, 1);
+});
+
+test('one private plain-text copy per receipt, even with retries and custom recipient fields', async t => {
+  const capture = nodemailer.createTransport({ jsonTransport: true });
+  const messages = [];
+  const transport = mockMail(t, async mail => {
+    messages.push(JSON.parse((await capture.sendMail(mail)).message));
+    return { accepted: [mail.to] };
+  });
+  for (const [path, input, model, pattern] of [
+    [studio, { ...brief, email: '', deliveryDate: '2028-02-29' }, Inquiry, /^FS-[A-F0-9]{16}$/],
+    [gifts, { ...gift, email: 'customer@example.invalid', packageId: 'custom-site' }, GiftOrder, /^FG-[A-F0-9]{16}$/],
+  ]) {
+    const saved = mockStore(t, model);
+    const result = await post(path, { ...input, to: 'override@example.invalid', bcc: 'bad@example.invalid' });
+    assert.equal(result.status, 201);
+    assert.equal(result.headers.get('cache-control'), 'no-store');
+    assert.equal(result.headers.has('access-control-allow-origin'), false);
+    const receipt = await result.json();
+    assert.match(receipt.receipt, pattern);
+    assert.deepEqual(receipt, { success: true, receipt: receipt.receipt, emailCopy: 'accepted' });
+    assert.equal(saved.get(input.requestId).emailCopy, 'accepted');
+    assert.equal(saved.get(input.requestId).to, undefined);
+    const copy = messages.at(-1);
+    assert.deepEqual(copy.to.map(({ address }) => address), ['inbox@example.invalid']);
+    assert.equal(copy.bcc, undefined);
+    assert.equal(copy.html, undefined);
+    assert.ok(copy.subject.includes(receipt.receipt));
+    assert.ok(copy.text.includes(input.phone));
+    assert.ok(copy.text.includes(input.message));
+    assert.ok(copy.text.includes(input.email || 'Not supplied'));
+    assert.ok(copy.text.includes(path === gifts ? 'From ₹999' : 'Business Automation'));
+    assert.deepEqual(await (await post(path, input)).json(), receipt);
+    assert.equal((await post(path, { ...input, phone: '1234567' })).status, 409);
+    assert.equal(saved.size, 1);
+  }
+  assert.equal(messages.length, 2);
+  const [options] = transport.mock.calls[0].arguments;
+  assert.equal(options.requireTLS, true);
+  assert.equal(options.disableFileAccess, true);
+  assert.equal(options.disableUrlAccess, true);
+});
+
+test('a mail failure preserves the receipt without exposing SMTP errors or resending', async t => {
+  const saved = mockStore(t, Inquiry);
+  const transport = mockMail(t, async () => { throw new Error('private transport details'); });
+  const receipt = await (await post(studio, brief)).json();
+  assert.deepEqual(receipt, { success: true, receipt: receipt.receipt, emailCopy: 'failed' });
+  assert.equal(saved.get(brief.requestId).emailCopy, 'failed');
+  assert.deepEqual(await (await post(studio, brief)).json(), receipt);
+  assert.equal(transport.mock.callCount(), 1);
+});
+
+test('a concurrent retry sees the saved request while the single email copy is pending', async t => {
+  mockStore(t, Inquiry);
+  const { promise: started, resolve: start } = Promise.withResolvers();
+  const { promise: pending, resolve: finish } = Promise.withResolvers();
+  const transport = mockMail(t, async mail => {
+    start();
+    await pending;
+    return { accepted: [mail.to] };
+  });
+  const original = post(studio, brief);
+  await started;
+  const retry = await (await post(studio, brief)).json();
+  finish();
+  const accepted = await (await original).json();
+  assert.equal(retry.emailCopy, 'pending');
+  assert.deepEqual(accepted, { ...retry, emailCopy: 'accepted' });
+  assert.equal(transport.mock.callCount(), 1);
+});
+
+test('a destination alone cannot enable SMTP, and incomplete credentials still allow a receipt', async t => {
+  mockStore(t, Inquiry);
+  const transport = mockMail(t, async () => {});
+  process.env.SMTP_PASS = '';
+  const result = await post(studio, { ...brief, email: '', deliveryDate: '', message: 'x'.repeat(1500) });
+  assert.equal(result.status, 201);
+  assert.equal((await result.json()).emailCopy, 'unavailable');
+  assert.equal(transport.mock.callCount(), 0);
+});
+
+test('excessive valid submissions are throttled before reaching the database', async t => {
+  mockStore(t, Inquiry);
+  let result;
+  for (let count = 0; count < 31; count++) {
+    result = await post(studio, brief);
+    await result.body.cancel();
+    if (result.status === 429) break;
+    assert.equal(result.status, 201);
+  }
+  assert.equal(result.status, 429);
+});

@@ -135,7 +135,7 @@ const topics = [
   { id: "process", match: /timeline|how long|turnaround|payment|advance|deposit|revisions?|delivery|process|start|lead time|refund|tax/,
     reply: "Share your goal, timing and available assets. We’ll agree the price, deliverables, revisions, external costs, payment terms and estimated timeline before starting. Mention any fixed deadline in your brief.", link: enquiryLink() },
   { id: "work", match: /portfolio|sample|examples?|\bdemo\b|case stud|past work/,
-    reply: "Work & Demos has six working website concepts, twelve short concept films with thumbnails and twelve original concept logos. There is also a sample enquiry assistant.", link: ["View concepts", "work.html"] },
+    reply: "Visit the websites we built for +2 Shri Krishna High School, Chewara and Peblo.", link: ["Our Work Speaks", "#work"] },
   { id: "contact", match: /contact|human|email|phone|talk|book|hire|order|buy|enquire|enquiry|quote/,
     reply: "Use the project enquiry form to tell us your goal, preferred service, timeline and email. The studio can then confirm scope and a quote.", link: enquiryLink() },
 ];

@@ -1,5 +1,6 @@
-import React from 'react';
-import { X, Play, Volume2 } from 'lucide-react';
+import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
+import { X } from 'lucide-react';
 
 interface ShowreelModalProps {
   isOpen: boolean;
@@ -14,15 +15,34 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({
   videoSrc = '/assets/studio-reel.mp4',
   title = 'The Fabri · Studio Reel 2026'
 }) => {
-  if (!isOpen) return null;
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isOpen, onClose]);
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-8 bg-black/90 backdrop-blur-xl animate-fade-in">
+  if (!isOpen || typeof document === 'undefined') return null;
+
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-8 bg-black/85 backdrop-blur-xl animate-fade-in"
+    >
       {/* Backdrop Click to close */}
       <div className="absolute inset-0" onClick={onClose} />
 
       {/* Modal Content */}
-      <div className="apple-glass relative z-10 w-full max-w-5xl rounded-3xl overflow-hidden shadow-2xl flex flex-col">
+      <div className="relative z-10 w-full max-w-5xl rounded-3xl overflow-hidden bg-[#111114] border border-white/15 shadow-2xl flex flex-col">
         
         {/* Top Header */}
         <div className="px-6 py-4 flex items-center justify-between border-b border-white/10 bg-black/40">
@@ -60,6 +80,7 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({
         </div>
 
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

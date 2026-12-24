@@ -8,9 +8,6 @@ export default {
   theme: {
     extend: {
       colors: {
-        'fabri-accent': 'rgb(var(--fabri-accent) / <alpha-value>)',
-        'fabri-paper': '#F4F3EF',
-        'fabri-ink': '#0D0D0D',
         cream: {
           50: '#F9F8F5',
           100: '#F4F3EF',
@@ -44,14 +41,21 @@ export default {
           dark: '#5C0D1B',
           light: '#911B30',
         },
-        'accent-lime': '#C6FF4D',
+        champagne: {
+          DEFAULT: '#D4AF6A',
+          light: '#E6C98E',
+          dark: '#9A7B3E',
+        },
+        'accent-lime': '#D4AF6A',
         accent: {
-          lime: '#C6FF4D',
+          lime: '#D4AF6A',
+          gold: '#D4AF6A',
         },
         brand: {
-          red: '#D9383A',
+          red: '#D92638',
           crimson: '#7B1427',
-          lime: '#C6FF4D',
+          gold: '#D4AF6A',
+          lime: '#D4AF6A',
         }
       },
       fontFamily: {

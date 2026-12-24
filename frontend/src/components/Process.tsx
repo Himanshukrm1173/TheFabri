@@ -1,7 +1,7 @@
-import { visibilityBudget } from '../utils/visibleFrames';
+import { animateWhileVisible } from '../utils/visibleAnimation';
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { LusionText } from './LusionText';
+import { KineticText } from './KineticText';
 import { Compass, PenTool, Code2, Rocket, CheckCircle2 } from 'lucide-react';
 
 interface ProcessProps {
@@ -82,11 +82,11 @@ const CLOUD_FRAG = /* glsl */ `
     float density = max(topDensity, bottomDensity);
     float alpha = smoothstep(0.03, 0.85, density);
 
-    // Bright mode: matches #F4F3EF (0.9569, 0.9529, 0.9373) seamlessly with soft warm cloud depth
-    vec3 lightShadow = vec3(0.87, 0.86, 0.84);
-    vec3 lightHighlight = vec3(0.9569, 0.9529, 0.9373);
+    // Bright mode: matches #FFFFFF (1.0, 1.0, 1.0) seamlessly with soft neutral cloud depth
+    vec3 lightShadow = vec3(0.90, 0.90, 0.91);
+    vec3 lightHighlight = vec3(1.0, 1.0, 1.0);
     vec3 lightCloud = mix(lightShadow, lightHighlight, smoothstep(0.22, 0.72, f));
-    // Anchor dense areas directly to #F4F3EF so page transition is 100% invisible
+    // Anchor dense areas directly to #FFFFFF so page transition is 100% invisible
     lightCloud = mix(lightCloud, lightHighlight, smoothstep(0.65, 1.0, density));
 
     // Dark mode: matches #0D0D0D (0.051, 0.051, 0.051) seamlessly with subtle smoky storm depth
@@ -105,11 +105,9 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
   const trackRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const fallbackRef = useRef<HTMLImageElement>(null);
-  const [videoFailed, setVideoFailed] = useState(false);
   const cloudCanvasRef = useRef<HTMLCanvasElement>(null);
   const isDarkRef = useRef(isDarkMode);
-  const [videoSrc, setVideoSrc] = useState(VIDEO_1080P);
+  const [videoSrc, setVideoSrc] = useState<string>();
 
   useEffect(() => {
     isDarkRef.current = isDarkMode;
@@ -119,77 +117,76 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
     {
       num: '01',
       title: 'Discover',
-      tagline: 'Understand the brief',
+      tagline: 'Understand Your Brand',
       icon: Compass,
       description:
-        'We talk through what you need, who it is for, and what success looks like. Then we agree on scope.',
+        'We learn about your business, audience, and goals first—so every design decision has a clear purpose.',
       milestones: [
-        'Strategic Briefing & Brand Audit',
-        'Competitive Landscape & Gap Mapping',
-        'User Persona & Journey Definition',
-        'Art Direction Moodboards & Visual North Star',
+        'Brand & Goal Discovery Call',
+        'Competitor & Market Review',
+        'Clear Site Map & Content Plan',
+        'Visual Direction & Moodboards',
       ],
-      deliverable: 'Strategic Blueprint & Creative Direction Doc',
-      duration: 'Brief',
+      deliverable: 'Project Plan & Visual Direction',
     },
     {
       num: '02',
       title: 'Design',
-      tagline: 'Agree on the direction',
+      tagline: 'Shape the Experience',
       icon: PenTool,
       description:
-        'We sketch the layout or storyboard and show you the direction before we build.',
+        'We design clean layouts, typography, and interactive prototypes you can click through before any code is written.',
       milestones: [
-        'Information Architecture & Wireframes',
-        'Custom Design Systems & Component Libraries',
-        'High-Fidelity Interactive Prototypes',
-        'Micro-Interactions & Motion Choreography',
+        'Page Wireframes & User Flow',
+        'Custom Colors, Fonts & UI Kit',
+        'Clickable Design Prototype',
+        'Motion & Interaction Preview',
       ],
-      deliverable: 'Interactive Figma Prototype & Design Tokens',
-      duration: 'Preview',
+      deliverable: 'Interactive Design Prototype',
     },
     {
       num: '03',
       title: 'Develop',
-      tagline: 'Build and test',
+      tagline: 'Build & Animate',
       icon: Code2,
       description:
-        'We build the agreed design, then check how it looks and works on different screens.',
+        'We write clean code and fine-tune animations for phones, tablets, and laptops.',
       milestones: [
-        'Component Architecture & State Logic',
-        'Responsive layout checks',
-        'Motion Choreography & Performance Tuning',
-        'Performance checks',
+        'Clean, Fast Frontend Code',
+        'Phone, Tablet & Laptop Optimisation',
+        'Smooth Scroll & 3D Animations',
+        'Core Speed & Performance Tuning',
       ],
-      deliverable: 'Staging Environment & Production Codebase',
-      duration: 'Build',
+      deliverable: 'Live Staging Preview Link',
     },
     {
       num: '04',
       title: 'Deliver',
-      tagline: 'Launch or hand over',
+      tagline: 'Test & Launch',
       icon: Rocket,
       description:
-        'We work through final feedback and hand over the files or help launch on your chosen hosting, as agreed.',
+        'We test links, forms, and layouts across browsers, connect your domain, and launch your site.',
       milestones: [
-        'Cross-Browser & Device Regression QA',
-        'Technical SEO, Metadata & OpenGraph Setup',
-        'DNS Domain Configuration & SSL Encryption',
-        'Handover and agreed support',
+        'Full Device & Browser Testing',
+        'Google SEO & Social Sharing Setup',
+        'Domain, Hosting & SSL Launch',
+        'Post-Launch Support & Handover',
       ],
-      deliverable: 'Live Production Flagship & Handover Kit',
-      duration: 'Launch',
+      deliverable: 'Live Website & Handover Kit',
     },
   ];
 
   // Choose 720p on small screens or Save-Data, 1080p on desktop
   useEffect(() => {
     const conn = (navigator as unknown as { connection?: { saveData?: boolean } }).connection;
-    if (window.innerWidth <= 900 || conn?.saveData) {
-      setVideoSrc(VIDEO_720P);
-    } else {
-      setVideoSrc(VIDEO_1080P);
-    }
+    if (!trackRef.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setVideoSrc(window.innerWidth <= 900 || conn?.saveData ? VIDEO_720P : VIDEO_1080P);
+      observer.disconnect();
+    }, { rootMargin: '100% 0px' });
+    observer.observe(trackRef.current);
+    return () => observer.disconnect();
   }, []);
 
   // Scroll-driven video scrubbing + real-time WebGL FBM Volumetric Clouds
@@ -198,25 +195,21 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
     const content = contentRef.current;
     const video = videoRef.current;
     const canvas = cloudCanvasRef.current;
-    if (!track || !content || !video || !canvas) return;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) { setVideoFailed(true); return; }
+    if (!videoSrc || !track || !content || !video || !canvas) return;
 
     // Setup WebGL Cloud Renderer
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1);
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-      canvas,
-      alpha: true,
-      antialias: false,
-      powerPreference: 'high-performance',
-    });
+        canvas,
+        alpha: true,
+        antialias: false,
+        powerPreference: 'high-performance',
+      });
     } catch {
-      setVideoFailed(true);
       return;
     }
-    const frameBudget = visibilityBudget(track);
     renderer.setPixelRatio(dpr);
     renderer.setSize(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight, false);
 
@@ -253,7 +246,6 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
     let bottomCloudTarget = 0.0;
     let topCloudSmooth = 1.0;
     let bottomCloudSmooth = 0.0;
-    let rafId = 0;
 
     const computeScrollProgress = () => {
       const vh = window.innerHeight || 800;
@@ -269,9 +261,6 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
       // Train moves FORWARD smoothly as you scroll down (video scrubs 0.78 -> 0.0)
       const moveProgress = Math.min(1, p / 0.92);
       targetClipProgress = 0.78 * (1.0 - moveProgress);
-      if (fallbackRef.current) {
-        fallbackRef.current.style.transform = 'scale(1.12) translateX(' + (5 - 10 * moveProgress) + '%)';
-      }
 
       // Minimal subtle mist at the very end (p: 0.90 -> 1.0)
       bottomCloudTarget = Math.max(0, Math.min(0.55, (p - 0.9) / 0.1));
@@ -287,8 +276,6 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
     };
 
     const tick = (now: number) => {
-      rafId = requestAnimationFrame(tick);
-      if (!frameBudget.shouldDraw()) return;
       computeScrollProgress();
       currentClipProgress += (targetClipProgress - currentClipProgress) * 0.12;
       syncSeek();
@@ -309,18 +296,17 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
     };
 
     video.addEventListener('seeked', handleSeeked);
-    rafId = requestAnimationFrame(tick);
+    const stop = animateWhileVisible(track, tick);
 
     return () => {
-      cancelAnimationFrame(rafId);
-      frameBudget.dispose();
+      stop();
       window.removeEventListener('resize', handleResize);
       video.removeEventListener('seeked', handleSeeked);
       cloudGeo.dispose();
       cloudMat.dispose();
       renderer.dispose();
     };
-  }, []);
+  }, [videoSrc]);
 
   const renderPhase = (step: (typeof steps)[number], align: 'left' | 'right') => {
     const Icon = step.icon;
@@ -341,7 +327,7 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
           className="text-[11px] font-sans uppercase tracking-[0.22em] text-[#F7F5EF]/75 mb-1.5"
           style={{ textShadow: '0 2px 10px rgba(0,0,0,0.85)' }}
         >
-          {step.num} — {step.duration}
+          Step {step.num}
         </span>
 
         <h3
@@ -390,7 +376,7 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
     <section
       id="process"
       className={`relative w-full transition-colors duration-700 ${
-        isDarkMode ? 'bg-[#0D0D0D] text-[#F7F5EF]' : 'bg-[#F4F3EF] text-[#F7F5EF]'
+        isDarkMode ? 'bg-[#0D0D0D] text-[#F7F5EF]' : 'bg-white text-[#F7F5EF]'
       }`}
     >
       <div ref={trackRef} className="relative w-full">
@@ -398,24 +384,19 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
         <div
           aria-hidden="true"
           className={`pointer-events-none absolute top-0 inset-x-0 h-[18vh] z-20 bg-gradient-to-b to-transparent ${
-            isDarkMode ? 'from-[#0D0D0D]' : 'from-[#F4F3EF]'
+            isDarkMode ? 'from-[#0D0D0D]' : 'from-white'
           }`}
         />
 
         {/* Sticky Full-Viewport Scrubbed Aerial Video + Real-Time Volumetric Clouds */}
         <div className="sticky top-0 h-screen w-full overflow-hidden z-0 pointer-events-none">
-          <img ref={fallbackRef} src="/assets/train-fallback.svg" alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />
           <video
             ref={videoRef}
-            onError={() => setVideoFailed(true)}
-            onLoadedData={() => setVideoFailed(false)}
-            aria-hidden="true"
-            style={videoFailed ? { visibility: 'hidden' } : undefined}
             src={videoSrc}
             poster={POSTER_URL}
             muted
             playsInline
-            preload="metadata"
+            preload="auto"
             className={`w-full h-full object-cover object-center transition-all duration-700 ${
               isDarkMode ? 'brightness-90 contrast-105' : 'brightness-100'
             }`}
@@ -444,9 +425,9 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
               <span className="block">From First</span>
               <span className="block">Thought to</span>
               <span className="block">
-                <LusionText
+                <KineticText
                   text="Final Pixel."
-                  className="font-serif-italic font-bold text-fabri-accent"
+                  className="font-serif-italic font-bold text-[#D92638]"
                 />
               </span>
             </h2>
@@ -455,18 +436,18 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
               className="max-w-xl text-sm sm:text-base md:text-lg text-[#F7F5EF]/90 leading-relaxed font-normal"
               style={{ textShadow: '0 4px 20px rgba(0,0,0,0.75)' }}
             >
-              From first conversation to launch, you’ll know what we’re making and what to review next.
+              Every project starts with understanding your business. We plan, design, build and refine your experience, keeping you involved at every stage.
             </p>
           </div>
 
           {/* Row 1: Discover (Left, right-aligned) & Design (Right, left-aligned) */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-14 md:gap-36 lg:gap-48 mb-[18vh] sm:mb-[22vh] items-start">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-36 lg:gap-48 mb-8 sm:mb-[22vh] items-start">
             {renderPhase(steps[0], 'right')}
             <div className="md:mt-16">{renderPhase(steps[1], 'left')}</div>
           </div>
 
           {/* Row 2: Develop (Left, right-aligned) & Deliver (Right, left-aligned) */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-14 md:gap-40 lg:gap-52 mb-[20vh] sm:mb-[24vh] items-start">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-40 lg:gap-52 mb-16 sm:mb-[24vh] items-start">
             {renderPhase(steps[2], 'right')}
             <div className="md:mt-16">{renderPhase(steps[3], 'left')}</div>
           </div>
@@ -475,17 +456,25 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
           <div className="flex flex-col items-center text-center max-w-md mx-auto">
             <CheckCircle2
               strokeWidth={1.35}
-              className="w-7 h-7 text-[#F7F5EF] mb-4 drop-shadow-[0_4px_12px_rgba(0,0,0,0.65)]"
+              className={`w-7 h-7 mb-4 transition-colors duration-500 ${
+                isDarkMode
+                  ? 'text-[#F7F5EF] drop-shadow-[0_4px_12px_rgba(0,0,0,0.65)]'
+                  : 'text-[#111111]'
+              }`}
             />
             <h3
-              className="text-2xl sm:text-3xl font-display font-semibold tracking-tight text-[#F9F9F9] mb-3"
-              style={{ textShadow: '0 6px 24px rgba(0,0,0,0.8)' }}
+              className={`text-2xl sm:text-3xl font-display font-semibold tracking-tight mb-3 transition-colors duration-500 ${
+                isDarkMode ? 'text-[#F9F9F9]' : 'text-[#111111]'
+              }`}
+              style={isDarkMode ? { textShadow: '0 6px 24px rgba(0,0,0,0.8)' } : undefined}
             >
-              Clear Scope
+              Clear Milestones.
             </h3>
             <p
-              className="text-sm text-white/90 leading-relaxed font-normal"
-              style={{ textShadow: '0 4px 18px rgba(0,0,0,0.9)' }}
+              className={`text-sm leading-relaxed font-normal transition-colors duration-500 ${
+                isDarkMode ? 'text-white/90' : 'text-[#111111]/85'
+              }`}
+              style={isDarkMode ? { textShadow: '0 4px 18px rgba(0,0,0,0.9)' } : undefined}
             >
               Every milestone ends with demonstrable deliverables that you review and approve before we advance to the next step.
             </p>
@@ -496,7 +485,7 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
         <div
           aria-hidden="true"
           className={`pointer-events-none relative z-20 -mt-[10vh] h-[10vh] w-full bg-gradient-to-b from-transparent ${
-            isDarkMode ? 'to-[#0D0D0D]' : 'to-[#F4F3EF]'
+            isDarkMode ? 'to-[#0B0B0D]' : 'to-white'
           }`}
         />
       </div>

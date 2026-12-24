@@ -1,6 +1,7 @@
+import { animateWhileVisible } from '../utils/visibleAnimation';
 import React, { useRef, useState, useEffect } from 'react';
-import { motion, useScroll, useTransform, useSpring, MotionValue } from 'framer-motion';
-import { LusionText } from './LusionText';
+import { motion, useMotionValue, useScroll, useTransform, useSpring, MotionValue } from 'framer-motion';
+import { KineticText } from './KineticText';
 
 interface WhyChooseUsProps {
   isDarkMode: boolean;
@@ -27,7 +28,7 @@ interface ScatterCardProps {
   initialRotateZ: number;
   cardWidth: number;
   cardHeight: number;
-  time: number;
+  time: MotionValue<number>;
   isDesktop: boolean;
   isTablet: boolean;
   isDarkMode: boolean;
@@ -91,12 +92,14 @@ const PlayingCardFront: React.FC<{
   isDarkMode: boolean;
 }> = ({ pillar, isHovered, glarePos, isDarkMode }) => {
   const suitColor = pillar.isRedSuit
-    ? isDarkMode ? 'text-fabri-accent' : 'text-[#8B1528]'
+    ? isDarkMode ? 'text-[#D92638]' : 'text-[#8B1528]'
     : isDarkMode ? 'text-white' : 'text-neutral-900';
 
   return (
-    <div className={`absolute inset-0 apple-glass rounded-[16px] sm:rounded-[20px] p-3.5 sm:p-4 flex flex-col justify-between select-none [transform:rotateY(0deg)] [backface-visibility:hidden] overflow-hidden ${
-      isDarkMode ? 'text-white' : 'text-neutral-900'
+    <div className={`absolute inset-0 rounded-[16px] sm:rounded-[20px] p-2 lg:p-3 xl:p-4 flex flex-col justify-between select-none [transform:rotateY(0deg)] [backface-visibility:hidden] overflow-hidden backdrop-blur-md transition-all duration-300 ${
+      isDarkMode
+        ? 'bg-[#15151A]/95 text-white border border-white/15 shadow-[0_20px_50px_rgba(0,0,0,0.85)]'
+        : 'bg-white/95 text-neutral-900 border border-black/10 shadow-[0_20px_50px_rgba(0,0,0,0.14)]'
     } ${
       isHovered
         ? isDarkMode
@@ -131,7 +134,7 @@ const PlayingCardFront: React.FC<{
       </div>
 
       {/* Top Header: Category Tag, Full Title & Royal Rank/Suit */}
-      <div className="flex items-start justify-between relative z-10 gap-2 pb-2 sm:pb-2.5 border-b border-black/5 dark:border-white/10">
+      <div className="flex items-start justify-between relative z-10 gap-1 lg:gap-2 pb-1 lg:pb-2 border-b border-black/5 dark:border-white/10">
         <div className="flex flex-col pr-1">
           <span className={`text-[7.5px] sm:text-[8px] font-mono uppercase tracking-[0.18em] font-medium ${
             isDarkMode ? 'text-white/45' : 'text-neutral-400'
@@ -157,11 +160,11 @@ const PlayingCardFront: React.FC<{
       </div>
 
       {/* Center Capabilities: Evenly distributed to match taller playing card proportions */}
-      <div className="flex-1 flex flex-col justify-evenly py-2 sm:py-2.5 relative z-10 gap-2 sm:gap-2.5">
+      <div className="flex-1 flex flex-col justify-evenly py-1 lg:py-2 relative z-10 gap-0.5 lg:gap-1 xl:gap-2">
         {pillar.features.map((feat, idx) => (
           <div key={idx} className="relative group/item">
-            <div className="flex items-center justify-between text-[9.5px] sm:text-[10.5px] lg:text-[11px] font-medium leading-snug relative z-10">
-              <span className={`transition-colors whitespace-normal leading-snug pr-1 ${
+            <div className="flex items-center justify-between text-[10px] lg:text-[11px] font-medium leading-snug relative z-10">
+              <span className={`transition-colors whitespace-normal leading-tight xl:leading-snug ${
                 isDarkMode ? 'text-white/85 group-hover/item:text-white' : 'text-neutral-700 group-hover/item:text-black'
               }`}>
                 {feat}
@@ -170,14 +173,14 @@ const PlayingCardFront: React.FC<{
             {/* Lusion Dotted Leader Line */}
             <div 
               aria-hidden="true" 
-              className="w-full border-b border-dotted border-black/15 dark:border-white/15 mt-1 sm:mt-1.5" 
+              className="w-full border-b border-dotted border-black/15 dark:border-white/15 mt-0.5 xl:mt-1.5"
             />
           </div>
         ))}
       </div>
 
       {/* Bottom Corner Rank & Suit (Classic Playing Card Symmetry) */}
-      <div className="flex items-end justify-between relative z-10 pt-1">
+      <div className="hidden md:flex items-end justify-between relative z-10 pt-1">
         <div className="flex flex-col items-center leading-none rotate-180 opacity-85">
           <span className={`font-serif font-black text-xs sm:text-sm tracking-tight ${suitColor}`}>
             {pillar.rank}
@@ -267,8 +270,18 @@ const ScatterCard: React.FC<ScatterCardProps> = ({
   const smoothScale = useSpring(rawScale, springConfig);
 
   // Lusion Signature Balloon Floating Wave (Up-and-Down Effect)
-  const balloonY = Math.sin(time * 2.2 + index * 1.1) * 12;
-  const balloonRotateZ = Math.cos(time * 1.6 + index * 1.1) * 1.5;
+  const hover = useSpring(0, springConfig);
+  useEffect(() => { hover.set(isHovered ? 1 : 0); }, [isHovered, hover]);
+  const floatY = useTransform(() =>
+    Math.sin(time.get() * 2.2 + index * 1.1) * 12 * (1 - hover.get()) - 24 * hover.get()
+  );
+  const floatRotation = useTransform(() =>
+    Math.cos(time.get() * 1.6 + index * 1.1) * 1.5 * (1 - hover.get())
+  );
+
+  const shadowScale = useTransform(floatY, [-24, -12, 12], [1.4, 1.08, 0.92]);
+  const shadowOpacity = useTransform(floatY, [-24, -12, 12], [0.95, 0.47, 0.23]);
+  const shadowY = useTransform(hover, [0, 1], [0, 14]);
 
   // Controlled hover zoom: 1.4x on desktop, 1.25x on tablet, 1.15x on mobile
   const hoverScale = isDesktop ? 1.4 : isTablet ? 1.25 : 1.15;
@@ -322,8 +335,6 @@ const ScatterCard: React.FC<ScatterCardProps> = ({
       <motion.div
         animate={{
           x: isHovered ? hoverShiftX : 0,
-          y: isHovered ? -24 : balloonY,
-          rotateZ: isHovered ? 0 : balloonRotateZ,
           scale: isHovered ? hoverScale : 1,
         }}
         transition={{
@@ -333,6 +344,8 @@ const ScatterCard: React.FC<ScatterCardProps> = ({
           mass: 0.6,
         }}
         style={{
+          y: floatY,
+          rotateZ: floatRotation,
           width: `${cardWidth}px`,
           height: `${cardHeight}px`,
           transformStyle: 'preserve-3d',
@@ -341,13 +354,10 @@ const ScatterCard: React.FC<ScatterCardProps> = ({
         className="relative"
       >
         {/* Dynamic Floor Shadow responding to balloon height & hover expansion */}
-        <div
+        <motion.div
           aria-hidden="true"
-          className="absolute -bottom-3 inset-x-2 h-7 rounded-[22px] bg-black/45 dark:bg-black/95 blur-xl pointer-events-none transition-all duration-300"
-          style={{
-            transform: `scale(${isHovered ? 1.4 : 1 - (balloonY / 12) * 0.08}) translateY(${isHovered ? 14 : 0}px)`,
-            opacity: isHovered ? 0.95 : 0.35 - (balloonY / 12) * 0.12,
-          }}
+          className="absolute -bottom-3 inset-x-2 h-7 rounded-[22px] bg-black/45 dark:bg-black/95 blur-xl pointer-events-none"
+          style={{ scale: shadowScale, opacity: shadowOpacity, y: shadowY }}
         />
 
         {/* Slender Playing Card Container */}
@@ -373,18 +383,15 @@ export const WhyChooseUs: React.FC<WhyChooseUsProps> = ({ isDarkMode }) => {
   });
 
   // Real-time animation ticker for the balloon floating wave effect
-  const [time, setTime] = useState(0);
-
+  const time = useMotionValue(0);
   useEffect(() => {
-    let animId: number;
-    const start = performance.now();
-    const tick = (now: number) => {
-      setTime((now - start) * 0.001);
-      animId = requestAnimationFrame(tick);
-    };
-    animId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(animId);
-  }, []);
+    if (!containerRef.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let last = performance.now();
+    return animateWhileVisible(containerRef.current, now => {
+      time.set(time.get() + Math.min(50, now - last) / 1000);
+      last = now;
+    });
+  }, [time]);
 
   useEffect(() => {
     const handleResize = () => {
@@ -409,13 +416,13 @@ export const WhyChooseUs: React.FC<WhyChooseUsProps> = ({ isDarkMode }) => {
       rank: 'A',
       suit: '✦',
       isRedSuit: true,
-      tag: 'Art Direction',
+      tag: 'Design',
       title: 'Design-First Approach',
       features: [
-        'Bespoke Visual Identity',
-        'Art-Directed Typography',
-        'Custom Layout Grids',
-        'Emotional Brand Story',
+        'Custom Brand Look',
+        'Clean Fonts & Colors',
+        'Clean Page Layouts',
+        'Clear Brand Story',
       ],
     },
     {
@@ -423,13 +430,13 @@ export const WhyChooseUs: React.FC<WhyChooseUsProps> = ({ isDarkMode }) => {
       rank: 'K',
       suit: '♠',
       isRedSuit: false,
-      tag: 'Engineering',
-      title: 'Modern Technology Stack',
+      tag: 'Code',
+      title: 'Fast Modern Code',
       features: [
-        'React & TypeScript Engine',
-        'Tailwind CSS Architecture',
-        'Performance and mobile checks',
-        'Scalable Cloud Systems',
+        'React & TypeScript Code',
+        'Clean Styling & Setup',
+        'Optimised for Speed',
+        'Ready to Grow',
       ],
     },
     {
@@ -438,12 +445,12 @@ export const WhyChooseUs: React.FC<WhyChooseUsProps> = ({ isDarkMode }) => {
       suit: '◈',
       isRedSuit: true,
       tag: 'Motion & 3D',
-      title: 'Bespoke Visual Direction',
+      title: 'Custom 3D & Motion',
       features: [
-        'Original visual direction',
-        'Fluid Micro-Interactions',
-        'Motion Choreography',
-        'Immersive Web Experiences',
+        'Studio-Quality 3D',
+        'Smooth Animations',
+        'Scroll Effects',
+        'Interactive Pages',
       ],
     },
     {
@@ -451,13 +458,13 @@ export const WhyChooseUs: React.FC<WhyChooseUsProps> = ({ isDarkMode }) => {
       rank: 'J',
       suit: '♥',
       isRedSuit: true,
-      tag: 'Precision',
+      tag: 'Quality',
       title: 'Attention to Detail',
       features: [
-        'Calibrated Negative Space',
-        'Physics-Based Easing',
-        'Fine Typographic Kerning',
-        'Readable on real screens',
+        'Clean, Open Layouts',
+        'Smooth Motion',
+        'Easy-to-Read Text',
+        'Sharp on Every Screen',
       ],
     },
     {
@@ -465,13 +472,13 @@ export const WhyChooseUs: React.FC<WhyChooseUsProps> = ({ isDarkMode }) => {
       rank: '10',
       suit: '▲',
       isRedSuit: false,
-      tag: 'Integrity',
-      title: 'Custom-Built Architecture',
+      tag: 'Custom',
+      title: 'Built From Scratch',
       features: [
-        'Choose or bring a layout',
-        'Only the features you need',
-        'Conversion-Engineered UX',
-        'Clear enquiry paths',
+        'No Copy-Paste Templates',
+        'Lightweight, performance-focused development',
+        'Built to Get Clients',
+        'Real Results',
       ],
     },
     {
@@ -479,21 +486,19 @@ export const WhyChooseUs: React.FC<WhyChooseUsProps> = ({ isDarkMode }) => {
       rank: '9',
       suit: '♣',
       isRedSuit: false,
-      tag: 'Partnership',
-      title: 'Direct Senior Collaboration',
+      tag: 'Teamwork',
+      title: 'Talk Straight to the Team',
       features: [
-        'Direct Senior Partnership',
-        'Speak directly with the team',
-        'Timeline agreed up front',
-        'Agile Feedback Cycles',
+        'Work Directly With Our Designers and Developers',
+        'No Middlemen',
+        'Fast, Clear Updates',
       ],
     },
   ];
 
   const totalCards = pillars.length;
 
-  // Lusion Horizontal Spread & Increased Slender Card Sizing:
-  // Maximizes card height (340px–360px) so NO text ever gets cut off, with zero overlap!
+  // Reserve enough space for multiline benefits as the cards spread out.
   const isDesktop = windowSize.width >= 1024;
   const isTablet = windowSize.width >= 768 && windowSize.width < 1024;
 
@@ -510,7 +515,7 @@ export const WhyChooseUs: React.FC<WhyChooseUsProps> = ({ isDarkMode }) => {
     // Slender, proportional card width: ~180px (compact and refined)
     cardWidth = Math.min(Math.floor((availableWidth - 5 * gap) / 6), 182);
     // Increased vertical card length (~305px) while keeping width unchanged
-    cardHeight = Math.floor(cardWidth * 1.68);
+    cardHeight = Math.max(Math.floor(cardWidth * 1.68), 275);
 
     const stepX = cardWidth + gap;
 
@@ -527,7 +532,7 @@ export const WhyChooseUs: React.FC<WhyChooseUsProps> = ({ isDarkMode }) => {
     const availableWidth = windowSize.width - 32;
     const gap = 12;
     cardWidth = Math.min(Math.floor((availableWidth - 5 * gap) / 6), 132);
-    cardHeight = Math.max(Math.floor(cardWidth * 1.68), 245);
+    cardHeight = Math.max(Math.floor(cardWidth * 1.68), 265);
     const stepX = cardWidth + gap;
 
     targetCoords = pillars.map((_, i) => {
@@ -538,12 +543,13 @@ export const WhyChooseUs: React.FC<WhyChooseUsProps> = ({ isDarkMode }) => {
       return { x, y, rotateZ };
     });
   } else {
-    // Mobile (< 768px): 2 columns x 3 rows with balanced spacing
-    cardWidth = Math.min(Math.floor((windowSize.width - 40) / 2), 150);
-    cardHeight = Math.max(Math.floor(cardWidth * 1.65), 240);
+    // Mobile (< 768px): 2 columns x 3 rows sized to fit any phone viewport height cleanly
+    const maxRowHeight = Math.floor((windowSize.height - 210) / 3);
+    cardHeight = Math.min(Math.max(maxRowHeight, 192), 228);
+    cardWidth = Math.min(Math.floor((windowSize.width - 44) / 2), 152);
 
     const xSpan = Math.floor(cardWidth / 2 + 8);
-    const ySpan = Math.floor(cardHeight / 2 + 10);
+    const ySpan = cardHeight + 12;
 
     targetCoords = [
       { x: -xSpan, y: -ySpan, rotateZ: -2.5 },
@@ -566,7 +572,7 @@ export const WhyChooseUs: React.FC<WhyChooseUsProps> = ({ isDarkMode }) => {
       }`}
     >
       {/* Sticky Viewport Container: Pinned with generous top navbar clearance so heading comes full in the frame */}
-      <div className="sticky top-0 h-screen w-full flex flex-col justify-between pt-20 sm:pt-24 pb-4 sm:pb-6 px-3 sm:px-6 md:px-8 overflow-visible">
+      <div className="sticky top-0 h-[100dvh] max-md:min-h-[800px] w-full flex flex-col justify-between pt-20 sm:pt-24 pb-4 sm:pb-6 px-3 sm:px-6 md:px-8 overflow-visible">
         <div className="w-full max-w-[1500px] mx-auto h-full flex flex-col justify-between overflow-visible">
           
           {/* Centered Headline: Positioned cleanly below the floating navbar in full view */}
@@ -575,10 +581,10 @@ export const WhyChooseUs: React.FC<WhyChooseUsProps> = ({ isDarkMode }) => {
               isDarkMode ? 'text-white' : 'text-ink-900'
             }`}>
               Why Brands Choose{' '}
-              <LusionText
+              <KineticText
                 text="The Fabri."
                 className={`font-serif italic font-bold transition-colors ${
-                  isDarkMode ? 'text-fabri-accent' : 'text-[#7B1427]'
+                  isDarkMode ? 'text-[#D92638]' : 'text-[#7B1427]'
                 }`}
               />
             </h2>

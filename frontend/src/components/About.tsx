@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   motion,
   useMotionValue,
@@ -7,93 +7,20 @@ import {
   useScroll,
   useInView,
 } from 'framer-motion';
-import { LusionText } from './LusionText';
+import { KineticText } from './KineticText';
+import {
+  useTextScramble,
+  ClipReveal,
+  SignatureDraw,
+  LiquidBlobRevealCanvas,
+} from './LandoMotion';
+import { CardOrnaments } from './CardDecor';
 import { ArrowUpRight } from 'lucide-react';
 
 interface AboutProps {
   isDarkMode: boolean;
   onStartProject: () => void;
 }
-
-/**
- * Lusion Signature Matrix Scramble Cipher Hook
- */
-const useTextScramble = (text: string, active: boolean) => {
-  const [displayText, setDisplayText] = useState(text);
-  const glyphs = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/•+*<>';
-
-  useEffect(() => {
-    if (!active) return;
-    let frame = 0;
-    const maxFrames = Math.min(28, Math.floor(text.length * 1.3));
-    const interval = setInterval(() => {
-      frame++;
-      const progress = frame / maxFrames;
-      const revealedLength = Math.floor(progress * text.length);
-
-      const scrambled = text
-        .split('')
-        .map((char, i) => {
-          if (char === ' ' || char === '•' || char === '/' || char === '-') return char;
-          if (i < revealedLength) return text[i];
-          return glyphs[Math.floor(Math.random() * glyphs.length)];
-        })
-        .join('');
-
-      setDisplayText(scrambled);
-
-      if (frame >= maxFrames) {
-        setDisplayText(text);
-        clearInterval(interval);
-      }
-    }, 26);
-
-    return () => clearInterval(interval);
-  }, [active, text]);
-
-  return displayText;
-};
-
-/**
- * Lusion Animated Counter for Impact Metrics
- */
-const AnimatedMetric: React.FC<{ value: string; active: boolean }> = ({ value, active }) => {
-  const [display, setDisplay] = useState(value);
-
-  useEffect(() => {
-    if (!active) return;
-    const match = value.match(/^([\d.]+)(.*)$/);
-    if (!match) {
-      setDisplay(value);
-      return;
-    }
-
-    const targetNum = parseFloat(match[1]);
-    const suffix = match[2] || '';
-    const isDecimal = match[1].includes('.');
-    const duration = 1100;
-    const startTime = performance.now();
-
-    let rafId: number;
-    const tick = (now: number) => {
-      const elapsed = now - startTime;
-      const t = Math.min(1, elapsed / duration);
-      const eased = 1 - Math.pow(1 - t, 3);
-      const current = targetNum * eased;
-      setDisplay((isDecimal ? current.toFixed(1) : Math.round(current).toString()) + suffix);
-      if (t < 1) {
-        rafId = requestAnimationFrame(tick);
-      } else {
-        setDisplay(value);
-      }
-    };
-
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, [active, value]);
-
-  return <span>{display}</span>;
-};
 
 interface PillarData {
   num: string;
@@ -112,6 +39,7 @@ const LusionPillarCard: React.FC<{
   const isInView = useInView(cardRef, { once: true, margin: '-10% 0px' });
 
   const [isHovered, setIsHovered] = useState(false);
+  const [hoverTick, setHoverTick] = useState(0);
   const [glarePos, setGlarePos] = useState({ x: 0, y: 0 });
 
   const mouseX = useMotionValue(0);
@@ -120,9 +48,9 @@ const LusionPillarCard: React.FC<{
   const springConfig = { stiffness: 220, damping: 24, mass: 0.6 };
   const rotateX = useSpring(useTransform(mouseY, [-0.5, 0.5], [5, -5]), springConfig);
   const rotateY = useSpring(useTransform(mouseX, [-0.5, 0.5], [-5, 5]), springConfig);
-  const scale = useSpring(isHovered ? 1.015 : 1, springConfig);
+  const scale = useSpring(isHovered ? 1.04 : 1, springConfig);
 
-  const scrambledTag = useTextScramble(pillar.tag, isInView);
+  const scrambledTag = useTextScramble(pillar.tag, isInView ? hoverTick + 1 : false);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!cardRef.current) return;
@@ -174,7 +102,10 @@ const LusionPillarCard: React.FC<{
         data-card-sound="true"
         onClick={onStartProject}
         onMouseMove={handleMouseMove}
-        onMouseEnter={() => setIsHovered(true)}
+        onMouseEnter={() => {
+          setIsHovered(true);
+          setHoverTick((t) => t + 1);
+        }}
         onMouseLeave={handleMouseLeave}
         style={{
           rotateX,
@@ -184,6 +115,24 @@ const LusionPillarCard: React.FC<{
         }}
         className="apple-glass group relative p-6 sm:p-8 rounded-2xl h-full flex flex-col justify-between transition-colors duration-500 cursor-pointer select-none overflow-hidden will-change-transform transform-gpu"
       >
+        {/* Decorative Architectural Corner Brackets & Glass Sheen */}
+        <CardOrnaments
+          isDarkMode={isDarkMode}
+          isHovered={isHovered}
+          accent={index === 1 ? 'gold' : 'crimson'}
+          pointerPos={glarePos}
+        />
+
+        {/* Oversized Subtle Index Watermark */}
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute -bottom-3 right-5 font-display font-bold text-[76px] leading-none select-none transition-transform duration-500 ${
+            isDarkMode ? 'text-white/[0.03]' : 'text-black/[0.03]'
+          } ${isHovered ? '-translate-y-1.5' : ''}`}
+        >
+          {pillar.num}
+        </span>
+
         {/* Cursor-Tracking Specular Glare */}
         <div
           aria-hidden="true"
@@ -204,14 +153,14 @@ const LusionPillarCard: React.FC<{
           <div className="inline-flex items-center gap-2">
             <span
               className={`font-mono text-xs sm:text-sm font-bold tracking-wider transition-colors duration-300 ${
-                isDarkMode ? 'text-fabri-accent' : 'text-[#7B1427]'
+                isDarkMode ? 'text-[#D4AF6A]' : 'text-[#7B1427]'
               }`}
             >
               {pillar.num} /
             </span>
             <span
               className={`text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.18em] font-semibold transition-colors duration-300 ${
-                isDarkMode ? 'text-fabri-accent' : 'text-[#7B1427]'
+                isDarkMode ? 'text-[#D4AF6A]' : 'text-[#7B1427]'
               }`}
             >
               {scrambledTag}
@@ -221,7 +170,7 @@ const LusionPillarCard: React.FC<{
           <div
             className={`w-7 h-7 rounded-full border flex items-center justify-center transition-all duration-300 group-hover:scale-110 ${
               isDarkMode
-                ? 'border-white/15 bg-white/5 text-white/60 group-hover:bg-fabri-paper group-hover:text-fabri-ink group-hover:border-fabri-paper'
+                ? 'border-white/15 bg-white/5 text-white/60 group-hover:bg-[#D92638] group-hover:text-white group-hover:border-[#D92638]'
                 : 'border-black/10 bg-black/5 text-ink-600 group-hover:bg-[#7B1427] group-hover:text-white group-hover:border-[#7B1427]'
             }`}
           >
@@ -237,14 +186,14 @@ const LusionPillarCard: React.FC<{
           <span
             className={`inline-block font-mono font-bold transition-all duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] ${
               isHovered ? 'w-5 opacity-100 translate-x-0 mr-1.5' : 'w-0 opacity-0 -translate-x-3 mr-0'
-            } ${isDarkMode ? 'text-fabri-accent' : 'text-[#7B1427]'}`}
+            } ${isDarkMode ? 'text-[#D92638]' : 'text-[#7B1427]'}`}
           >
             →
           </span>
           <h3
             className={`text-xl font-display font-semibold transition-colors duration-300 tracking-tight ${
               isDarkMode
-                ? 'text-white group-hover:text-fabri-accent'
+                ? 'text-white group-hover:text-[#D92638]'
                 : 'text-ink-900 group-hover:text-[#7B1427]'
             }`}
           >
@@ -286,9 +235,6 @@ export const About: React.FC<AboutProps> = ({ isDarkMode, onStartProject }) => {
   const sectionRef = useRef<HTMLElement>(null);
   const visualCardRef = useRef<HTMLDivElement>(null);
   const headerInView = useInView(sectionRef, { once: true, margin: '-12% 0px' });
-  const statsRef = useRef<HTMLDivElement>(null);
-  const statsInView = useInView(statsRef, { once: true, margin: '-10% 0px' });
-
   const [visualHovered, setVisualHovered] = useState(false);
   const [visualGlare, setVisualGlare] = useState({ x: 0, y: 0 });
 
@@ -313,32 +259,25 @@ export const About: React.FC<AboutProps> = ({ isDarkMode, onStartProject }) => {
   const pillars: PillarData[] = [
     {
       num: '01',
-      tag: 'WEBSITE DESIGN',
-      title: 'Websites That Explain What You Do',
+      tag: 'DESIGN & CODE',
+      title: 'Design and Code Together',
       description:
-        'We make your offer easy to understand, write the copy, and design a site that fits your business.',
+        'Good brands need more than copy-paste templates. We build every site from scratch so every click feels smooth and clear.',
     },
     {
       num: '02',
-      tag: 'AI VIDEOS',
-      title: 'Show Your Product in Motion',
+      tag: 'AI VIDEO & 3D MOTION',
+      title: 'AI Images, Videos and 3D Motion',
       description:
-        'Start with a short product clip or brief us on a scripted AI ad. We’ll agree on what the video needs to show.',
+        'We make 3D visuals, smooth animations, AI images and videos that show off your product in the best light.',
     },
     {
       num: '03',
-      tag: 'SYSTEMS & PRECISION',
-      title: 'Clear Answers and Enquiries',
+      tag: 'SPEED & QUALITY',
+      title: 'Fast, Reliable Delivery',
       description:
-        'A website chatbot can answer common questions and guide people to the right next step.',
+        'Great ideas only work when they are built well. We make sure your site loads fast, reads clearly, and works on every screen.',
     },
-  ];
-
-  const stats = [
-    { value: '01', label: 'Websites' },
-    { value: '02', label: 'AI Videos' },
-    { value: '03', label: 'Chatbots' },
-    { value: '04', label: 'Launch Branding' },
   ];
 
   const handleVisualMove = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -362,10 +301,10 @@ export const About: React.FC<AboutProps> = ({ isDarkMode, onStartProject }) => {
     <section
       id="about"
       ref={sectionRef}
-      className={`py-24 sm:py-28 px-6 md:px-12 relative overflow-hidden border-t transition-colors duration-700 bg-transparent ${
+      className={`py-24 sm:py-28 px-6 md:px-12 relative overflow-hidden transition-colors duration-700 bg-transparent ${
         isDarkMode
-          ? 'border-white/10 text-white'
-          : 'border-black/5 text-ink-900'
+          ? 'text-white'
+          : 'text-ink-900'
       }`}
     >
       {/* Subtle Ambient Accent Glow */}
@@ -384,26 +323,28 @@ export const About: React.FC<AboutProps> = ({ isDarkMode, onStartProject }) => {
           transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
           className="max-w-3xl mx-auto text-center mb-16 sm:mb-20"
         >
-          <h2
-            className={`text-4xl sm:text-5xl md:text-6xl font-display font-medium tracking-tight leading-[1.08] mb-5 transition-colors ${
-              isDarkMode ? 'text-white' : 'text-ink-900'
-            }`}
-          >
-            Creativity Meets{' '}
-            <LusionText
-              text="Technology."
-              className={`font-serif-italic font-bold transition-colors ${
-                isDarkMode ? 'text-fabri-accent' : 'text-[#7B1427]'
+          <ClipReveal>
+            <h2
+              className={`text-4xl sm:text-5xl md:text-6xl font-display font-medium tracking-tight leading-[1.08] mb-5 transition-colors ${
+                isDarkMode ? 'text-white' : 'text-ink-900'
               }`}
-            />
-          </h2>
+            >
+              Creativity Meets{' '}
+              <KineticText
+                text="Technology."
+                className={`font-serif-italic font-bold transition-colors ${
+                  isDarkMode ? 'text-[#D92638]' : 'text-[#7B1427]'
+                }`}
+              />
+            </h2>
+          </ClipReveal>
 
           <p
             className={`text-base sm:text-lg md:text-xl font-normal leading-relaxed max-w-2xl mx-auto mb-6 transition-colors ${
               isDarkMode ? 'text-neutral-300' : 'text-ink-600'
             }`}
           >
-            The Fabri is an independent creative studio. We work with founders and small teams on websites, AI videos, chatbots and design for their next launch.
+            The Fabri is an independent design and tech studio. We work with founders and growing brands to build websites, AI images, videos and identities people actually remember.
           </p>
 
           <div
@@ -417,8 +358,10 @@ export const About: React.FC<AboutProps> = ({ isDarkMode, onStartProject }) => {
               isDarkMode ? 'text-neutral-400' : 'text-ink-500'
             }`}
           >
-            &ldquo;We Don&apos;t Just Create. We Make It Matter.&rdquo; — from the tension of our typography to the responsiveness of our production code.
+            &ldquo;We Don&apos;t Just Create. We Make It Matter.&rdquo; — from clear words and clean design to fast, reliable code.
           </p>
+
+          <SignatureDraw isDarkMode={isDarkMode} className="mt-4" />
         </motion.div>
 
         {/* Editorial Showcase: Centered Wide 3D Visual + Symmetrical 3-Column Pillars */}
@@ -450,7 +393,7 @@ export const About: React.FC<AboutProps> = ({ isDarkMode, onStartProject }) => {
               }}
               className={`group relative rounded-3xl overflow-hidden aspect-[16/9] flex items-center justify-center cursor-pointer select-none transition-colors duration-500 will-change-transform transform-gpu border ${
                 isDarkMode
-                  ? 'bg-[#151518] border-white/15 hover:border-fabri-accent/50 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.85)]'
+                  ? 'bg-[#151518] border-white/15 hover:border-[#D92638]/50 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.85)]'
                   : 'bg-ink-900 border-black/10 hover:border-[#7B1427]/40 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.22)]'
               }`}
             >
@@ -459,9 +402,16 @@ export const About: React.FC<AboutProps> = ({ isDarkMode, onStartProject }) => {
                 src="/assets/film.webp"
                 alt="The Fabri Creative Studio Space"
                 style={{ y: imageParallaxY }}
-                className={`w-full h-[112%] object-cover object-center transition-transform duration-700 ease-out opacity-90 ${
-                  visualHovered ? 'scale-108' : 'scale-102'
+                className={`w-full h-[112%] object-cover object-center transition-transform duration-700 ease-out opacity-95 ${
+                  visualHovered ? 'scale-108 saturate-115 contrast-105' : 'scale-102'
                 }`}
+              />
+
+              {/* Lando-style Organic Liquid Blob Mask & Topographic Contour Canvas */}
+              <LiquidBlobRevealCanvas
+                isDarkMode={isDarkMode}
+                isHovered={visualHovered}
+                pointer={visualGlare}
               />
 
               {/* Cursor-Tracking Specular Glare */}
@@ -476,6 +426,11 @@ export const About: React.FC<AboutProps> = ({ isDarkMode, onStartProject }) => {
 
               {/* Dark Atmospheric Vignette */}
               <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-black/20 pointer-events-none z-10" />
+
+              {/* Decorative Corner Registration Marks & Sheen */}
+              <div className="pointer-events-none absolute inset-0 z-20">
+                <CardOrnaments isDarkMode={true} isHovered={visualHovered} accent="gold" pointerPos={visualGlare} />
+              </div>
 
               {/* Top Action Arrow */}
               <div
@@ -494,7 +449,7 @@ export const About: React.FC<AboutProps> = ({ isDarkMode, onStartProject }) => {
               >
                 <div className="flex items-center overflow-hidden">
                   <span
-                    className={`inline-block font-mono font-bold text-fabri-accent transition-all duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                    className={`inline-block font-mono font-bold text-[#D92638] transition-all duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                       visualHovered
                         ? 'w-5 opacity-100 translate-x-0 mr-1.5'
                         : 'w-0 opacity-0 -translate-x-3 mr-0'
@@ -524,46 +479,24 @@ export const About: React.FC<AboutProps> = ({ isDarkMode, onStartProject }) => {
           </div>
         </div>
 
-        {/* Quantified Impact Numbers Banner (Centered) */}
-        <div
-          ref={statsRef}
-          className={`pt-12 border-t grid grid-cols-2 md:grid-cols-4 gap-8 text-center transition-colors ${
-            isDarkMode ? 'border-white/10' : 'border-black/10'
-          }`}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+          className="pt-12 border-t border-black/10 dark:border-white/10 text-center"
         >
-          {stats.map((stat, idx) => (
-            <motion.div
-              key={idx}
-              initial={{ opacity: 0, y: 20 }}
-              animate={statsInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
-              transition={{
-                duration: 0.65,
-                delay: idx * 0.08,
-                ease: [0.16, 1, 0.3, 1],
-              }}
-              className="group flex flex-col items-center transition-colors duration-300"
-            >
-              <span
-                className={`text-4xl sm:text-5xl font-display font-medium tracking-tight mb-2 transition-colors duration-300 ${
-                  isDarkMode
-                    ? 'text-white group-hover:text-fabri-accent'
-                    : 'text-ink-900 group-hover:text-[#7B1427]'
-                }`}
-              >
-                <AnimatedMetric value={stat.value} active={statsInView} />
-              </span>
-              <span
-                className={`text-xs font-mono uppercase tracking-wider transition-colors ${
-                  isDarkMode
-                    ? 'text-neutral-400 group-hover:text-neutral-200'
-                    : 'text-ink-500 group-hover:text-ink-900'
-                }`}
-              >
-                {stat.label}
-              </span>
-            </motion.div>
-          ))}
-        </div>
+          <p className="font-display text-2xl sm:text-4xl tracking-tight text-balance">
+            Have a project in mind?
+          </p>
+          <button
+            type="button"
+            onClick={onStartProject}
+            className="mt-4 inline-flex items-center gap-2 font-medium text-[#7B1427] dark:text-[#ff7986] hover:underline underline-offset-4"
+          >
+            Tell us what you’re building <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </motion.div>
       </div>
     </section>
   );

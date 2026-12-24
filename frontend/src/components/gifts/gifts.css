@@ -1,0 +1,86 @@
+.fg-page, .fg-promo {
+  --fg-shade: #711738;
+  --fg-tint: #ffbda9;
+  --fg-paper: #fff8f1;
+  --fg-ink: #301022;
+  --fg-serif: "Instrument Serif", Georgia, serif;
+  background: #190d18;
+  color: var(--fg-paper);
+  text-align: left;
+  color-scheme: dark;
+}
+:is(.fg-page, .fg-promo) :focus-visible {outline:3px solid #ef9470;outline-offset:4px}
+.fg-wrap {width: min(88%, 1320px); margin-inline: auto}
+.fg-night, .fg-promo {position: relative; isolation:isolate;overflow:clip; background:linear-gradient(107deg,#180b17 0%,#280e20 51%,#170916 100%)}
+.fg-night::before, .fg-promo::before {
+  content: ""; position:absolute; inset:0 0 auto; height: min(85vw, 1100px); z-index:-1;
+  background:radial-gradient(ellipse 50% 53% at 73% 30%, transparent 0%,#210c1c52 50%,#190d18 100%), var(--fg-shade);
+  transition:background-color .65s ease;
+}
+.fg-promo::before {height: 100%;background:radial-gradient(ellipse at 72% 50%, #781b3b 0%,transparent 57%)}
+.fg-hero {display:grid; grid-template-columns: 51% 49%; align-items:center; position:relative; padding-block:clamp(30px,3vw,60px)}
+.fg-intro {position:relative; z-index:1}
+.fg-eyebrow {display:inline-flex;align-items:center; gap:11px; font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:600;color:var(--fg-tint)}
+.fg-intro :is(h1,h2) {font:400 clamp(42px,6vw,90px)/.96 var(--fg-serif);letter-spacing:-.038em;margin:24px 0 22px}
+.fg-intro em, .fg-page h2 em, .fg-logo em {font:italic 400 1em/1 var(--fg-serif); color:var(--fg-tint);transition:color .45s ease}
+.fg-intro p {color:#f7dfe3d9;line-height:1.65;max-width:26em;font-size:clamp(16px,1.25vw,19px);text-wrap:pretty}
+.fg-actions {display:flex;align-items:center;gap:24px;margin-top:31px}
+.fg-actions span {font-size:14px;color:#f8ded8}
+.fg-actions strong {font-weight:550;color:var(--fg-paper)}
+.fg-button {display:inline-flex; align-items:center; justify-content:center;gap:20px;border-radius:50px;font-size:14px;font-weight:600;
+  background:var(--fg-paper);color:var(--fg-ink);padding:16px 24px;transition:transform .25s, background-color .25s}
+.fg-button:hover {transform:translateY(-3px);background:var(--fg-tint)}
+.fg-stage {position:relative; isolation:isolate; width:100%; aspect-ratio:1.16;display:block; border-radius:48%}
+.fg-stage::before {content:"";position:absolute;inset:6% 2% 0;background:radial-gradient(ellipse, #ff984449 0%, #ef285025 37%,transparent 68%);pointer-events:none}
+.fg-orbit {position:absolute;inset:24% -1%; border:1px solid #ffd59c38; border-radius:50%; transform:rotate(-19deg);mask-image:linear-gradient(115deg,#000 0%, transparent 39%,transparent 65%,#000 94%)}
+.fg-orbit::before {content:"";position:absolute;inset:2% 1% -5%;border:1px solid #ffd99a24;border-radius:inherit;transform:rotate(-5deg)}
+.fg-glints, .fg-flourishes {position:absolute;inset:0;pointer-events:none}
+.fg-glints i {background:#ffe5ad;position:absolute;width:3px;height:3px;border-radius:50%;box-shadow:0 0 6px 1px #fbca6d94;animation:fg-twinkle 3s 3 ease-in-out}
+.fg-glints i:nth-child(3n+1) {width:14px;height:20px;clip-path:polygon(50% 0,58% 40%,100% 50%,58% 60%,50% 100%,42% 60%,0 50%,42% 40%)}
+.fg-glints i:nth-child(4n) {scale:.55}
+.fg-flourishes {animation:fg-arrive .65s both}
+.fg-charm, .fg-photo, .fg-balloon {position:absolute; width:15%; top:20%; left:3%; rotate:-17deg;animation:fg-bob 3s ease-in-out 3}
+.fg-charm:last-child, .fg-photo:nth-child(2), .fg-balloon:nth-child(2) {left:auto;right:2%; top:55%;rotate:18deg;scale:.76;animation-delay:-1.5s}
+.fg-flourishes b, .fg-petal {position:absolute; width:1%;height:2.6%;border-radius:1px; animation:fg-bob 2.6s ease-in-out 3}
+.fg-balloon {width:10%;top:22%;left:5%;aspect-ratio:.81;border-radius:54% 50% 50% 50% / 46% 47% 57% 56%;background:radial-gradient(ellipse 19% 14% at 28% 21%,#fff1ea9c,transparent),radial-gradient(ellipse at 33% 22%,#ff9b88,#ee3658 42%,#821334 83%,#ff5c77);box-shadow:inset 0 0 9px #ffad7380}
+.fg-balloon::after {content:"";position:absolute;left:50%;top:100%;height:100%;width:25%;border-left:1px solid #ffd69d85;border-radius:60%}
+.fg-balloon:nth-child(2) {top:32%;right:5%;filter:hue-rotate(46deg) saturate(.8) brightness(1.42)}
+.fg-petal {width:2.2%;height:3.9%;border-radius:90% 5%;background:linear-gradient(35deg,#b60a36,#ff94a0)}
+.fg-photo {aspect-ratio:.9;background:url(/assets/card-mountain-new.jpg) center/cover;border:4px solid #fff2db;border-bottom-width:12px;box-shadow:0 10px 16px #1e001c50}
+.fg-photo:nth-child(2){background-image:url(/assets/card-sunset-new.jpg)}
+.fg-salute {position:absolute;inset:1% auto auto 8%;width:33%;aspect-ratio:1;background:repeating-conic-gradient(#ffce8d 0 1deg, transparent 1deg 15deg); mask-image:radial-gradient(transparent 12%,black 33%,transparent 65%);animation:fg-pop 2s ease-out 4 both}
+.fg-salute:nth-child(2){left:64%;top:27%;animation-delay:.65s}
+.fg-replay {position:absolute;bottom:4%;right:0;display:flex;align-items:center;gap:7px;font-size:12px;color:#ffe6d7c9;padding:8px}
+.fg-stage:hover .fg-replay {color:white}
+.fg-promo {border-radius:32px;margin:clamp(30px,4vw,70px) auto;width:min(92%,1400px);box-shadow:0 16px 42px #1d000d1a}
+.fg-promo .fg-intro h2 {font-size:clamp(48px,5.2vw,84px)}
+.fg-promo .fg-hero {padding-block:clamp(32px,4vw,64px)}
+.fg-promo .fg-stage {max-width:530px;justify-self:end}
+@keyframes fg-twinkle {50% {opacity:.22; transform:scale(.66)}}
+@keyframes fg-bob {50% {transform:translateY(-10px) rotate(7deg)}}
+@keyframes fg-arrive {from {opacity:0;transform:translateY(15px) scale(.78)}}
+@keyframes fg-pop {0% {opacity:0;transform:scale(.05)} 30% {opacity:1} 100% {opacity:0;transform:scale(1.1)}}
+@media(max-width:850px){
+  .fg-wrap {width:90%}
+  .fg-intro :is(h1,h2) {font-size:6vw}
+  .fg-actions {gap:15px}
+  .fg-intro p {font-size:15px}
+}
+@media(max-width:700px){
+  .fg-night::before {height:1020px;background:radial-gradient(ellipse 78% 42% at 50% 48%,transparent,#190d18 100%), var(--fg-shade)}
+  .fg-hero {grid-template-columns:1fr; padding:40px 0 12px; text-align:center;justify-items:center}
+  .fg-eyebrow {font-size:10px;letter-spacing:.14em;gap:8px}
+  .fg-intro :is(h1,h2) {font-size:min(11.8vw,80px); margin:14px 0 16px;line-height:.98}
+  .fg-intro p {max-width:335px;margin:auto;line-height:1.5;font-size:14px}
+  .fg-actions {margin-top:20px;justify-content:center}
+  .fg-button {font-size:13px;padding:14px 20px;gap:15px}
+  .fg-stage {width:min(90%,380px);margin-top:14px}
+  .fg-replay {font-size:11px;right:-6%;bottom:0}
+  .fg-promo {border-radius:24px;width:92%}
+  .fg-promo .fg-intro h2 {font-size:min(10.6vw,60px)}
+  .fg-actions {gap:12px}
+  .fg-actions .fg-button {padding:14px 16px;gap:8px}
+  .fg-actions span {white-space:nowrap;font-size:13px}
+  .fg-promo .fg-stage {justify-self:center;width:min(86%,320px)}
+  .fg-promo::before {background:radial-gradient(ellipse at 50% 78%, #781b3b 0%,transparent 62%)}
+}

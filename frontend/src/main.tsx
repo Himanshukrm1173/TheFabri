@@ -1,20 +1,24 @@
-/// <reference types="vite/client" />
-import React from 'react'
+import React, { lazy, Suspense } from 'react'
 import ReactDOM from 'react-dom/client'
-import { MotionConfig } from 'framer-motion'
-import App from './App'
-import { portfolioLocalEnabled } from './data/localPortfolio'
-import { FabriV2Preview } from './components/FabriV2Preview'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import './index.css'
 
-const PortfolioAdmin = React.lazy(() => import('./components/PortfolioAdmin').then(file => ({ default: file.PortfolioAdmin })));
-const query = new URLSearchParams(window.location.search);
-const isLocalAdmin = portfolioLocalEnabled() && query.get('portfolio-admin') === '1';
+const gifts = ['/gifts', '/gifts/', '/gifts/index.html'].includes(location.pathname)
+const Page = gifts ? lazy(() => import('./components/gifts/GiftsPage')) : lazy(() => import('./App'))
+
+if (gifts) {
+  document.title = 'The Fabri Gifts — Personalised AI images, videos and surprise websites'
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#190d18')
+  document.querySelector('meta[name="description"]')?.setAttribute('content', 'Create a personalised digital gift for a birthday, proposal, festival or any occasion.')
+  document.querySelectorAll('link[rel="canonical"], link[hreflang]').forEach(link => link.setAttribute('href', 'https://thefabri.com/gifts/'))
+}
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <MotionConfig reducedMotion="user">
-    {isLocalAdmin ? <React.Suspense fallback={<p>Opening portfolio admin…</p>}><PortfolioAdmin /></React.Suspense> : import.meta.env.DEV && query.get('preview') === 'fabri-v2' ? <FabriV2Preview /> : <App />}
-    </MotionConfig>
+    <ErrorBoundary>
+      <Suspense fallback={<div className={gifts ? 'min-h-screen bg-[#190d18]' : 'min-h-screen bg-black'} />}>
+        <Page />
+      </Suspense>
+    </ErrorBoundary>
   </React.StrictMode>,
 )

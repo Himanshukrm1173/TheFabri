@@ -15,29 +15,11 @@
   - Editorial typography: Geometric sans-serif paired with custom italic serif in deep burgundy/wine red (`#881A22`).
   - Interactive 3D glass refractive infinity loop sculpture.
   - Interactive slider (`01 / 03`) with vertical track progress and slide transitions.
-  - Sub-hero **Services Ticker Ribbon**: "Our Services ————" | Web Development | UI/UX Design | AI & Automation | Graphics & Design | Video Production.
-  - **Work Preview Row**: "Crafting digital experiences that last." with 3 high-concept preview cards (`Cosmic Peak`, `Obsidian Device`, `Crimson Sun`).
-- **Interactive Capabilities (Asymmetric Bento Grid)**:
-  - Website Development (React / Next.js / TypeScript / WebGL)
-  - AI Video Production (Cinematic diffusion, 4K commercials, social reels)
-  - UI/UX Design (Figma systems, micro-interactions, SaaS interfaces)
-  - Graphic & Brand Design (Logos, monograms, editorial publications)
-  - AI Automation & Chatbots (Autonomous inquiry handlers, CRM sync)
-- **Selected Work Portfolio**:
-  - Filterable by `All Work`, `Websites`, `AI Videos`, `Graphics`, `UI/UX`, `Branding`.
-  - Rich Case Study modal with client goals, deliverables, tech stack, and measurable impact metrics.
-- **Methodology (01 Discover, 02 Design, 03 Develop, 04 Deliver)**:
-  - Interactive horizontal timeline with guaranteed outputs and milestone breakdown.
-- **Transparent Pricing & Packages**:
-  - Scoped Business Website (₹20,000 / $250)
-  - AI Chatbot & Lead Automation (₹5,000 / $65)
-  - Scoped 60s AI Video Promo (₹6,000 / $75)
-  - Full Launch + Enquiries Suite (₹23,000 / $290)
-  - Instant currency toggle between INR (₹) and USD ($).
-- **Interactive Studio AI Assistant**:
-  - Floating drawer capable of answering client questions, quoting timelines, and pre-filling project briefs.
-- **Client Project Inquiry Engine**:
-  - Interactive budget chips, service selector, and live validation connected to the backend API.
+- **Studio services** — Websites & Web Apps, AI Videos, AI Images, UI/UX & App Design, Logo & Brand Identity and Business Automation. Each card expands to show examples and opens the enquiry form with the service selected.
+- **Our Work Speaks** — Links to +2 Shri Krishna High School, Chewara and Peblo.
+- **Custom pricing** — The studio prepares a quote for each project. Typical delivery is within a week for simple websites and AI videos, and 1–2 weeks for custom websites. Confirm complex timelines during enquiry.
+- **The Fabri Assistant** — Visitors can ask about services and open an enquiry or the separate personal gifts catalogue.
+- **Contact** — Both forms open a WhatsApp draft for the visitor to review and send. A separate server request stores the enquiry. Customer email and preferred delivery date are optional.
 
 ---
 
@@ -110,3 +92,26 @@ mvn clean spring-boot:run
 - **Frontend App**: `http://localhost:3000`
 - **MERN API**: `http://localhost:5050`
 - **Spring Boot API**: Ready to run on `http://localhost:8080` (or Docker)
+
+## The Fabri Gifts
+
+Open `/gifts/` on the same origin as the studio. A link such as
+`/gifts/?occasion=proposal` preselects an occasion. Professional AI images use
+custom quotes. The personal gift catalogue and order API share the INR values
+in `backend/src/gift-prices.json`.
+
+## Enquiries and email notifications
+
+Run `npm run build` and `npm test` at the repository root. The production entry
+point is `npm start`. In development, run the Node backend on port 5050 for
+Vite’s proxy. Route both `POST /api/inquiries` and `POST /api/gift-orders` to
+that backend on the same origin. A static preview alone cannot save enquiries.
+
+Only a successful MongoDB write produces a receipt. Review records through
+authorised database access. The WhatsApp draft includes the form details.
+The visitor must send it in WhatsApp. Neither form processes payments or
+uploads files. The team handles gift previews, advances and refunds directly.
+
+See [backend setup](backend/README.md) for private database and SMTP settings.
+Keep the notification recipient and sender credentials in server-side secrets.
+A receipt confirms storage. It does not establish email or WhatsApp delivery.
