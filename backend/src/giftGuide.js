@@ -31,13 +31,13 @@ export const giftPolicies = {
     'The Fabri Gifts को WhatsApp पर कभी भी संदेश भेजें। हम जल्द से जल्द जवाब देंगे।',
     'The Fabri Gifts ko WhatsApp par kabhi bhi message kijiye. Hum jald se jald reply karenge.'] },
   'policy.delivery': { answers: [
-    'Delivery {time} after we receive the 50% advance and all required details and photos.',
-    '50% एडवांस और सभी ज़रूरी जानकारी व फ़ोटो मिलने के बाद डिलीवरी {time}।',
-    '50% advance aur saari zaroori details aur photos milne ke baad delivery {time}.'] },
+    'Delivery {time} after we receive the advance and all required details and photos.',
+    'एडवांस और सभी ज़रूरी जानकारी व फ़ोटो मिलने के बाद डिलीवरी {time}।',
+    'advance aur saari zaroori details aur photos milne ke baad delivery {time}.'] },
   'policy.payment': { answers: [
-    'Pay 50% in advance. You’ll see a watermarked preview or a temporary website link. Approve it and pay the balance before final delivery, or decline it for a full refund of your advance.',
-    'पहले 50% दें। हम वॉटरमार्क वाला प्रीव्यू या अस्थायी लिंक भेजेंगे। पसन्द आने पर डिलीवरी से पहले बाकी रकम दें। पसन्द न आने पर पूरा एडवांस वापस मिलेगा।',
-    'Pehle 50% advance. Watermarked preview ya temporary link dekhiye. Pasand aaye toh delivery se pehle baaki 50% dijiye, warna poora advance refund hoga.'] },
+    'Pay the agreed advance. You’ll see a watermarked preview or a temporary website link. Approve it and pay the balance before final delivery, or decline it for a full refund of your advance.',
+    'पहले एडवांस दें। हम वॉटरमार्क वाला प्रीव्यू या अस्थायी लिंक भेजेंगे। पसन्द आने पर डिलीवरी से पहले बाकी रकम दें। पसन्द न आने पर पूरा एडवांस वापस मिलेगा।',
+    'Pehle advance. Watermarked preview ya temporary link dekhiye. Pasand aaye toh delivery se pehle baaki payment dijiye, warna poora advance refund hoga.'] },
   'policy.hosting': { answers: [
     'Gift websites include hosting and a shareable link. A custom domain costs extra and we’ll quote it separately.',
     'गिफ्ट वेबसाइट में होस्टिंग और शेयर करने का लिंक शामिल है। कस्टम डोमेन का खर्च अलग है।',

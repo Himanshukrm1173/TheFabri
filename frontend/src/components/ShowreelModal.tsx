@@ -1,8 +1,10 @@
+import { useStudioMotion } from '../utils/motion'
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 export function ShowreelModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+  const reduced = useStudioMotion();
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const node = dialog.current;
@@ -27,7 +29,7 @@ export function ShowreelModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
           className="grid size-11 place-items-center rounded-full hover:bg-white/15"><X size={20} /></button>
       </header>
       <video className="aspect-video max-h-[calc(94dvh-118px)] w-full object-contain" controls playsInline
-        muted autoPlay src="/studio/showreel.mp4" poster="/studio/reel-cover.jpg" aria-describedby="reel-summary" />
+        muted autoPlay={!reduced} src="/studio/showreel.mp4" poster="/studio/reel-cover.jpg" aria-describedby="reel-summary" />
       <p id="reel-summary" className="px-5 py-3 text-xs text-white/80">
         Client sites for Shri Krishna High School, Peblo and YEAHCHUTTI, followed by independent AI image and video concepts.
       </p>

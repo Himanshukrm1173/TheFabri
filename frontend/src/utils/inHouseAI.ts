@@ -57,7 +57,7 @@ export function saveConversation(messages: Message[] | null) {
 export async function answerQuestion(text: string, history: Message[], id: string, signal: AbortSignal, knowledge?: Knowledge): Promise<Message> {
   const context = history.filter(m => m.sender === 'user').slice(-12)
     .map(({ text, sender }) => ({ text, sender }));
-  const result = guide(text, context, knowledge);
+  const result = guide(text, context, knowledge, location.pathname.startsWith('/gifts'));
   // The customer gets verified facts even when the Mac is offline. Only a
   // creative brief needs the local planner, and never the visitor's profile.
   if (result.creative) {
@@ -69,7 +69,7 @@ export async function answerQuestion(text: string, history: Message[], id: strin
       const response = await fetch('/api/chat', {
         method: 'POST', signal: timeout.signal, redirect: 'error', credentials: 'omit',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text, history: context.slice(-3) }),
+        body: JSON.stringify({ message: text, history: context.slice(-3),brand: location.pathname.startsWith('/gifts')?'gifts':'studio' }),
       });
       if (response.ok) {
         const data = await response.json();

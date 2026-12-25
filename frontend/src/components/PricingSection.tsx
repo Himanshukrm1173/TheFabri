@@ -1,5 +1,6 @@
+import { useStudioMotion } from '../utils/motion'
 import { useState } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { CardOrnaments } from './CardDecor';
 import { KineticText } from './KineticText';
@@ -13,7 +14,7 @@ interface PricingSectionProps {
 }
 
 export function PricingSection({ isDarkMode, onMakeInquiry }: PricingSectionProps) {
-  const reduced = useReducedMotion();
+  const reduced = useStudioMotion();
   const [cardHovered, setCardHovered] = useState(false);
   const [pointerPos, setPointerPos] = useState<{ x: number; y: number } | undefined>(undefined);
   return (
@@ -97,6 +98,7 @@ export function PricingSection({ isDarkMode, onMakeInquiry }: PricingSectionProp
               <p className="mt-2 text-sm leading-relaxed opacity-75">
                 For other services and complex projects, we’ll confirm delivery when you enquire.
               </p>
+              <div className="flex flex-wrap gap-4 text-sm mt-3 underline underline-offset-4"><a href="/terms/#payment">Payments</a><a href="/faq/#timeline">Delivery FAQ</a><a href="/terms/#refunds">Refunds</a></div>
             </div>
           </VelocitySkew>
         </motion.div>

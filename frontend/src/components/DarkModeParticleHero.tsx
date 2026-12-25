@@ -1,6 +1,8 @@
+import { useStudioMotion } from '../utils/motion'
 import { animateWhileVisible } from '../utils/visibleAnimation';
+import { isHeroLocked } from '../utils/introGate';
 import React, { useEffect, useRef } from 'react';
-import { useReducedMotion } from 'framer-motion';
+
 import * as THREE from 'three';
 import { createMorphStructureTextures } from '../utils/particleStructures';
 
@@ -520,6 +522,7 @@ const PARTICLE_RENDER_VERT = /* glsl */ `
   uniform float uDpr;
   uniform float uStructBlend;
   varying vec4 vRandom;
+  varying float vDefocus;
   varying float vScale;
   varying vec3 vPos;
 
@@ -533,9 +536,11 @@ const PARTICLE_RENDER_VERT = /* glsl */ `
     vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
     float viewDistance = max(-mvPosition.z, 0.01);
     float scale = smoothstep(3.0, 15.0, viewDistance) * mix(0.55, 1.15, aRandom.z);
+    // The focal plane tracks the camera distance on portrait screens.
+    vDefocus = smoothstep(.65,2.6,abs(viewDistance-length(cameraPosition)));
     vScale = scale;
 
-    gl_PointSize = 0.055 * uDpr * 2.0 * scale * (1000.0 / viewDistance);
+    gl_PointSize = (1.0+.46*vDefocus) * 0.055 * uDpr * 2.0 * scale * (1000.0 / viewDistance);
     gl_Position = projectionMatrix * mvPosition;
   }
 `;
@@ -545,6 +550,7 @@ const PARTICLE_RENDER_FRAG = /* glsl */ `
   uniform sampler2D uMatcap;
   uniform float uTime;
   varying vec4 vRandom;
+  varying float vDefocus;
   varying float vScale;
   varying vec3 vPos;
 
@@ -580,7 +586,12 @@ const PARTICLE_RENDER_FRAG = /* glsl */ `
     if (dist > 0.5 || vScale < 0.1) discard;
 
     // Soft radial star-glow falloff for luminous stardust
-    float radialGlow = smoothstep(0.5, 0.04, dist);
+    float radialGlow = 1.0 - smoothstep(0.04, 0.5, dist);
+    float gem = step(.84,vRandom.x) * (1.-vDefocus);
+    vec2 facets = abs(centered);
+    float bevel = max(facets.x,facets.y)*.78 + min(facets.x,facets.y)*.58;
+    radialGlow = mix(radialGlow,1.-smoothstep(.21,.36,bevel),gem);
+    radialGlow *= mix(1.,.48,vDefocus)*mix(.71,1.18,vRandom.w);
 
     // Traveling 3D crimson-gold energy crest across the sculpture
     float energyWave = pow(max(0.0, sin(vPos.x * 4.8 + vPos.y * 3.6 - vPos.z * 2.8 - uTime * 1.85)), 3.0);
@@ -606,13 +617,15 @@ const PARTICLE_RENDER_FRAG = /* glsl */ `
     col = mix(col, blendSoftLight(col, matcapCol), 0.75);
     col = mix(col, blendOverlay(col, matcapCol), 0.2);
 
+    float glint = pow(max(0.,sin(2.*uTime+vRandom.w*31.)),8.);
+    col += vec3(.65,.32,.18)*glint*gem*step(facets.y,facets.x);
     gl_FragColor = vec4(col * radialGlow, radialGlow);
   }
 `;
 
 export const DarkModeParticleHero: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useStudioMotion();
 
   useEffect(() => {
     const container = containerRef.current;
@@ -1041,6 +1054,8 @@ export const DarkModeParticleHero: React.FC = () => {
     const DISSOLVE_SEC = 5.0;
     const CYCLE_SEC = IRREGULAR_SEC + EMERGE_SEC + HOLD_SEC + DISSOLVE_SEC;
     let activeStructIdx = 0;
+    let slowFrames = 0;
+    let dprThrottled = false;
 
     const smooth01 = (t: number) => {
       const c = Math.max(0, Math.min(1, t));
@@ -1048,14 +1063,32 @@ export const DarkModeParticleHero: React.FC = () => {
     };
 
     const animate = () => {
+      if (isHeroLocked()) {
+        lastFrameTime = performance.now();
+        activeElapsed = 0;
+        renderer.setRenderTarget(null);
+        renderer.clear();
+        return;
+      }
       if (document.hidden || window.scrollY > window.innerHeight * 1.15) {
         lastFrameTime = performance.now();
         return;
       }
       const now = performance.now();
-      const dt = Math.min((now - lastFrameTime) / 1000, 0.05);
+      const rawDtMs = now - lastFrameTime;
+      if (!dprThrottled && rawDtMs > 24 && rawDtMs < 150) {
+        slowFrames++;
+        if (slowFrames > 28) {
+          dprThrottled = true;
+          renderer.setPixelRatio(Math.min(.85,dpr));
+          pointsMat.uniforms.uDpr.value = Math.min(.85,dpr);
+        }
+      } else if (slowFrames > 0) {
+        slowFrames = 0;
+      }
+      const dt = Math.min(rawDtMs / 1000, 0.05);
       lastFrameTime = now;
-      activeElapsed += dt;
+      activeElapsed += dt * (activeElapsed < INTRO_END ? 2.3 : 1);
       const timeSec = now * 0.001;
       const hz = dt * 60;
 
@@ -1219,10 +1252,13 @@ export const DarkModeParticleHero: React.FC = () => {
     };
 
     if (reducedMotion) drawWordmark();
+    const skip = () => { activeElapsed = Math.max(INTRO_END, activeElapsed); };
+    window.addEventListener('fabri-skip', skip);
     const stop = reducedMotion ? undefined : animateWhileVisible(container, animate);
 
     return () => {
       unmounted = true;
+      window.removeEventListener('fabri-skip', skip);
       stop?.();
       window.removeEventListener('mousemove', onMouseMove);
       document.removeEventListener('mouseleave', onMouseLeave);
@@ -1272,6 +1308,7 @@ export const DarkModeParticleHero: React.FC = () => {
     <div
       ref={containerRef}
       aria-hidden="true"
+      style={{ background: "radial-gradient(ellipse at 68% 45%,#6f0b23,transparent 45%)" }}
       className="cinema-particles absolute inset-0 w-full h-full pointer-events-none"
     />
   );

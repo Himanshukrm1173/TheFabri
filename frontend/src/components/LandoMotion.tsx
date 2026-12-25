@@ -1,3 +1,4 @@
+import { useStudioMotion } from '../utils/motion'
 import { animateWhileVisible } from '../utils/visibleAnimation';
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, useInView } from 'framer-motion';
@@ -9,6 +10,7 @@ const SCRAMBLE_GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/·+';
  * Locks characters left-to-right while keeping spaces intact and respecting reduced motion.
  */
 export function useTextScramble(text: string, trigger: boolean | number = true): string {
+  const reduced = useStudioMotion();
   const [output, setOutput] = useState(text);
 
   useEffect(() => {
@@ -17,7 +19,7 @@ export function useTextScramble(text: string, trigger: boolean | number = true):
       return;
     }
 
-    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (reduced) {
       setOutput(text);
       return;
     }
@@ -52,7 +54,7 @@ export function useTextScramble(text: string, trigger: boolean | number = true):
 
     frameId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frameId);
-  }, [text, trigger]);
+  }, [text, trigger, reduced]);
 
   return output;
 }
@@ -91,7 +93,7 @@ interface RollingTextProps {
  */
 export const RollingText: React.FC<RollingTextProps> = ({ text, className = '', active }) => {
   const [localHover, setLocalHover] = useState(false);
-  const isRolled = active !== undefined ? active : localHover;
+  const isRolled = !useStudioMotion() && (active !== undefined ? active : localHover);
 
   return (
     <span
@@ -135,19 +137,20 @@ interface ClipRevealProps {
 export const ClipReveal: React.FC<ClipRevealProps> = ({ children, delay = 0, className = '' }) => {
   const ref = useRef<HTMLDivElement>(null);
   const isInView = useInView(ref, { once: true, amount: 0.02 });
+  const reduced = useStudioMotion();
 
   return (
     <div ref={ref} className={className}>
       <motion.div
         initial={{ y: 26, opacity: 0, clipPath: 'inset(0% 0% 100% 0%)' }}
         animate={
-          isInView
+          reduced || isInView
             ? { y: 0, opacity: 1, clipPath: 'inset(0% 0% 0% 0%)' }
             : { y: 26, opacity: 0, clipPath: 'inset(0% 0% 100% 0%)' }
         }
         transition={{
-          duration: 0.72,
-          delay,
+          duration: reduced ? 0 : 0.72,
+          delay: reduced ? 0 : delay,
           ease: [0.16, 1, 0.3, 1],
         }}
       >
@@ -255,13 +258,14 @@ export const LiquidBlobRevealCanvas: React.FC<LiquidBlobRevealCanvasProps> = ({
     isDarkRef.current = isDarkMode;
   }, [isDarkMode]);
 
+  const reduced = useStudioMotion();
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (reduced) { ctx.clearRect(0, 0, canvas.width, canvas.height); return; }
 
     const trailCount = 7;
     const trail = Array.from({ length: trailCount }, () => ({ x: 0, y: 0, r: 0 }));
@@ -407,7 +411,7 @@ export const LiquidBlobRevealCanvas: React.FC<LiquidBlobRevealCanvasProps> = ({
       stop();
       ro.disconnect();
     };
-  }, []);
+  }, [reduced]);
 
   return (
     <canvas

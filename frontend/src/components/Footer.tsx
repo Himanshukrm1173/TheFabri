@@ -1,7 +1,9 @@
+import { useStudioMotion } from '../utils/motion'
+import { Links } from '../help/Reach'
 import { servicesData } from '../data/services';
 import { instagramUrl, linkedInUrl, studioAvailability, whatsappLink } from '../data/contact';
-import React, { useEffect, useRef } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import React, { useEffect, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
 import { FabriLogo } from './FabriLogo';
 import { RollingText } from './LandoMotion';
@@ -606,21 +608,41 @@ const GlowingSticksBackground: React.FC<GlowingSticksProps> = ({
 };
 
 export const Footer: React.FC<FooterProps> = ({ onOpenTalk }) => {
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useStudioMotion();
   const footerRef = useRef<HTMLElement>(null);
   const labelWrapRef = useRef<HTMLDivElement>(null);
   const labelPillRef = useRef<HTMLSpanElement>(null);
+  const [shaderActive, setShaderActive] = useState(false);
+
+  // Lifecycle guard: allocate Footer WebGL2 context only once user nears bottom of document
+  useEffect(() => {
+    const footer = footerRef.current;
+    if (!footer) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setShaderActive(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: '900px 0px' }
+    );
+    io.observe(footer);
+    return () => io.disconnect();
+  }, []);
 
   return (
     <footer id="contact"
       ref={footerRef}
       className="relative isolate bg-[#09090B] text-white pt-20 pb-0 border-t border-white/10 transition-colors duration-700 overflow-hidden"
     >
-      <GlowingSticksBackground
-        footerRef={footerRef}
-        labelWrapRef={labelWrapRef}
-        labelPillRef={labelPillRef}
-      />
+      {shaderActive && !reducedMotion && (
+        <GlowingSticksBackground
+          footerRef={footerRef}
+          labelWrapRef={labelWrapRef}
+          labelPillRef={labelPillRef}
+        />
+      )}
 
       {/* Floating Cursor Hover Pill ("Hold to refract") */}
       <div
@@ -684,7 +706,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenTalk }) => {
               {servicesData.map(({ id, title }) => (
                 <li key={id}><a href={`#service-${id}`} className="lusion-link-line hover:text-white transition inline-block"><RollingText text={title} /></a></li>
               ))}
-              <li><a href="/gifts" className="lusion-link-line hover:text-white transition inline-block"><RollingText text="The Fabri Gifts" /></a></li>
+              <li><a href="/gifts/" className="lusion-link-line hover:text-white transition inline-block"><RollingText text="The Fabri Gifts" /></a></li>
             </ul>
           </div>
 
@@ -713,6 +735,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenTalk }) => {
                 </a>
               </li>
               <li className="max-w-xs leading-relaxed">{studioAvailability}</li>
+              <li><a href="#callback">Request a callback</a></li><li><Links/></li>
             </ul>
           </div>
         </div>
@@ -732,6 +755,9 @@ export const Footer: React.FC<FooterProps> = ({ onOpenTalk }) => {
                 {'The Fabri'.split('').map((char, idx) => (
                   <motion.span
                     key={idx}
+                    initial={reducedMotion ? false : { y: 18, opacity: 0 }}
+                    whileInView={{y:0,opacity:1,transition:{delay:reducedMotion?0:idx*.045,duration:reducedMotion?0:.52}}}
+                    viewport={{once:true}}
                     whileHover={{
                       y: -8,
                       color: idx >= 4 ? '#D4AF6A' : '#FFFFFF',

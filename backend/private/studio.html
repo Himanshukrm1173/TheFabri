@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Studio desk · The Fabri</title>
+  <link rel="stylesheet" href="/studio-admin/studio.css">
+  <script src="/studio-admin/studio.js" defer></script>
+  <script src="/studio-admin/work.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><span aria-hidden="true">F.</span>The Fabri</div>
+    <div class="line"><small id="account">Private studio</small><button id="logout" hidden>Sign out</button></div>
+  </header>
+  <main>
+    <form method="post" id="login" class="panel" hidden>
+      <small id="signin-mode">Founder access</small>
+      <h1>Studio <em>desk.</em></h1>
+      <p>Manage the work we share and read project enquiries.</p>
+      <label>Account<select name="account" autocomplete="username"><option value="himanshu">Himanshu Kumar</option><option value="anmol">Anmol Mishra</option></select></label>
+      <label>Password<input type="password" name="password" autocomplete="current-password" required maxlength="128"></label>
+      <div id="new-password" hidden>
+        <p>Choose your own password before opening the dashboard. Use at least 12 characters.</p>
+        <label>New password<input name="nextPassword" type="password" autocomplete="new-password" required minlength="12" maxlength="128" disabled></label>
+        <label>Confirm new password<input name="confirmPassword" type="password" autocomplete="new-password" required minlength="12" maxlength="128" disabled></label>
+      </div>
+      <button class="primary">Sign in ↗</button>
+      <p class="hint">Available on this Mac only. Your session ends after two hours.</p>
+    </form>
+    <section id="desk" hidden>
+      <button hidden class="primary" aria-live="polite" id="new-requests"></button>
+      <nav aria-label="Studio desk">
+        <button data-tab="Portfolio">Portfolio</button><button data-tab="Enquiries">Enquiries</button>
+        <button data-tab="Knowledge">Knowledge</button><button data-tab="Conversations">Conversations</button>
+        <button data-tab="Recycle Bin">Recycle Bin</button><button data-tab="Activity">Activity</button><button data-tab="Founders">Founders</button>
+      </nav>
+      <div class="line heading"><h1 id="title">Portfolio</h1><div class="line" id="tools"></div></div>
+      <div id="content"></div>
+    </section>
+    <p id="status" role="status" aria-live="polite"></p>
+  </main>
+  <dialog id="dialog" aria-labelledby="dialogTitle">
+    <form method="post" id="editor">
+      <div class="line heading"><h2 id="dialogTitle"></h2><button type="button" id="close">Close</button></div>
+      <div id="fields"></div>
+      <p id="error" role="alert"></p>
+      <button class="primary" id="submit">Save</button>
+    </form>
+  </dialog>
+</body>
+</html>

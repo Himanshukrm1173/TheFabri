@@ -1,3 +1,5 @@
+import { managed, store } from './studio/postgres.js';
+import { bundledMedia } from './studio/cloud.js';
 import express from 'express';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -6,15 +8,17 @@ import mongoose from 'mongoose';
 import { giftOrderRouter } from './routes/giftOrders.js';
 import { inquiryRouter } from './routes/inquiries.js';
 import { portfolioRouter } from './routes/portfolio.js';
+import { mountStudio } from './studio/router.js';
 import { chatRouter } from './routes/chat.js';
+import { redirectPublicPage } from './publicSite.js';
 
 dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 5050;
 
-// Keep private routes out of the public website's SPA fallback.
-app.use('/studio-admin', (_req, res) => res.sendStatus(404));
+// The local dashboard has separate authentication, origin checks and body limits.
+const startStudio = mountStudio(app);
 
 // Both private forms use same-origin JSON posts and bounded body parsers.
 app.use('/api/inquiries', inquiryRouter);
@@ -22,6 +26,7 @@ app.use('/api/gift-orders', giftOrderRouter);
 
 // Middlewares
 app.use(express.json({ limit: '48kb' }));
+// Never log a malformed chat request or echo its contents in an error page.
 app.use((err, req, res, next) => {
   res.status(err.status === 413 ? 413 : 400).json({ error: 'Check the request format.' });
 });
@@ -31,18 +36,24 @@ app.use('/api/portfolio', portfolioRouter);
 app.use('/api/chat', chatRouter);
 
 // Health check
-app.get('/api/health', (req, res) => {
+app.get('/api/health', async (req, res) => {
+  let ready = mongoose.connection.readyState === 1;
+  if (managed()) {
+    try { ready = await store().healthy(); } catch { ready = false; }
+  }
   res.json({
     status: 'healthy',
     service: 'THE FABRI REST API (MERN)',
     timestamp: new Date().toISOString(),
-    database: mongoose.connection.readyState === 1 ? 'connected' : 'unavailable',
+    database: ready ? 'connected' : 'unavailable',
   });
 });
 
 const dist = fileURLToPath(new URL('../../frontend/dist/', import.meta.url));
 if (existsSync(dist + 'index.html')) {
   app.use('/api', (req, res) => res.sendStatus(404));
+  app.get('/studio/:name', bundledMedia);
+  app.use(redirectPublicPage);
   app.use(express.static(dist));
   app.get('*', (req, res, next) => {
     if (!req.accepts('html') || req.path.includes('.')) return next();
@@ -54,11 +65,15 @@ if (existsSync(dist + 'index.html')) {
 
 // MongoDB Connection (optional graceful fallback)
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/the_fabri';
-mongoose
+if (!managed() || startStudio) mongoose
   .connect(MONGO_URI, { serverSelectionTimeoutMS: 2000 })
-  .then(() => console.log('✓ Connected to MongoDB for The Fabri'))
+  .then(async () => {
+    console.log('✓ Connected to MongoDB for The Fabri');
+    try { await startStudio?.(); }
+    catch { console.warn('Studio admin is locked. Check STUDIO_LOCAL_DIR and the private database.'); }
+  })
   .catch(() => {
-    console.log('Database unavailable. Enquiry storage and notification copies are disabled.');
+    console.log('Local database unavailable. Check studio access and the configured enquiry store.');
   });
 
 export const server = app.listen(PORT, process.env.BIND_HOST, () => {

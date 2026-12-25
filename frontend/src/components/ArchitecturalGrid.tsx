@@ -19,27 +19,32 @@ export const ArchitecturalGrid: React.FC<ArchitecturalGridProps> = ({ isDarkMode
   const scrollVel = useVelocity(scrollY);
   const crossRotate = useTransform(smoothProgress, [0, 1], [0, 180]);
 
+  const [nearTop, setNearTop] = useState(true);
   const [pct, setPct] = useState(0);
   const [vel, setVel] = useState(0);
   const [coords, setCoords] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
+    const updateVisibility = () => setNearTop(scrollY.get() < innerHeight*.25);
+    updateVisibility();
+    const unsubY = scrollY.on('change',updateVisibility);
     const unsub = scrollYProgress.on('change', (v) => {
       setPct(Math.round(v * 100));
     });
     const unsubVel = scrollVel.on('change', (v) => {
-      if (window.innerWidth >= 1280) setVel(Math.min(999, Math.round(Math.abs(v) * 0.12)));
+      if (scrollY.get() < innerHeight*.25 && window.innerWidth >= 1280) setVel(Math.min(999, Math.round(Math.abs(v) * 0.12)));
     });
     const onMove = (e: MouseEvent) => {
-      if (window.innerWidth >= 1280) setCoords({ x: Math.round(e.clientX), y: Math.round(e.clientY) });
+      if (scrollY.get() < innerHeight*.25 && window.innerWidth >= 1280) setCoords({ x: Math.round(e.clientX), y: Math.round(e.clientY) });
     };
     window.addEventListener('mousemove', onMove, { passive: true });
     return () => {
+      unsubY();
       unsub();
       unsubVel();
       window.removeEventListener('mousemove', onMove);
     };
-  }, [scrollYProgress, scrollVel]);
+  }, [scrollY, scrollYProgress, scrollVel]);
 
   const lineClass = isDarkMode ? 'bg-white/[0.06]' : 'bg-black/[0.06]';
   const crossClass = isDarkMode ? 'text-white/25' : 'text-black/25';
@@ -100,7 +105,8 @@ export const ArchitecturalGrid: React.FC<ArchitecturalGridProps> = ({ isDarkMode
 
       {/* Bottom-Left Live Scroll Ring, Momentum & Pointer Coordinates HUD */}
       <div
-        className={`hidden lg:flex fixed bottom-5 left-12 items-center gap-3 text-[10px] font-mono tracking-wider transition-colors duration-500 ${
+        style={{opacity:nearTop ? 1 : 0}}
+        className={`hidden lg:flex fixed bottom-6 left-20 studio-hud items-center gap-3 text-[10px] font-mono tracking-wider transition-colors duration-500 ${
           isDarkMode ? 'text-white/45' : 'text-black/45'
         }`}
       >

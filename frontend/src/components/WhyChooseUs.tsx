@@ -1,6 +1,7 @@
+import { useStudioMotion, motionReduced } from '../utils/motion'
 import { animateWhileVisible } from '../utils/visibleAnimation';
 import React, { useRef, useState, useEffect } from 'react';
-import { motion, useReducedMotion, useMotionValue, useScroll, useTransform, useSpring, MotionValue } from 'framer-motion';
+import { motion, useMotionValue, useScroll, useTransform, useSpring, MotionValue } from 'framer-motion';
 import { KineticText } from './KineticText';
 
 interface WhyChooseUsProps {
@@ -95,9 +96,8 @@ const PlayingCardBack: React.FC<{ isDarkMode: boolean }> = ({ isDarkMode }) => (
 const PlayingCardFront: React.FC<{
   pillar: PillarItem;
   isHovered: boolean;
-  glarePos: { x: number; y: number };
   isDarkMode: boolean;
-}> = ({ pillar, isHovered, glarePos, isDarkMode }) => {
+}> = ({ pillar, isHovered, isDarkMode }) => {
   const suitColor = pillar.isRedSuit
     ? isDarkMode ? 'text-[#DF3B4D]' : 'text-[#7B1427]'
     : isDarkMode ? 'text-[#D4AF6A]' : 'text-[#181617]';
@@ -134,13 +134,19 @@ const PlayingCardFront: React.FC<{
           : 'ring-1 ring-[#7B1427]/30 border-[#7B1427]/20'
         : ''
     }`}>
-      {/* Specular Glare Tracking Mouse */}
+      {/* GPU Specular Glare + Holographic Foil Sheen driven via CSS vars (zero React re-renders) */}
+      <div
+        aria-hidden="true"
+        className={`awwwards-foil pointer-events-none absolute inset-0 z-30 transition-opacity duration-300 rounded-[inherit] ${
+          isHovered ? 'opacity-45' : 'opacity-0'
+        }`}
+      />
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-30 transition-opacity duration-300 rounded-[inherit]"
         style={{
-          opacity: isHovered ? 0.28 : 0,
-          background: `radial-gradient(circle 240px at ${glarePos.x}px ${glarePos.y}px, rgba(255, 252, 245, 0.36), transparent 75%)`,
+          opacity: isHovered ? 0.34 : 0,
+          background: 'radial-gradient(240px circle at var(--mx, 50%) var(--my, 35%), rgba(255, 252, 245, 0.42), transparent 75%)',
         }}
       />
 
@@ -198,9 +204,12 @@ const ScatterCard: React.FC<ScatterCardProps> = ({
 }) => {
   const [isHovered, setIsHovered] = useState(false);
   const active = isHovered || isSelected;
-  const [glarePos, setGlarePos] = useState({ x: 0, y: 0 });
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const cardRef = useRef<HTMLDivElement>(null);
+  const rawTiltX = useMotionValue(0);
+  const rawTiltY = useMotionValue(0);
+  const tiltSpring = { damping: 24, stiffness: 260, mass: 0.5 };
+  const smoothTiltX = useSpring(rawTiltX, tiltSpring);
+  const smoothTiltY = useSpring(rawTiltY, tiltSpring);
 
   // Staggered flight triggers: cards peel off sequentially from the deck
   const startProgress = 0.04 + index * 0.05;
@@ -273,25 +282,31 @@ const ScatterCard: React.FC<ScatterCardProps> = ({
     ? index === 0 ? 40 : index === 5 ? -40 : index === 1 ? 16 : index === 4 ? -16 : 0
     : hoverShiftOverride;
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+  const handleMouseMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!cardRef.current) return;
     const rect = cardRef.current.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
-    setGlarePos({ x, y });
+    cardRef.current.style.setProperty('--mx', `${x}px`);
+    cardRef.current.style.setProperty('--my', `${y}px`);
 
-    // Interactive 3D tilt tracking mouse cursor
-    const centerX = rect.width / 2;
-    const centerY = rect.height / 2;
-    const tiltX = -((y - centerY) / centerY) * 12;
-    const tiltY = ((x - centerX) / centerX) * 12;
-    setTilt({ x: tiltX, y: tiltY });
+    if (e.pointerType === 'mouse') {
+      const centerX = rect.width / 2;
+      const centerY = rect.height / 2;
+      rawTiltX.set(-((y - centerY) / centerY) * 12);
+      rawTiltY.set(((x - centerX) / centerX) * 12);
+    }
   };
 
   const handleMouseLeave = () => {
     setIsHovered(false);
-    setTilt({ x: 0, y: 0 });
+    rawTiltX.set(0);
+    rawTiltY.set(0);
   };
+
+  const displayRotateX = useTransform(() => (active ? smoothTiltX.get() : 0));
+  const displayRotateY = useTransform(() => (active ? smoothTiltY.get() : smoothRotateY.get()));
+  const displayRotateZ = useTransform(() => (active ? 0 : smoothRotateZ.get()));
 
   return (
     <motion.div
@@ -300,7 +315,8 @@ const ScatterCard: React.FC<ScatterCardProps> = ({
       onClick={(e) => {
         e.stopPropagation();
         if (e.detail === 0 || window.matchMedia('(hover: none)').matches) {
-          setGlarePos({ x: cardWidth * 0.35, y: cardHeight * 0.25 });
+          cardRef.current?.style.setProperty('--mx', `${Math.round(cardWidth * 0.35)}px`);
+          cardRef.current?.style.setProperty('--my', `${Math.round(cardHeight * 0.25)}px`);
           onSelect();
         }
       }}
@@ -313,15 +329,15 @@ const ScatterCard: React.FC<ScatterCardProps> = ({
         }
       }}
       onBlur={handleMouseLeave}
-      onMouseMove={handleMouseMove}
+      onPointerMove={handleMouseMove}
       onPointerEnter={e => { if (e.pointerType === 'mouse') setIsHovered(true); }}
       onPointerLeave={handleMouseLeave}
       style={{
         x: smoothX,
         y: smoothY,
-        rotateY: active ? tilt.y : smoothRotateY,
-        rotateX: active ? tilt.x : 0,
-        rotateZ: active ? 0 : smoothRotateZ,
+        rotateY: displayRotateY,
+        rotateX: displayRotateX,
+        rotateZ: displayRotateZ,
         scale: smoothScale,
         zIndex: active ? 100 : 10 + index,
         transformPerspective: 1400,
@@ -365,7 +381,6 @@ const ScatterCard: React.FC<ScatterCardProps> = ({
           <PlayingCardFront
             pillar={pillar}
             isHovered={active}
-            glarePos={glarePos}
             isDarkMode={isDarkMode}
           />
         </div>
@@ -384,15 +399,16 @@ export const WhyChooseUs: React.FC<WhyChooseUsProps> = ({ isDarkMode }) => {
   });
 
   // Real-time animation ticker for the balloon floating wave effect
+  const reduced = useStudioMotion();
   const time = useMotionValue(0);
   useEffect(() => {
-    if (!containerRef.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!containerRef.current || motionReduced()) return;
     let last = performance.now();
     return animateWhileVisible(containerRef.current, now => {
       time.set(time.get() + Math.min(50, now - last) / 1000);
       last = now;
     });
-  }, [time]);
+  }, [time, reduced]);
 
   useEffect(() => {
     const handleResize = () => {
@@ -410,7 +426,7 @@ export const WhyChooseUs: React.FC<WhyChooseUsProps> = ({ isDarkMode }) => {
     offset: ['start start', 'end end'],
   });
 
-  const reduced = useReducedMotion();
+
   const pillars: PillarItem[] = [
     {
       id: 'brand', rank: 'A', suit: '✦', isRedSuit: true, tag: 'Design',
@@ -476,7 +492,7 @@ export const WhyChooseUs: React.FC<WhyChooseUsProps> = ({ isDarkMode }) => {
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {pillars.map(pillar => (
             <article key={pillar.id} className="relative min-h-[260px]">
-              <PlayingCardFront pillar={pillar} isDarkMode={isDarkMode} isHovered={false} glarePos={{ x: 0, y: 0 }} />
+              <PlayingCardFront pillar={pillar} isDarkMode={isDarkMode} isHovered={false} />
             </article>
           ))}
         </div>

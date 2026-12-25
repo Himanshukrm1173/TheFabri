@@ -1,84 +1,23 @@
+import { createGlassLens } from '../utils/glassLens'
+import { motionReduced, useStudioMotion } from '../utils/motion'
+import { isHeroLocked } from '../utils/introGate'
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
-import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
+import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Clapperboard, Orbit, ScanFace } from 'lucide-react';
 import './SceneSwitcher.css';
 import { KineticText } from './KineticText';
 import { DarkModeParticleHero } from './DarkModeParticleHero';
-import { NoaBustHero } from './NoaBustHero';
+const NoaBustHero = React.lazy(() => import('./NoaBustHero').then(m => ({ default: m.NoaBustHero })));
 import { MagneticPull, LusionHoverSweep } from './NoomoMotion';
 
 interface HeroProps {
   slideIndex: number;
-  hideText?: boolean;
   onSlideIndexChange: (index: number) => void;
   onExploreServices: () => void;
 }
 
 const HERO_VIDEO_URL =
   'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260601_110537_3a579fa0-7bbc-4d94-9d25-0e816c7840f5.mp4';
-
-// Module-level cache for zero-stutter butter-smooth desktop frame scrubbing
-let cachedHeroFrames: ImageBitmap[] | null = null;
-let heroFramePromise: Promise<ImageBitmap[]> | null = null;
-
-function loadHeroFrames(): Promise<ImageBitmap[]> {
-  if (cachedHeroFrames) return Promise.resolve(cachedHeroFrames);
-  if (heroFramePromise) return heroFramePromise;
-
-  heroFramePromise = (async () => {
-    const resp = await fetch(HERO_VIDEO_URL);
-    if (!resp.ok) throw new Error('Failed to fetch hero video');
-    const blob = await resp.blob();
-    const blobUrl = URL.createObjectURL(blob);
-
-    const frames: ImageBitmap[] = [];
-    try {
-      const hiddenVideo = document.createElement('video');
-      hiddenVideo.muted = true;
-      hiddenVideo.playsInline = true;
-      hiddenVideo.preload = 'auto';
-      hiddenVideo.src = blobUrl;
-
-      await new Promise<void>((resolve, reject) => {
-        hiddenVideo.onloadedmetadata = () => resolve();
-        hiddenVideo.onerror = () => reject(new Error('Hidden video metadata error'));
-      });
-
-      // Limit decoded pixel memory even for high-resolution source videos.
-      const totalFrames = 64;
-      const scale = Math.min(1, Math.sqrt(128 * 1024 * 1024 /
-        (totalFrames * 4 * hiddenVideo.videoWidth * hiddenVideo.videoHeight)));
-      const duration = hiddenVideo.duration || 1;
-
-      for (let i = 0; i < totalFrames; i++) {
-        const t = (i / (totalFrames - 1)) * Math.max(0, duration - 0.04);
-        await new Promise<void>((resolve) => {
-          const onSeeked = () => {
-            hiddenVideo.removeEventListener('seeked', onSeeked);
-            resolve();
-          };
-          hiddenVideo.addEventListener('seeked', onSeeked);
-          hiddenVideo.currentTime = t;
-        });
-        const bmp = await createImageBitmap(hiddenVideo, {
-          resizeWidth: Math.max(1, Math.round(hiddenVideo.videoWidth * scale)),
-          resizeHeight: Math.max(1, Math.round(hiddenVideo.videoHeight * scale)),
-        });
-        frames.push(bmp);
-      }
-
-    } catch (error) {
-      frames.forEach(frame => frame.close());
-      throw error;
-    } finally {
-      URL.revokeObjectURL(blobUrl);
-    }
-    cachedHeroFrames = frames;
-    return frames;
-  })();
-
-  return heroFramePromise;
-}
 
 export const heroSlides = [
   {
@@ -156,8 +95,8 @@ function SceneSwitcher({
       <div
         className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border backdrop-blur-md transition-colors ${
           isDarkMode
-            ? 'border-white/15 bg-white/[0.04]'
-            : 'border-black/10 bg-black/[0.03]'
+            ? 'border-white/20 bg-black/55'
+            : 'border-black/15 bg-white/80'
         }`}
       >
         <button
@@ -260,15 +199,28 @@ const useTypewriter = (text: string, speed = 38, startDelay = 600, enabled = tru
 
 export const Hero: React.FC<HeroProps> = ({
   slideIndex,
-  hideText = false,
   onSlideIndexChange,
   onExploreServices,
 }) => {
   const currentSlide = heroSlides[slideIndex];
+  const previousScene = useRef(slideIndex);
+  const section = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const before = previousScene.current;
+    previousScene.current = slideIndex;
+    if (before === slideIndex || motionReduced()) return;
+    const artwork = section.current?.querySelector('.hero-art');
+    const reverse = (before + 1) % heroSlides.length !== slideIndex;
+    const reveal = artwork?.animate([
+      { clipPath: reverse ? 'ellipse(4% 40% at 0% 50%)' : 'ellipse(4% 40% at 100% 50%)', opacity:.24 },
+      { clipPath: reverse ? 'ellipse(124% 104% at 0% 50%)' : 'ellipse(124% 104% at 100% 50%)', opacity:1 },
+    ], { duration:680, easing:'cubic-bezier(.22,1,.36,1)' });
+    return () => reveal?.cancel();
+  }, [slideIndex]);
   const isDarkMode = currentSlide.mode === 'dark';
-  const [framesReady, setFramesReady] = useState(Boolean(cachedHeroFrames));
   const videoRef = useRef<HTMLVideoElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const lensRef = useRef<HTMLCanvasElement>(null);
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
 
   // Smooth all-direction cursor tracking for 3D gaze tilt & parallax (+20% range)
   const cursorX = useMotionValue(0.5);
@@ -281,23 +233,45 @@ export const Hero: React.FC<HeroProps> = ({
 
   const fullHeadline = `${currentSlide.titleLine1}\n${currentSlide.highlightWord}`;
   const cinema = currentSlide.id === 'cinema';
-  const reduced = useReducedMotion();
-  // The wordmark forms at 3.4s and begins dissolving at 4.5s. Let it hold
-  // before the first letter. Count from scene entry, even during a page loop,
-  // so lifting the loop curtain never starts a second four-second wait.
+  const reduced = useStudioMotion();
   const [waitingForWordmark, setWaitingForWordmark] = useState(cinema);
   useLayoutEffect(() => {
     setWaitingForWordmark(cinema && !reduced);
     if (!cinema || reduced) return;
-    const reveal = window.setTimeout(() => setWaitingForWordmark(false), 4100);
-    return () => window.clearTimeout(reveal);
+    let reveal = 0;
+    const finish = () => {
+      window.clearTimeout(reveal);
+      setWaitingForWordmark(false);
+    };
+    const scheduleReveal = () => {
+      window.clearTimeout(reveal);
+      reveal = window.setTimeout(finish, 4100);
+    };
+
+    if (!isHeroLocked()) {
+      scheduleReveal();
+    } else {
+      window.addEventListener('fabri-hero-start', scheduleReveal, { once: true });
+    }
+
+    const onKeySkip = (e: KeyboardEvent) => {
+      if (!isHeroLocked() && (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ')) finish();
+    };
+    window.addEventListener('fabri-skip', finish);
+    window.addEventListener('keydown', onKeySkip);
+    return () => {
+      window.clearTimeout(reveal);
+      window.removeEventListener('fabri-hero-start', scheduleReveal);
+      window.removeEventListener('fabri-skip', finish);
+      window.removeEventListener('keydown', onKeySkip);
+    };
   }, [cinema, reduced]);
 
   const showingWordmark = cinema && waitingForWordmark && !reduced;
   const instant = Boolean(reduced);
   const { displayed, done } = useTypewriter(
-    fullHeadline, instant ? 0 : cinema ? 32 : 24, cinema ? 0 : 140,
-    !hideText && !showingWordmark,
+    fullHeadline, instant ? 0 : cinema ? 21 : 17, cinema ? 0 : 140,
+    !showingWordmark,
   );
 
   // Split typed text across the newline so line 2 keeps The Fabri's serif italic highlight
@@ -305,94 +279,42 @@ export const Hero: React.FC<HeroProps> = ({
   const typedLine1 = newlineIdx === -1 ? displayed : displayed.slice(0, newlineIdx);
   const typedLine2 = newlineIdx === -1 ? '' : displayed.slice(newlineIdx + 1);
 
-  // Desktop Butter-Smooth Canvas Frame Scrubbing & Fallback Video Scrubbing (>= 1024px)
+  // Desktop scrubs a single video. The lens samples only its local patch.
   useEffect(() => {
     const video = videoRef.current;
-    const canvas = canvasRef.current;
-    if (!video) return;
-
-    let targetNormX = 0.5;
-    let smoothedNormX = 0.5;
-    let targetTime = 0;
-    let smoothedTime = 0;
-    let isSeeking = false;
+    if (!video || reduced) return;
     const desktop = window.matchMedia('(min-width: 1024px)');
-    let frames: ImageBitmap[] | null = cachedHeroFrames;
-    let lastDrawnIdx = -1;
-    let disposed = false;
+    let targetNormX = .5;
+    let smoothedNormX = .5;
     let userMovedMouse = false;
-    let sweepStart = frames ? performance.now() : 0;
-    const sweepDurationMs = 6800; // Center -> Left -> Right -> Center slowly & smoothly
-
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    if (desktop.matches) {
-      loadHeroFrames()
-        .then((loaded) => {
-          if (disposed) return;
-          frames = loaded;
-          if (!sweepStart) sweepStart = performance.now();
-          setFramesReady(true);
-        })
-        .catch(() => {
-          // Graceful fallback to <video> scrubbing
-        });
-    }
-
-    const drawFrame = (bmp: ImageBitmap) => {
-      if (!canvas) return;
-      const cw = canvas.clientWidth;
-      const ch = canvas.clientHeight;
-      if (!cw || !ch) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      const rw = Math.floor(cw * dpr);
-      const rh = Math.floor(ch * dpr);
-      if (canvas.width !== rw || canvas.height !== rh) {
-        canvas.width = rw;
-        canvas.height = rh;      }
-      const ctx = canvas.getContext('2d', { alpha: false });
-      if (!ctx) return;
-
-      // Emulate object-cover object-right-bottom
-      const imgAspect = bmp.width / bmp.height;
-      const canvasAspect = rw / rh;
-      let drawW = rw;
-      let drawH = rh;
-      let dx = 0;
-      let dy = 0;
-      if (canvasAspect > imgAspect) {
-        drawW = rw;
-        drawH = rw / imgAspect;
-        dx = 0;
-        dy = rh - drawH;
-      } else {
-        drawH = rh;
-        drawW = rh * imgAspect;
-        dx = rw - drawW;
-        dy = 0;
-      }
-      ctx.drawImage(bmp, dx, dy, drawW, drawH);
-    };
-
+    let sweepStart = 0;
+    const sweepDurationMs = 6800;
+    let changed = true;
     const handleLoadedMetadata = () => {
-      if (window.innerWidth >= 1024 && video.duration && !Number.isNaN(video.duration)) {
-        const initial = video.duration * 0.5;
-        targetTime = initial;
-        smoothedTime = initial;
-        video.currentTime = initial;
-      }
+      if (!desktop.matches || !Number.isFinite(video.duration)) return;
+      video.currentTime = video.duration * targetNormX;
+      sweepStart = performance.now();
     };
+    if (video.readyState >= 1) handleLoadedMetadata();
 
     const easeInOutSine = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2;
 
-    const tick = () => {
+    let lens: ReturnType<typeof createGlassLens>;
+    let attemptedLens = false;
+    let lastMove = -Infinity;
+    let lastTime = 0;
+    let pointerX = 0, pointerY = 0, prevX = 0, prevY = 0;
+    const tick = (now: number) => {
+      const dt = Math.min(50, now - lastTime);
+      lastTime = now;
       frame = requestAnimationFrame(tick);
       if (window.innerWidth >= 1024) {
-        // The glass artwork turns on its own until the visitor moves the pointer.
-        if (!userMovedMouse && frames && sweepStart > 0) {
+        // The glass artwork gently breathes until the visitor moves the pointer.
+        if (!userMovedMouse && sweepStart > 0) {
           const elapsed = performance.now() - sweepStart;
+          let autoX = 0.5;
           if (elapsed <= sweepDurationMs) {
             const p = elapsed / sweepDurationMs;
-            let autoX = 0.5;
             if (p < 0.25) {
               autoX = 0.5 - 0.5 * easeInOutSine(p / 0.25);
             } else if (p < 0.75) {
@@ -400,38 +322,44 @@ export const Hero: React.FC<HeroProps> = ({
             } else {
               autoX = 1.0 - 0.5 * easeInOutSine((p - 0.75) / 0.25);
             }
-            targetNormX = autoX;
-            cursorX.set(autoX);
-            if (video.duration && !Number.isNaN(video.duration)) {
-              targetTime = autoX * video.duration;
-            }
+          } else {
+            autoX = 0.5 + 0.032 * Math.sin((elapsed - sweepDurationMs) * 0.0008);
           }
+          targetNormX = autoX;
+          cursorX.set(autoX);
         }
 
-        smoothedNormX += (targetNormX - smoothedNormX) * 0.085;
-
-        if (frames && frames.length > 0 && canvas) {
-          const idx = Math.max(
-            0,
-            Math.min(frames.length - 1, Math.round(smoothedNormX * (frames.length - 1)))
-          );
-          if (idx !== lastDrawnIdx) {
-            drawFrame(frames[idx]);
-            lastDrawnIdx = idx;
+        smoothedNormX += (targetNormX - smoothedNormX) * (1 - Math.exp(-dt * .006));
+        if (video.videoWidth) {
+          const overlay = lensRef.current;
+          if (overlay) {
+            const age = now - lastMove;
+            if (age < 750 && video.clientWidth) {
+              if (!attemptedLens) {
+                attemptedLens = true;
+                lens = createGlassLens(overlay);
+              }
+              if (lens && video.readyState >= 2 && (changed || age < 45 || age > 420 || overlay.style.opacity !== '1')) {
+                const box = video.getBoundingClientRect();
+                const x = (pointerX - box.left) * video.clientWidth / box.width;
+                const y = (pointerY - box.top) * video.clientHeight / box.height;
+                lens.draw(video, x, y, (x-prevX)/35, (y-prevY)/35, Math.min(1, (750-age)/330));
+                prevX = x;
+                prevY = y;
+                changed = false;
+                overlay.style.opacity = '1';
+              }
+            } else if (overlay.style.opacity !== '0') overlay.style.opacity = '0';
           }
-        } else if (video.duration && !Number.isNaN(video.duration)) {
-          smoothedTime += (targetTime - smoothedTime) * 0.14;
-          if (!isSeeking && Math.abs(smoothedTime - video.currentTime) > 0.015) {
-            isSeeking = true;
-            video.currentTime = Math.max(0, Math.min(video.duration, smoothedTime));
-          }
+        }
+        if (Number.isFinite(video.duration) && video.readyState >= 2 && !video.seeking) {
+          const time = smoothedNormX * Math.max(0, video.duration - .04);
+          if (Math.abs(time - video.currentTime) > .025) video.currentTime = time;
         }
       }
     };
 
-    const handleSeeked = () => {
-      isSeeking = false;
-    };
+    const handleSeeked = () => { changed = true; };
 
     const handleMouseMove = (e: MouseEvent) => {
       userMovedMouse = true;
@@ -441,11 +369,12 @@ export const Hero: React.FC<HeroProps> = ({
       cursorX.set(normX);
       cursorY.set(normY);
       targetNormX = normX;
+      if (normX > .42 && normY > .12 && normY < .85) {
+        pointerX = e.clientX;
+        pointerY = e.clientY;
+        lastMove = performance.now();
+      } else lastMove = -Infinity;
 
-      if (window.innerWidth < 1024) return;
-      if (video.duration && !Number.isNaN(video.duration)) {
-        targetTime = Math.max(0, Math.min(video.duration, normX * video.duration));
-      }
     };
 
     const handleTouchMove = (e: TouchEvent) => {
@@ -467,7 +396,7 @@ export const Hero: React.FC<HeroProps> = ({
       if (desktop.matches) {
         video.pause();
         if (visible && !document.hidden) {
-          lastDrawnIdx = -1;
+          changed = true;
           window.addEventListener('mousemove', handleMouseMove, { passive: true });
           frame = requestAnimationFrame(tick);
         }
@@ -479,6 +408,8 @@ export const Hero: React.FC<HeroProps> = ({
         video.pause();
       }
     };
+    const sizeObserver = new ResizeObserver(() => { changed = true; });
+    sizeObserver.observe(video);
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       syncPlayback();
@@ -488,10 +419,12 @@ export const Hero: React.FC<HeroProps> = ({
     document.addEventListener('visibilitychange', syncPlayback);
 
     return () => {
-      disposed = true;
+
+      lens?.dispose();
       cancelAnimationFrame(frame);
       video.pause();
       observer.disconnect();
+      sizeObserver.disconnect();
       desktop.removeEventListener('change', syncPlayback);
       document.removeEventListener('visibilitychange', syncPlayback);
       video.removeEventListener('loadedmetadata', handleLoadedMetadata);
@@ -499,13 +432,30 @@ export const Hero: React.FC<HeroProps> = ({
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('touchmove', handleTouchMove);
     };
-  }, [cursorX, cursorY, slideIndex]);
+  }, [cursorX, cursorY, slideIndex, reduced]);
 
   return (
     <section
+      ref={section}
       id="home"
       data-scene={currentSlide.id}
       data-wordmark={showingWordmark || undefined}
+      onTouchStart={(e) => {
+        const t = e.touches[0];
+        if (t) swipeStartRef.current = { x: t.clientX, y: t.clientY };
+      }}
+      onTouchEnd={(e) => {
+        const start = swipeStartRef.current;
+        swipeStartRef.current = null;
+        const t = e.changedTouches[0];
+        if (!start || !t) return;
+        const dx = t.clientX - start.x;
+        const dy = t.clientY - start.y;
+        if (Math.abs(dx) > 64 && Math.abs(dy) < 48) {
+          const total = heroSlides.length;
+          onSlideIndexChange(dx < 0 ? (slideIndex + 1) % total : (slideIndex + total - 1) % total);
+        }
+      }}
       className={`relative z-20 w-full font-sans overflow-x-clip flex flex-col min-h-[100dvh] lg:min-h-screen transition-colors duration-700 ${
         isDarkMode
           ? 'bg-black text-[#F4F3EF] selection:bg-[#D92638] selection:text-white'
@@ -519,10 +469,10 @@ export const Hero: React.FC<HeroProps> = ({
             currentSlide.id === 'portrait' ? 'bg-[#050507]' : 'bg-black'
           }`}
         >
-          {currentSlide.id === 'portrait' ? <NoaBustHero /> : <DarkModeParticleHero />}
+          {currentSlide.id === 'portrait' ? <React.Suspense fallback={null}><NoaBustHero /></React.Suspense> : reduced ? <div className="cinema-still" aria-hidden="true" /> : <DarkModeParticleHero />}
           {/* Balanced readability vignette over full-bleed 3D stage */}
-          <div className="lg:hidden absolute inset-0 pointer-events-none bg-gradient-to-b from-black/50 via-black/15 to-black/65" />
-          <div className="hidden lg:block absolute inset-y-0 left-0 w-[44%] pointer-events-none bg-gradient-to-r from-black/75 via-black/30 to-transparent" />
+          <div className="lg:hidden absolute inset-0 pointer-events-none bg-gradient-to-b from-black/30 via-black/60 to-black/65" />
+          <div className="hidden lg:block absolute inset-y-0 left-0 w-[58%] pointer-events-none bg-gradient-to-r from-black/80 via-black/50 to-transparent" />
           <div className="absolute bottom-0 inset-x-0 h-14 pointer-events-none bg-gradient-to-t from-[#0B0B0D] to-transparent" />
         </div>
       ) : (
@@ -543,24 +493,16 @@ export const Hero: React.FC<HeroProps> = ({
           >
             <video
               ref={videoRef}
+              crossOrigin="anonymous"
               src={HERO_VIDEO_URL}
-              poster={currentSlide.bgMobileImage}
-              autoPlay
+              poster={window.innerWidth >= 768 ? currentSlide.bgImage : currentSlide.bgMobileImage}
               loop
               muted
               playsInline
-              preload="auto"
-              className={`w-full h-full object-cover object-center sm:object-right lg:object-right-bottom transition-opacity duration-500 ${
-                framesReady ? 'lg:opacity-0' : 'opacity-100'
-              }`}
+              preload={reduced ? "none" : "auto"}
+              className="w-full h-full object-cover object-center sm:object-right lg:object-right-bottom"
             />
-            <canvas
-              ref={canvasRef}
-              aria-hidden="true"
-              className={`hidden lg:block absolute inset-0 w-full h-full transition-opacity duration-500 ${
-                framesReady ? 'opacity-100' : 'opacity-0'
-              }`}
-            />
+            <canvas ref={lensRef} aria-hidden="true" className="absolute top-0 left-0 w-[164px] h-[164px] opacity-0 hidden lg:block pointer-events-none" />
           </motion.div>
 
           {/* Atmospheric readability gradients across all viewports */}
@@ -578,7 +520,7 @@ export const Hero: React.FC<HeroProps> = ({
           id="spade-hero"
           className={`w-full max-w-7xl mx-auto px-5 sm:px-6 pt-4 pb-2 lg:py-12 flex-1 flex flex-col justify-center relative transition-opacity duration-[700ms] ease-out ${
             showingWordmark ? 'invisible opacity-0 !transition-none'
-              : hideText ? 'opacity-0 pointer-events-none' : 'opacity-100'
+              : 'opacity-100'
           }`}
         >
           <div className="max-w-3xl">
@@ -674,7 +616,7 @@ export const Hero: React.FC<HeroProps> = ({
                       className={`pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent ${
                         isDarkMode ? 'via-black/10' : 'via-white/20'
                       } to-transparent`}
-                      animate={{ x: ['-120%', '220%'] }}
+                      animate={reduced ? { opacity: 0 } : { opacity: 1, x: ['-120%', '220%'] }}
                       transition={{ duration: 3.4, repeat: Infinity, repeatDelay: 2.0, ease: 'easeInOut' }}
                     />
                     <span className="relative">Explore Our Services</span>

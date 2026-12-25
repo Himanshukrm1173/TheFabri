@@ -11,12 +11,12 @@ export const enquiryFields = {
   email: String,
   deliveryDate: String,
   message: String,
+  termsVersion: String, photoPreference: String, kind: String, method: String, service: String,
   emailCopy: { type: String, enum: ['unavailable', 'pending', 'accepted', 'failed'] },
 };
 
 const inquirySchema = new mongoose.Schema({
   ...enquiryFields,
-  service: String,
   status: { type: String, default: 'new' },
 }, { collection: 'studio_inquiries', bufferCommands: false, versionKey: false });
 

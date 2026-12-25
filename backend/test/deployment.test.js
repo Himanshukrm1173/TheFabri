@@ -58,13 +58,6 @@ test('public builds keep the local dashboard and private data out of reach', asy
   }
 });
 
-test('public reviews use the bundled guide and cannot accept shared chats', async () => {
-  assert.deepEqual(await (await request('/api/chat/knowledge')).json(), { enabled: false });
-  for (const path of ['/api/chat/review', '/api/chat/review/forget']) {
-    assert.equal((await request(path, { method: 'POST' })).status, 404);
-  }
-});
-
 test('health reports when durable enquiry storage is unavailable', async () => {
   const health = await (await request('/api/health')).json();
   assert.equal(health.database, 'unavailable');
@@ -102,7 +95,7 @@ test('health and portfolio respond without MongoDB', async () => {
 
 const contact = {
   requestId: '00000000-0000-4000-8000-000000000001',
-  name: 'Synthetic Test', phone: '+1 (202) 555-0109', message: 'Example request',
+  acceptedTerms:true, name: 'Synthetic Test', phone: '+1 (202) 555-0109', message: 'Example request',
 };
 const gifts = '/api/gift-orders';
 const studio = '/api/inquiries';
@@ -141,7 +134,7 @@ function mockMail(t, sendMail) {
 test('both forms reject invalid data and never echo malformed JSON', async () => {
   for (const [path, input] of [[gifts, gift], [studio, brief]]) {
     for (const invalid of [
-      { requestId: 'no' }, { name: '  ' }, { name: 'a'.repeat(81) }, { name: 'a\nb' },
+      { acceptedTerms:false }, { acceptedTerms:undefined }, { requestId: 'no' }, { name: '  ' }, { name: 'a'.repeat(81) }, { name: 'a\nb' },
       { phone: '123456' }, { phone: '1'.repeat(16) }, { phone: '+1 202 55A 0109' },
       { email: 'invalid' }, { email: 'a'.repeat(250) + '@test.invalid' }, { email: null },
       { message: '  ' }, { message: 'a'.repeat(1501) }, { deliveryDate: '2027-02-29' },
@@ -276,6 +269,25 @@ test('a destination alone cannot enable SMTP, and incomplete credentials still a
   assert.equal((await result.json()).emailCopy, 'unavailable');
   assert.equal(transport.mock.callCount(), 0);
 });
+
+test('callbacks and support preserve brand and method without terms, email once',async t=>{
+  const sent=[]
+  mockMail(t, async mail=>{sent.push(mail);return {accepted:[mail.to]}})
+  for(const [path,model,label] of [[gifts,GiftOrder,'The Fabri Gifts'],[studio,Inquiry,'The Fabri Studio']]){
+    const saved=mockStore(t,model)
+    for(const kind of ['Callback','Support']){
+      const data={...contact,requestId:crypto.randomUUID(),kind,method:'Phone call',acceptedTerms:undefined}
+      const r=await post(path,data)
+      assert.equal(r.status,201)
+      const body=await r.json()
+      assert.equal(body.emailCopy,'accepted')
+      assert.ok(sent.at(-1).subject.startsWith(label+' · '+kind+' · Phone call'))
+      assert.equal(saved.get(data.requestId).method,'Phone call')
+      assert.equal((await (await post(path,data)).json()).receipt,body.receipt)
+    }
+  }
+  assert.equal(sent.length,4)
+})
 
 test('excessive valid submissions are throttled before reaching the database', async t => {
   mockStore(t, Inquiry);

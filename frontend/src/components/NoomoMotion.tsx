@@ -1,5 +1,6 @@
+import { useStudioMotion, motionReduced } from '../utils/motion'
 import React, { useRef } from 'react';
-import { motion, MotionValue, useMotionValue, useReducedMotion, useSpring, useScroll, useTransform, useVelocity } from 'framer-motion';
+import { motion, MotionValue, useMotionValue, useSpring, useScroll, useTransform, useVelocity } from 'framer-motion';
 
 interface MagneticPullProps {
   children: React.ReactNode;
@@ -23,7 +24,7 @@ export const MagneticPull: React.FC<MagneticPullProps> = ({
 
   const handleMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!ref.current || e.pointerType !== 'mouse') return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (motionReduced()) return;
     const rect = ref.current.getBoundingClientRect();
     const dx = e.clientX - (rect.left + rect.width * 0.5);
     const dy = e.clientY - (rect.top + rect.height * 0.5);
@@ -154,7 +155,7 @@ interface ScrollWordRevealProps {
  */
 export const ScrollWordReveal: React.FC<ScrollWordRevealProps> = ({ text, className = '' }) => {
   const container = useRef<HTMLParagraphElement>(null);
-  const reduced = useReducedMotion();
+  const reduced = useStudioMotion();
   const { scrollYProgress } = useScroll({
     target: container,
     offset: ['start 88%', 'end 52%'],
@@ -193,18 +194,14 @@ export const VelocitySkew: React.FC<VelocitySkewProps> = ({
   maxSkew = 1.6,
   className = '',
 }) => {
-  const reduced = useReducedMotion();
+  const reduced = useStudioMotion();
   const { scrollY } = useScroll();
   const scrollVelocity = useVelocity(scrollY);
   const rawSkew = useTransform(scrollVelocity, [-1600, 1600], [-maxSkew, maxSkew]);
   const skewY = useSpring(rawSkew, { stiffness: 180, damping: 24, mass: 0.45 });
 
-  if (reduced) {
-    return <div className={className}>{children}</div>;
-  }
-
   return (
-    <motion.div style={{ skewY }} className={`will-change-transform ${className}`}>
+    <motion.div style={{ skewY: reduced ? 0 : skewY }} className={`will-change-transform ${className}`}>
       {children}
     </motion.div>
   );

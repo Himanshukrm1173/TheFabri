@@ -1,8 +1,8 @@
+import { useStudioMotion } from '../utils/motion'
 import React, { useRef, useState } from 'react';
 import {
   motion,
   AnimatePresence,
-  useReducedMotion,
   useMotionValue,
   useScroll,
   useSpring,
@@ -43,7 +43,7 @@ function ClientWebsites({
   onHover: (project: Project | null) => void;
   view: (project: Project) => void;
 }) {
-  const reduced = useReducedMotion();
+  const reduced = useStudioMotion();
   const [focusPreview, setFocusPreview] = useState<string | null>(null);
 
   return (
@@ -183,10 +183,9 @@ const VideoConceptCard: React.FC<{
   isDarkMode: boolean;
   onEnlarge: (project: Project) => void;
 }> = ({ project, index, isDarkMode, onEnlarge }) => {
-  const reduced = useReducedMotion();
+  const reduced = useStudioMotion();
   const cardRef = useRef<HTMLButtonElement>(null);
   const [isHovered, setIsHovered] = useState(false);
-  const [glarePos, setGlarePos] = useState({ x: 0, y: 0 });
 
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
@@ -195,12 +194,15 @@ const VideoConceptCard: React.FC<{
   const rotateY = useSpring(useTransform(mouseX, [-0.5, 0.5], [-6, 6]), springConfig);
   const scale = useSpring(isHovered && !reduced ? 1.025 : 1, springConfig);
 
-  const handleMove = (e: React.MouseEvent<HTMLButtonElement>) => {
-    if (!cardRef.current || reduced) return;
+  const handleMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (!cardRef.current || reduced || e.pointerType !== 'mouse') return;
     const rect = cardRef.current.getBoundingClientRect();
-    mouseX.set((e.clientX - rect.left) / rect.width - 0.5);
-    mouseY.set((e.clientY - rect.top) / rect.height - 0.5);
-    setGlarePos({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    mouseX.set(px / rect.width - 0.5);
+    mouseY.set(py / rect.height - 0.5);
+    cardRef.current.style.setProperty('--mx', `${px}px`);
+    cardRef.current.style.setProperty('--my', `${py}px`);
   };
 
   return (
@@ -216,13 +218,13 @@ const VideoConceptCard: React.FC<{
         ref={cardRef}
         type="button"
         style={{ rotateX, rotateY, scale, transformStyle: 'preserve-3d' }}
-        className="work-concept relative border border-black/10 dark:border-white/15 shadow-[0_14px_34px_-12px_rgba(0,0,0,0.28)]"
+        className="work-concept awwwards-glare awwwards-border-glow relative border border-black/10 dark:border-white/15 shadow-[0_14px_34px_-12px_rgba(0,0,0,0.28)]"
         data-card-sound="true"
         aria-haspopup="dialog"
         aria-label={'Play ' + project.name + ' concept project'}
-        onMouseMove={handleMove}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => {
+        onPointerMove={handleMove}
+        onPointerEnter={e => { if (e.pointerType === 'mouse') setIsHovered(true); }}
+        onPointerLeave={() => {
           setIsHovered(false);
           mouseX.set(0);
           mouseY.set(0);
@@ -237,17 +239,8 @@ const VideoConceptCard: React.FC<{
           alt={project.alt || project.name}
         />
 
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-10 transition-opacity duration-300"
-          style={{
-            opacity: isHovered ? 0.36 : 0,
-            background: `radial-gradient(circle 300px at ${glarePos.x}px ${glarePos.y}px, rgba(255, 255, 255, 0.32), transparent 75%)`,
-          }}
-        />
-
         <div className="pointer-events-none absolute inset-0 z-10">
-          <CardOrnaments isDarkMode={true} isHovered={isHovered} accent="gold" pointerPos={glarePos} />
+          <CardOrnaments isDarkMode={true} isHovered={isHovered} accent="gold" />
         </div>
 
         <span aria-hidden="true" className="z-20">
@@ -305,7 +298,7 @@ function VideoConcepts({
 
 export function StudioShowcase({ isDarkMode, onDiscussProject, portfolio }: StudioShowcaseProps) {
   const section = useRef<HTMLElement>(null);
-  const reduced = !!useReducedMotion();
+  const reduced = !!useStudioMotion();
   const { projects, loading, failed, retry } = portfolio;
   const [viewing, setViewing] = useState<Project | null>(null);
   const [hoveredProject, setHoveredProject] = useState<Project | null>(null);
@@ -331,8 +324,10 @@ export function StudioShowcase({ isDarkMode, onDiscussProject, portfolio }: Stud
   const portalSkewZ = useSpring(useTransform(velX, [-900, 900], [-4, 4]), { stiffness: 160, damping: 22 });
 
   const handlePointerMove = (e: React.MouseEvent<HTMLElement>) => {
-    pointerX.set(e.clientX + 28);
-    pointerY.set(e.clientY - 120);
+    if (reduced || window.innerWidth < 1024) return;
+    const right = e.clientX + 28;
+    pointerX.set(right + 356 <= window.innerWidth ? right : e.clientX - 368);
+    pointerY.set(Math.max(84, Math.min(window.innerHeight - 232, e.clientY - 106)));
   };
 
   const isImagesView = active?.id === 'images';
@@ -480,21 +475,31 @@ export function StudioShowcase({ isDarkMode, onDiscussProject, portfolio }: Stud
                 ))}
               </div>
 
-              <div key={active.id} id="work-selection" className="border-t border-black/15 dark:border-white/15">
-                {active.id === 'websites' ? (
-                  <ClientWebsites
-                    items={items}
-                    isDarkMode={isDarkMode}
-                    activeId={hoveredProject?.id ?? null}
-                    onHover={setHoveredProject}
-                    view={setViewing}
-                  />
-                ) : (
-                  <div className="pt-7">
-                    <VideoConcepts items={items} isDarkMode={isDarkMode} enlarge={setViewing} />
-                  </div>
-                )}
-              </div>
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={active.id}
+                  id="work-selection"
+                  initial={reduced ? false : { opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={reduced ? undefined : { opacity: 0, y: -10 }}
+                  transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
+                  className="border-t border-black/15 dark:border-white/15"
+                >
+                  {active.id === 'websites' ? (
+                    <ClientWebsites
+                      items={items}
+                      isDarkMode={isDarkMode}
+                      activeId={hoveredProject?.id ?? null}
+                      onHover={setHoveredProject}
+                      view={setViewing}
+                    />
+                  ) : (
+                    <div className="pt-7">
+                      <VideoConcepts items={items} isDarkMode={isDarkMode} enlarge={setViewing} />
+                    </div>
+                  )}
+                </motion.div>
+              </AnimatePresence>
             </>
           )}
         </div>

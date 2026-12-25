@@ -1,3 +1,4 @@
+import { useStudioMotion } from '../utils/motion'
 import { animateWhileVisible } from '../utils/visibleAnimation';
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
@@ -132,10 +133,11 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
     },
   ];
 
+  const reduced = useStudioMotion();
   // Choose 720p on small screens or Save-Data, 1080p on desktop
   useEffect(() => {
     const conn = (navigator as unknown as { connection?: { saveData?: boolean } }).connection;
-    if (!trackRef.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!trackRef.current || reduced) return;
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;
       setVideoSrc(window.innerWidth <= 900 || conn?.saveData ? VIDEO_720P : VIDEO_1080P);
@@ -143,7 +145,7 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
     }, { rootMargin: '100% 0px' });
     observer.observe(trackRef.current);
     return () => observer.disconnect();
-  }, []);
+  }, [reduced]);
 
   // Scroll-driven video scrubbing + real-time WebGL FBM Volumetric Clouds
   useEffect(() => {
@@ -151,7 +153,7 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
     const content = contentRef.current;
     const video = videoRef.current;
     const canvas = cloudCanvasRef.current;
-    if (!videoSrc || !track || !content || !video || !canvas) return;
+    if (reduced || !videoSrc || !track || !content || !video || !canvas) return;
 
     // Setup WebGL Cloud Renderer
     const dpr = Math.min(window.devicePixelRatio || 1, 1);
@@ -202,6 +204,9 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
     let bottomCloudTarget = 0.0;
     let topCloudSmooth = 1.0;
     let bottomCloudSmooth = 0.0;
+    let prevNow = 0;
+    let slowFrames = 0;
+    let dprScaledDown = false;
 
     const computeScrollProgress = () => {
       const vh = window.innerHeight || 800;
@@ -232,6 +237,20 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
     };
 
     const tick = (now: number) => {
+      if (prevNow && !dprScaledDown) {
+        const dtMs = now - prevNow;
+        if (dtMs > 24 && dtMs < 150) {
+          slowFrames++;
+          if (slowFrames > 28) {
+            dprScaledDown = true;
+            renderer.setPixelRatio(0.75);
+          }
+        } else if (slowFrames > 0) {
+          slowFrames = 0;
+        }
+      }
+      prevNow = now;
+
       computeScrollProgress();
       currentClipProgress += (targetClipProgress - currentClipProgress) * 0.12;
       syncSeek();
@@ -262,7 +281,7 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
       cloudMat.dispose();
       renderer.dispose();
     };
-  }, [videoSrc]);
+  }, [videoSrc, reduced]);
 
   const renderPhase = (step: (typeof steps)[number], align: 'left' | 'right') => {
     const Icon = step.icon;

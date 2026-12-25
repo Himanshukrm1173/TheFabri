@@ -1,3 +1,5 @@
+import { Silk } from './Silk'
+import { useStudioMotion } from '../utils/motion'
 import { animateWhileVisible } from '../utils/visibleAnimation';
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
@@ -659,9 +661,11 @@ const GRAIN_SVG = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/
 export const NoaBustHero: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
 
+  const [failed, setFailed] = React.useState(false);
+  const prefersReduced = useStudioMotion();
   useEffect(() => {
     const container = containerRef.current;
-    if (!container) return;
+    if (!container || failed) return;
 
     let disposed = false;
     const width = container.clientWidth || window.innerWidth;
@@ -675,6 +679,7 @@ export const NoaBustHero: React.FC = () => {
         powerPreference: 'high-performance',
       });
     } catch {
+      setFailed(true);
       return;
     }
     renderer.setPixelRatio(dpr);
@@ -812,9 +817,11 @@ export const NoaBustHero: React.FC = () => {
         bustPoints.frustumCulled = false;
         scene.add(bustPoints);
         startTime = performance.now();
+        if (prefersReduced) animate();
       })
       .catch(() => {
-        // Silently handle network errors
+        cachedBustPromise = null;
+        if (!disposed) setFailed(true);
       });
 
     // Pointer tracking
@@ -865,6 +872,7 @@ export const NoaBustHero: React.FC = () => {
       const h = container.clientHeight || window.innerHeight;
       renderer.setSize(w, h);
       updateCamera(w, h);
+      if (prefersReduced) animate();
       if (bustMat) {
         bustMat.uniforms.uRingRadius.value = ringRadius;
       }
@@ -873,7 +881,7 @@ export const NoaBustHero: React.FC = () => {
 
     // Animation loop
     let lastTime = performance.now();
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 
     const animate = () => {
       const now = performance.now();
@@ -970,11 +978,11 @@ export const NoaBustHero: React.FC = () => {
       renderer.render(scene, camera);
     };
 
-    const stop = animateWhileVisible(container, animate);
+    const stop = prefersReduced ? undefined : animateWhileVisible(container, animate);
 
     return () => {
       disposed = true;
-      stop();
+      stop?.();
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('touchmove', onTouchMove);
@@ -992,11 +1000,12 @@ export const NoaBustHero: React.FC = () => {
         container.removeChild(renderer.domElement);
       }
     };
-  }, []);
+  }, [prefersReduced, failed]);
 
   return (
     <div className="absolute inset-0 w-full h-full bg-[#050507] pointer-events-none overflow-hidden">
       <div ref={containerRef} aria-hidden="true" className="absolute inset-0 w-full h-full" />
+      {failed && <div className="portrait-fallback"><Silk /></div>}
       {/* Subtle Film Grain Overlay */}
       <div
         aria-hidden="true"

@@ -1,5 +1,7 @@
-import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
-import { motion, useScroll, useSpring } from 'framer-motion';
+import { motionReduced, useStudioMotion } from './utils/motion'
+import React, { useState, useEffect, useLayoutEffect } from 'react';
+import { motion, MotionConfig, useScroll, useSpring } from 'framer-motion';
+import { Reach } from './help/Reach'
 import { usePortfolio } from './data/projects';
 import { GiftPromo } from './components/gifts/GiftPromo';
 import { Navbar } from './components/Navbar';
@@ -16,11 +18,10 @@ import { InquiryModal } from './components/InquiryModal';
 import { Footer } from './components/Footer';
 import { StudioAssistant } from './components/StudioAssistant';
 import { X, Moon, Sun, Sparkles } from 'lucide-react';
-import { initCardSoundListener } from './utils/audio';
+import { initCardSoundListener, playSceneSound } from './utils/audio';
 import { triggerPageGravity, cleanupPageGravity } from './utils/gravity';
 import { FluidBackgroundCanvas } from './components/FluidBackgroundCanvas';
-import { LoopTransitionCurtain } from './components/LoopTransitionCurtain';
-import { StudioPreloader } from './components/StudioPreloader';
+import './studio.css';
 import { ArchitecturalGrid } from './components/ArchitecturalGrid';
 import { SectionFlowDivider } from './components/CardDecor';
 
@@ -33,14 +34,7 @@ export function App() {
   const [inquiryOpen, setInquiryOpen] = useState(false);
   const [enquiryDraft, setEnquiryDraft] = useState('');
   const [prefilledService, setPrefilledService] = useState('Websites & Web Apps');
-  const [curtainVisible, setCurtainVisible] = useState(false);
-  const [hideHeroText, setHideHeroText] = useState(false);
-  const isLoopingRef = useRef(false);
-
-  const bottomScrollCountRef = useRef(0);
-  const lastGestureTimeRef = useRef(0);
-  const touchStartYRef = useRef<number | null>(null);
-  const loopTimersRef = useRef<number[]>([]);
+  const reduced = useStudioMotion();
 
   const { scrollYProgress } = useScroll();
   const smoothProgress = useSpring(scrollYProgress, {
@@ -56,13 +50,9 @@ export function App() {
   }, [isDarkMode]);
 
   function selectScene(index: number) {
-    if (index === heroSlideIndex && !isLoopingRef.current) return;
-    loopTimersRef.current.forEach(id => window.clearTimeout(id));
-    loopTimersRef.current = [];
-    isLoopingRef.current = false;
-    setCurtainVisible(false);
-    setHideHeroText(false);
+    if (index === heroSlideIndex) return;
     cleanupPageGravity();
+    playSceneSound(index);
     setHeroSlideIndex(index);
   }
 
@@ -72,118 +62,7 @@ export function App() {
     return cleanup;
   }, []);
 
-  // Lusion-style Continuous End-of-Page Loop:
-  // 1) Scroll down 2 times at bottom -> screen goes blank
-  // 2) The next scene’s animation plays on blank (no text)
-  // 3) Ends back on blank -> Hero text arrives cleanly at the top
-  useEffect(() => {
-    const triggerLoopTransition = () => {
-      if (isLoopingRef.current) return;
-      isLoopingRef.current = true;
-      const nextSlide = (heroSlideIndex + 1) % heroSlides.length;
-
-      loopTimersRef.current.forEach((id) => window.clearTimeout(id));
-      loopTimersRef.current = [];
-
-      // Phase 1: Slowly fade screen to blank obsidian (1.4s)
-      setCurtainVisible(true);
-
-      // Phase 2: Jump to top on next hero chapter with text hidden, then reveal pure animation
-      const t1 = window.setTimeout(() => {
-        cleanupPageGravity();
-        setHideHeroText(true);
-        setHeroSlideIndex(nextSlide);
-        window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-      }, 1500);
-
-      const t2 = window.setTimeout(() => {
-        setCurtainVisible(false);
-      }, 1900);
-
-      // Allow the Cinema wordmark to form before revealing the copy on a page loop.
-      const particleIntro = heroSlides[nextSlide].id === 'cinema';
-      const textRevealDelay = particleIntro ? 9500 : 3200;
-      const unlockDelay = particleIntro ? 11200 : 4500;
-
-      const t3 = window.setTimeout(() => {
-        setHideHeroText(false);
-      }, textRevealDelay);
-
-      const t4 = window.setTimeout(() => {
-        isLoopingRef.current = false;
-      }, unlockDelay);
-
-      loopTimersRef.current = [t1, t2, t3, t4];
-    };
-
-    const isAtPageBottom = () =>
-      window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 8;
-
-    const recordDownwardGesture = () => {
-      if (isLoopingRef.current || assistantOpen || inquiryOpen || document.querySelector('dialog[open]')) return;
-      if (!isAtPageBottom()) {
-        bottomScrollCountRef.current = 0;
-        return;
-      }
-      const now = performance.now();
-      if (now - lastGestureTimeRef.current < 260) return;
-      lastGestureTimeRef.current = now;
-
-      bottomScrollCountRef.current += 1;
-      if (bottomScrollCountRef.current >= 2) {
-        bottomScrollCountRef.current = 0;
-        triggerLoopTransition();
-      }
-    };
-
-    const onWheel = (e: WheelEvent) => {
-      if (e.deltaY > 15) {
-        recordDownwardGesture();
-      } else if (e.deltaY < -10) {
-        bottomScrollCountRef.current = 0;
-      }
-    };
-
-    const onTouchStart = (e: TouchEvent) => {
-      touchStartYRef.current = e.touches[0]?.clientY ?? null;
-    };
-
-    const onTouchEnd = (e: TouchEvent) => {
-      if (touchStartYRef.current === null) return;
-      const endY = e.changedTouches[0]?.clientY ?? touchStartYRef.current;
-      const deltaY = endY - touchStartYRef.current;
-      touchStartYRef.current = null;
-      if (deltaY < -35) {
-        recordDownwardGesture();
-      } else if (deltaY > 20) {
-        bottomScrollCountRef.current = 0;
-      }
-    };
-
-    const onScroll = () => {
-      if (!isAtPageBottom()) {
-        bottomScrollCountRef.current = 0;
-      }
-    };
-
-    window.addEventListener('wheel', onWheel, { passive: true });
-    window.addEventListener('touchstart', onTouchStart, { passive: true });
-    window.addEventListener('touchend', onTouchEnd, { passive: true });
-    window.addEventListener('scroll', onScroll, { passive: true });
-
-    return () => {
-      window.removeEventListener('wheel', onWheel);
-      window.removeEventListener('touchstart', onTouchStart);
-      window.removeEventListener('touchend', onTouchEnd);
-      window.removeEventListener('scroll', onScroll);
-    };
-  }, [heroSlideIndex, assistantOpen, inquiryOpen]);
-
-  useEffect(() => {
-    return () => {
-      loopTimersRef.current.forEach((id) => window.clearTimeout(id));
-    };
-  }, []);
+  useEffect(() => () => cleanupPageGravity(), []);
 
   const scrollToContact = (service?: string, draft = '') => {
     setPrefilledService(service || 'Websites & Web Apps');
@@ -193,7 +72,7 @@ export function App() {
 
   const scrollToWork = () => {
     const elem = document.getElementById('work');
-    if (elem) elem.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    if (elem) elem.scrollIntoView({ behavior: motionReduced() ? 'instant' : 'smooth' });
   };
 
   const scrollToServices = (serviceId?: string) => {
@@ -201,26 +80,22 @@ export function App() {
     const target = card || document.getElementById('services');
     target?.scrollIntoView({
       block: card ? 'center' : 'start',
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      behavior: motionReduced() ? 'instant' : 'smooth',
     });
   };
 
   return (
-    <div className={`min-h-screen transition-colors duration-700 ease-in-out font-sans relative ${
+    <MotionConfig reducedMotion={reduced ? "always" : "never"}>
+    <div className={`studio-page min-h-screen transition-colors duration-700 ease-in-out font-sans relative ${
       isDarkMode 
         ? 'bg-[#0B0B0D] text-[#F4F3EF] selection:bg-[#D92638] selection:text-white' 
         : 'bg-white text-[#111111] selection:bg-[#7B1427] selection:text-white'
     }`}>
-      {/* Architectural Split-Curtain Preloader */}
-      <StudioPreloader
-        isDarkMode={isDarkMode}
-        tagline="Ideas into Extraordinary"
-      />
-
+      <a className="skip-studio" href="#studio-main">Skip to content</a>
       {/* Editorial Scroll Progress Indicator */}
       <motion.div
         aria-hidden="true"
-        style={{ scaleX: smoothProgress, transformOrigin: '0% 50%' }}
+        style={{ scaleX: reduced ? scrollYProgress : smoothProgress, transformOrigin: '0% 50%' }}
         className={`fixed top-0 left-0 right-0 h-[2px] z-[60] pointer-events-none ${
           isDarkMode
             ? 'bg-gradient-to-r from-[#D92638] via-[#D4AF6A] to-[#D92638]'
@@ -229,7 +104,7 @@ export function App() {
       />
 
       {/* Global Lusion Fluid & Constellation Background (behind all sections except Hero) */}
-      <FluidBackgroundCanvas isDarkMode={isDarkMode} />
+      {!reduced && <FluidBackgroundCanvas isDarkMode={isDarkMode} />}
 
       {/* Museum-Grade Architectural Design Lines & Live Telemetry HUD */}
       <ArchitecturalGrid isDarkMode={isDarkMode} />
@@ -242,11 +117,10 @@ export function App() {
         onLogoClick={scene.id === 'cinema' ? triggerPageGravity : undefined}
       />
 
-      <main className="relative z-10">
+      <main id="studio-main" tabIndex={-1} className="relative z-10">
         {/* 1. Hero Section */}
         <Hero
           slideIndex={heroSlideIndex}
-          hideText={hideHeroText}
           onSlideIndexChange={selectScene}
           onExploreServices={scrollToServices}
         />
@@ -300,6 +174,7 @@ export function App() {
           onMakeInquiry={() => scrollToContact()}
         />
 
+        <div className="help-home"><Reach source="Professional services"/></div>
         <GiftPromo isDarkMode={isDarkMode} />
       </main>
 
@@ -341,7 +216,7 @@ export function App() {
           {/* Breathing outer aura */}
           <motion.span
             aria-hidden="true"
-            animate={{ scale: [1, 1.24, 1], opacity: [0.45, 0, 0.45] }}
+            animate={reduced ? { opacity: 0 } : { scale: [1, 1.24, 1], opacity: [0.45, 0, 0.45] }}
             transition={{ duration: 2.8, repeat: Infinity, ease: 'easeInOut' }}
             className={`absolute inset-0 rounded-full border ${
               isDarkMode ? 'border-[#D4AF6A]/50' : 'border-[#7B1427]/45'
@@ -351,7 +226,7 @@ export function App() {
           {/* Orbital rotating accent arc */}
           <motion.span
             aria-hidden="true"
-            animate={{ rotate: 360 }}
+            animate={{ rotate: reduced ? 0 : 360 }}
             transition={{ duration: 8, repeat: Infinity, ease: 'linear' }}
             className={`absolute inset-1 rounded-full border border-dashed ${
               isDarkMode ? 'border-[#D4AF6A]/35' : 'border-[#7B1427]/30'
@@ -392,9 +267,8 @@ export function App() {
           </div>
         </motion.button>
       )}
-      {/* Lusion-style Continuous End-of-Page Loop Transition Curtain */}
-      <LoopTransitionCurtain visible={curtainVisible} />
     </div>
+    </MotionConfig>
   );
 }
 

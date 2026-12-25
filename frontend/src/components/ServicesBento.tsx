@@ -1,5 +1,8 @@
+import { ServiceMotion } from './ServiceMotion'
+import { ServiceStudy } from './ServiceStudy'
+import { useStudioMotion } from '../utils/motion'
 import React, { useState } from 'react';
-import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
+import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { servicesData } from '../data/services';
 import type { ServiceItem } from '../types';
 import { Monitor, Film, Images, Layout, Palette, Cpu, ArrowUpRight, Minus, Plus } from 'lucide-react';
@@ -35,14 +38,13 @@ const ServiceCard: React.FC<ServiceCardProps> = ({
   isDarkMode,
   onSelect,
 }) => {
-  const reduced = useReducedMotion();
+  const reduced = useStudioMotion();
   const [expanded, setExpanded] = useState(false);
   const id = `service-${service.id}`;
   // Flip the wide side each row without changing reading or tab order.
   const wide = index % 4 === 0 || index % 4 === 3;
   const span = wide ? 'md:col-span-3 xl:col-span-2' : 'md:col-span-2 xl:col-span-1';
   const [isHovered, setIsHovered] = useState(false);
-  const [glarePos, setGlarePos] = useState({ x: 0, y: 0 });
 
   const Icon = iconMap[service.iconName] || Monitor;
 
@@ -59,9 +61,12 @@ const ServiceCard: React.FC<ServiceCardProps> = ({
   const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
     if (reduced || e.pointerType !== 'mouse') return;
     const rect = e.currentTarget.getBoundingClientRect();
-    mouseX.set((e.clientX - rect.left) / rect.width - 0.5);
-    mouseY.set((e.clientY - rect.top) / rect.height - 0.5);
-    setGlarePos({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    mouseX.set(px / rect.width - 0.5);
+    mouseY.set(py / rect.height - 0.5);
+    e.currentTarget.style.setProperty('--mx', `${px}px`);
+    e.currentTarget.style.setProperty('--my', `${py}px`);
   };
 
   const handlePointerLeave = () => {
@@ -87,7 +92,7 @@ const ServiceCard: React.FC<ServiceCardProps> = ({
       onPointerEnter={event => setIsHovered(!reduced && event.pointerType === 'mouse')}
       onPointerLeave={handlePointerLeave}
       data-card-sound="true"
-      className={`${span} ${reduced ? '' : 'group'} relative scroll-mt-24`}
+      className={`${span} ${reduced ? '' : 'group awwwards-card'} relative scroll-mt-24`}
       style={{ perspective: 1000 }}
     >
       {/* Dynamic Perspective Floor Shadow */}
@@ -102,14 +107,13 @@ const ServiceCard: React.FC<ServiceCardProps> = ({
       {/* 3D Card Shell */}
       <motion.div
         style={reduced ? { transform: 'none' } : { rotateX, rotateY, transformStyle: 'preserve-3d' }}
-        className="apple-glass h-full rounded-3xl p-5 sm:p-7 md:p-5 lg:p-7 2xl:p-9 transition-colors duration-500 relative overflow-hidden flex flex-col"
+        className="apple-glass awwwards-border-glow awwwards-glare h-full rounded-3xl p-5 sm:p-7 md:p-5 lg:p-7 2xl:p-9 transition-colors duration-500 relative overflow-hidden flex flex-col"
       >
         {/* Decorative Corner Registration Marks, Dot Lattice & Glass Sheen */}
         <CardOrnaments
           isDarkMode={isDarkMode}
           isHovered={isHovered}
           accent={index % 2 === 1 ? 'gold' : 'crimson'}
-          pointerPos={glarePos}
         />
 
         {/* Giant Architectural Index Watermark */}
@@ -121,16 +125,6 @@ const ServiceCard: React.FC<ServiceCardProps> = ({
         >
           0{index + 1}
         </span>
-
-        {/* Cursor-Tracking Specular Glare */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-30 transition-opacity duration-300 rounded-[inherit]"
-          style={{
-            opacity: isHovered ? 0.32 : 0,
-            background: `radial-gradient(circle 360px at ${glarePos.x}px ${glarePos.y}px, rgba(255, 255, 255, 0.28), transparent 75%)`,
-          }}
-        />
 
         {/* Service identity */}
         <div className="relative z-10">
@@ -158,6 +152,7 @@ const ServiceCard: React.FC<ServiceCardProps> = ({
             >
               / {service.category}
             </span>
+            <ServiceStudy kind={service.iconName} />
           </div>
 
           <div className="flex items-center overflow-hidden mb-3">
@@ -201,13 +196,14 @@ const ServiceCard: React.FC<ServiceCardProps> = ({
             aria-hidden={!expanded}
             initial={false}
             hidden={!!reduced && !expanded}
-            animate={reduced ? undefined : expanded
+            animate={reduced ? { height: "auto", opacity: 1, rotateX: 0 } : expanded
               ? { height: 'auto', opacity: 1, rotateX: 0 }
               : { height: 0, opacity: 0, rotateX: -12 }}
-            transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: reduced ? 0 : 0.32, ease: [0.22, 1, 0.36, 1] }}
             className="overflow-hidden origin-top"
           >
             <div className={`pt-2 pb-5 text-sm ${secondary}`}>
+              {expanded && <ServiceMotion kind={service.iconName} />}
               <ul className={`grid gap-y-2.5 gap-x-5 ${wide ? 'xl:grid-cols-2' : ''}`}>
                 {service.features.map(feature => (
                   <li key={feature} className="flex items-start gap-2">
@@ -229,6 +225,7 @@ const ServiceCard: React.FC<ServiceCardProps> = ({
               <p className="mt-3 text-xs leading-relaxed">{service.timelines
                 ? 'Timelines start once we receive your advance and all required materials.'
                 : 'We’ll confirm the timeline when you enquire.'}</p>
+              <p className="mt-3 flex gap-4 text-sm underline underline-offset-4"><a tabIndex={expanded?0:-1} href="/faq/#timeline">Delivery FAQ</a><a tabIndex={expanded?0:-1} href="/terms/#refunds">Refunds</a></p>
               {service.note && <p className={`mt-4 pt-4 border-t leading-relaxed ${border}`}>{service.note}</p>}
             </div>
           </motion.div>
@@ -267,7 +264,7 @@ const ServiceCard: React.FC<ServiceCardProps> = ({
 };
 
 export const ServicesBento: React.FC<ServicesBentoProps> = ({ isDarkMode, onSelectService }) => {
-  const reduced = useReducedMotion();
+  const reduced = useStudioMotion();
   const Reveal = reduced ? React.Fragment : ClipReveal;
 
   return (
@@ -311,7 +308,7 @@ export const ServicesBento: React.FC<ServicesBentoProps> = ({ isDarkMode, onSele
 
         {/* Asymmetric Bento Grid with Lusion Multi-Plane Parallax */}
         <VelocitySkew maxSkew={0.9}>
-          <div className="grid grid-cols-1 md:grid-cols-5 xl:grid-cols-3 gap-6">
+          <div className="awwwards-grid grid grid-cols-1 md:grid-cols-5 xl:grid-cols-3 gap-6">
             {servicesData.map((service, index) => (
               <ScrollDepthLayer
                 key={service.id}

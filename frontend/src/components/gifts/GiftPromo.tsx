@@ -1,6 +1,7 @@
+import { useStudioMotion } from '../../utils/motion'
 import { useKnowledge } from '../../utils/assistantKnowledge'
 import { lazy, Suspense, useRef, useState } from 'react'
-import { motion, useInView, useReducedMotion } from 'framer-motion'
+import { motion, useInView } from 'framer-motion'
 import { ArrowUpRight, Film, Gift, Globe, Sparkles } from 'lucide-react'
 import prices from '../../../../backend/src/gift-prices.json'
 import { CardOrnaments } from '../CardDecor'
@@ -21,7 +22,7 @@ export function GiftPromo({ isDarkMode = true }: { isDarkMode?: boolean }) {
   const entries = useKnowledge()
   const promo = useRef<HTMLElement>(null)
   const visible = useInView(promo, { once: true, amount: .15 })
-  const reduced = !!useReducedMotion()
+  const reduced = !!useStudioMotion()
   const [hovered, setHovered] = useState(false)
   const [pointerPos, setPointerPos] = useState<{ x: number; y: number } | undefined>(undefined)
 
@@ -110,7 +111,7 @@ export function GiftPromo({ isDarkMode = true }: { isDarkMode?: boolean }) {
           >
             <MagneticPull strength={0.24}>
               <LusionHoverSweep>
-                <a data-card-sound="true" href="/gifts" className="fg-button">
+                <a data-card-sound="true" href="/gifts/" className="fg-button">
                   <RollingText text="Create a Surprise" />
                   <ArrowUpRight size={17} />
                 </a>

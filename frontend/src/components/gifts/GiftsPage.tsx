@@ -1,3 +1,4 @@
+import { Links, Reach } from '../../help/Reach'
 import { useKnowledge } from '../../utils/assistantKnowledge'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { ArrowDown, ArrowRight, ArrowUp, ArrowUpLeft, Check, Clock3, Globe, Images, MessageCircle, Volume2, VolumeX } from 'lucide-react'
@@ -72,9 +73,9 @@ function GiftCard({ item, price, choose, index }: { item: GiftPackage; price: nu
 function GiftGuide() {
   const reduced = !!useReducedMotion()
   const steps = [
-    { num: '01', title: 'Tell us about them', body: 'Choose a gift and send your idea by form or WhatsApp. We’ll confirm the details and arrange the 50% advance with you.' },
+    { num: '01', title: 'Tell us about them', body: 'Choose a gift and send your idea by form or WhatsApp. We’ll confirm the details and arrange the advance with you.' },
     { num: '02', title: 'See it first', body: 'We’ll send a watermarked image or video, or a temporary website link. If you’re unhappy with the preview, we’ll refund your advance in full.' },
-    { num: '03', title: 'Make their day', body: 'Once you approve the preview, pay the remaining 50% and we’ll send the finished gift without a watermark or the final website link.' },
+    { num: '03', title: 'Make their day', body: 'Once you approve the preview, pay the balance and we’ll send the finished gift without a watermark or the final website link.' },
   ]
   return (
     <section className="fg-guide" id="how-it-works" aria-labelledby="fg-guide-title">
@@ -116,7 +117,9 @@ function GiftGuide() {
   )
 }
 
+import { StudioAssistant } from '../StudioAssistant'
 export default function GiftsPage() {
+  const [chat,setChat] = useState(false)
   const reduced = !!useReducedMotion()
   const [occasion, setOccasion] = useState<Occasion>(() =>
     occasions.find(o => o.id === new URLSearchParams(location.search).get('occasion')) ?? occasions[0])
@@ -172,7 +175,7 @@ export default function GiftsPage() {
             <a href="#packages"><RollingText text="Gift options" /></a>
             <a href="#how-it-works"><RollingText text="How it works" /></a>
           </nav>
-          <div className="fg-tools">
+          <div className="fg-tools"><details className="fg-help"><summary>Help ▾</summary><Links gift/></details>
             <button
               type="button"
               className="fg-sound"
@@ -243,6 +246,7 @@ export default function GiftsPage() {
                   <button type="button" aria-pressed={sites} onClick={() => setSites(true)}><Globe size={16} /> Websites</button>
                 </div>
               </div>
+              <p className="text-sm mb-4 underline underline-offset-4"><a href="/gifts/faq/#timeline">Delivery FAQ</a> · <a href="/gifts/terms/#payment">Payments</a> · <a href="/gifts/terms/#refunds">Refunds</a></p>
               <div className="fg-cards" data-count={packages.length}>
                 {packages.map(currentPackage).map((item, idx) => (
                   <GiftCard key={item.id} item={item} index={idx} price={priceFor(item.id)} choose={() => setOrder({...item,price:priceFor(item.id)})} />
@@ -261,11 +265,13 @@ export default function GiftsPage() {
                   Looking for a romantic proposal website? See the ₹{priceFor('proposal-site')} option <ArrowRight size={15} />
                 </button>
               )}
-              <p className="fg-note">Delivery time starts when we receive your 50% advance and all the photos and details we need.</p>
+              <p className="fg-note">Delivery time starts when we receive your advance and all the photos and details we need.</p>
             </div>
           </section>
 
+
           <GiftGuide />
+          <div className="help-home"><Reach gift source="Gift options"/><div className="text-center pt-6"><button onClick={()=>setChat(true)}>Ask our assistant ↗</button></div></div>
         </main>
       </div>
 
@@ -274,8 +280,10 @@ export default function GiftsPage() {
         <a href={linkedInUrl} target="_blank" rel="noopener noreferrer">LinkedIn</a>
         <a href={instagramUrl} target="_blank" rel="noopener noreferrer">Instagram</a>
         <a href="#top">Back to top <ArrowUp size={15} /></a>
+        <Links gift/>
       </footer>
 
+      <StudioAssistant isOpen={chat} onClose={()=>setChat(false)} onSelectService={()=>{setChat(false);document.getElementById('packages')?.scrollIntoView()}}/>
       {order && (
         <GiftOrder
           occasion={occasion.id}

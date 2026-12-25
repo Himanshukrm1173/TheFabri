@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { managed, store } from '../studio/postgres.js';
 import express from 'express';
 import { mailSettings, sendEnquiryCopy } from '../enquiryMail.js';
 
@@ -42,7 +43,15 @@ export function enquiryForm(Model, prefix, parseSelection, priceFields = () => (
     res.set('Cache-Control', 'no-store');
     const input = req.body ?? {};
     const contact = parseContact(input);
-    const selection = parseSelection(input);
+    const quick = ['Callback','Support'].includes(input.kind);
+    const brand = prefix === 'FG' ? 'The Fabri Gifts' : 'The Fabri';
+    if (quick && typeof input.method !== 'string') return res.status(400).json({success:false});
+    const selection = quick ? { kind:input.kind, method:input.method,
+      service:brand+' · '+input.kind+' · '+input.method } : parseSelection(input);
+    if (quick ? (!['WhatsApp','Phone call','Either'].includes(input.method) || input.packageId || input.occasion || input.service)
+      : (input.acceptedTerms !== true || input.kind !== undefined)) {
+      return res.status(400).json({success:false,error:'Check the request type and terms.'});
+    }
     if (!contact || !selection) {
       return res.status(400).json({ success: false, error: 'Please check the form details.' });
     }
@@ -51,17 +60,22 @@ export function enquiryForm(Model, prefix, parseSelection, priceFields = () => (
     }
 
     const fields = { ...contact, ...selection };
+    if (!quick) {
+      fields.termsVersion = '2026-12-25';
+      fields.photoPreference = input.noAI === true ? 'No AI' : 'Permission required';
+    }
+    if (quick) fields.name = input.kind + ' request';
     const receipt = prefix + '-' + randomUUID().replaceAll('-', '').slice(0, 16).toUpperCase();
     const mail = mailSettings();
     let saved;
     try {
-      const quote = await priceFields(selection);
+      const quote = quick ? {} : await priceFields(selection);
       if (quote.priceINR && input.displayedPrice !== undefined && input.displayedPrice !== quote.priceINR) {
         return res.status(409).json({success:false, code:'PRICE_CHANGED'});
       }
       const entry = { ...fields, ...quote, createdAt: new Date(), receipt,
         emailCopy: mail ? 'pending' : 'unavailable' };
-      saved = await Model.findOneAndUpdate(
+      saved = managed() ? await store().saveEnquiry(prefix, entry) : await Model.findOneAndUpdate(
         { _id: fields._id },
         { $setOnInsert: entry },
         { upsert: true, returnDocument: 'after', writeConcern },
@@ -79,7 +93,8 @@ export function enquiryForm(Model, prefix, parseSelection, priceFields = () => (
     if (mail && receipt === saved.receipt) {
       emailCopy = await sendEnquiryCopy(mail, saved);
       try {
-        await Model.updateOne({ _id: saved._id }, { $set: { emailCopy } }, { writeConcern });
+        if (managed()) await store().mailStatus(prefix, saved._id, emailCopy);
+        else await Model.updateOne({ _id: saved._id }, { $set: { emailCopy } }, { writeConcern });
       } catch {
         // The original request is already durable. An uncertain status stays
         // pending in the database for manual review, never automatic resend.

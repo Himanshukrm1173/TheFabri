@@ -13,7 +13,7 @@ export function giftOrImageReply(question: string) {
       text = `A simple greeting website is ₹${prices.greeting}, an interactive surprise is ₹${prices.interactive} and a romantic proposal website is ₹${prices['proposal-site']}. Fully customised websites start at ₹${prices['custom-site']}. Hosting is included and a custom domain costs extra.`
     }
     if (/\b(advance|pay|payments?|refunds?|preview)\b/i.test(question)) {
-      text = 'Pay 50% in advance. We’ll share a watermarked preview or temporary website link. Approve it and pay the balance before final delivery, or decline it for a full refund of your advance.'
+      text = 'Pay the agreed advance. We’ll share a watermarked preview or temporary website link. Approve it and pay the balance before final delivery, or decline it for a full refund of your advance.'
     }
     return { text, action: { label: 'Explore The Fabri Gifts', serviceName: 'The Fabri Gifts' } }
   }

@@ -267,3 +267,11 @@
 @keyframes fg-arc { to { transform: rotate(-10deg) scale(1.045) } }
 @keyframes fg-float { to { transform: translateY(-3.5%) rotate(7deg) } }
 @keyframes fg-recede { to { transform: perspective(980px) translateZ(-90px) rotateX(11deg) translateY(9%) } }
+
+.fg-help{position:relative;z-index:30;font-size:14px}
+.fg-help summary{cursor:pointer;list-style:none}
+.fg-help .help-links{position:absolute;right:0;top:calc(100% + 12px);display:grid;gap:0;background:#271926;color:#ffedd8;padding:8px;border:1px solid #ffffff26;box-shadow:0 14px 34px #0004;border-radius:14px;width:190px}
+.fg-help a{padding:10px;border-radius:8px}
+.fg-help a:hover{background:#ffffff12}
+.fg-foot{flex-wrap:wrap}.fg-foot .help-links{width:100%;justify-content:center}
+@media(max-width:540px){.fg-help .help-links{right:-50px}}

@@ -1,10 +1,14 @@
+import { enabled, knowledge, reviewRouter } from '../studio/assistant.js';
 import { Router } from 'express';
 import { guide, ideas } from '../studioGuide.js';
 
 export const chatRouter = Router();
-// The public review uses the bundled guide and does not store conversations.
-chatRouter.get('/knowledge', (_req, res) => {
-  res.set('Cache-Control', 'no-store').json({ enabled: false });
+chatRouter.use('/review', reviewRouter());
+chatRouter.get('/knowledge', async (_req,res) => {
+  res.set('Cache-Control','no-store');
+  if (!enabled()) return res.json({enabled:false});
+  try { res.json({enabled:true, entries:await knowledge()}); }
+  catch { res.status(503).json({enabled:false}); }
 });
 const choices = Object.keys(ideas);
 const catalogue = Object.entries(ideas).map(([id, [idea]]) => id + ' — ' + idea).join('\n');
@@ -58,11 +62,12 @@ chatRouter.post('/', async (req, res) => {
     return res.status(400).json({ error: 'Please check your message.' });
   }
 
-  const result = guide(message, history);
+  const entries = await knowledge().catch(() => undefined);
+  const result = guide(message, history, entries,req.body?.brand==='gifts');
   const controller = new AbortController();
   res.once('close', () => controller.abort());
   const steps = result.creative && await plan(message, history, controller.signal);
   if (res.destroyed) return;
-  if (steps) result.reply = steps.map(id => ideas[id][result.lang]).join('\n\n');
+  if (steps) result.reply = steps.map(id => (entries?.['idea.' + id]?.answers || ideas[id])[result.lang]).join('\n\n');
   return res.json({ success: true, ...result, source: steps ? 'local-gemma' : 'studio-guide' });
 });

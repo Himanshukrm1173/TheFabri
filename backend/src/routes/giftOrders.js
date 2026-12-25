@@ -1,3 +1,4 @@
+import { knowledge } from '../studio/assistant.js';
 import { readFileSync } from 'node:fs';
 import { GiftOrder } from '../models/GiftOrder.js';
 import { enquiryForm } from './enquiryForm.js';
@@ -14,7 +15,7 @@ function parseGift({ occasion, packageId }) {
   return { occasion, packageId };
 }
 
-export const giftOrderRouter = enquiryForm(GiftOrder, 'FG', parseGift, ({ packageId }) => ({
-  priceINR: prices[packageId],
+export const giftOrderRouter = enquiryForm(GiftOrder, 'FG', parseGift, async ({ packageId }) => ({
+  priceINR: (await knowledge())['gift.' + packageId].price,
   startingPrice: packageId === 'custom-site',
 }));

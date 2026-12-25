@@ -17,7 +17,10 @@ function npm(directory, ...args) {
 
 npm('backend', 'ci', '--omit=dev');
 const tools = ['tsc', 'vite'];
-if ((process.env.CI && !process.env.VERCEL) || !tools.every(tool => existsSync('frontend/node_modules/.bin/' + tool))) {
+// Render restores node_modules even when the frontend lockfile has changed.
+if (process.env.RENDER === 'true' ||
+    (process.env.CI && !process.env.VERCEL) ||
+    !tools.every(tool => existsSync('frontend/node_modules/.bin/' + tool))) {
   npm('frontend', 'ci', '--include=dev');
 }
 npm('frontend', 'run', 'build');

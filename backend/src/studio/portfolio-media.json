@@ -1,0 +1,149 @@
+{
+  "01.webp": {
+    "cloudId": "the-fabri/portfolio/01-webp-f5cbeeba694d",
+    "resource": "image",
+    "format": "webp",
+    "version": 1798115944,
+    "bytes": 122098
+  },
+  "02.webp": {
+    "cloudId": "the-fabri/portfolio/02-webp-4d73626e3ac8",
+    "resource": "image",
+    "format": "webp",
+    "version": 1798115949,
+    "bytes": 204016
+  },
+  "03.webp": {
+    "cloudId": "the-fabri/portfolio/03-webp-0710c5c0f633",
+    "resource": "image",
+    "format": "webp",
+    "version": 1798115955,
+    "bytes": 184018
+  },
+  "04.webp": {
+    "cloudId": "the-fabri/portfolio/04-webp-5d088e4f9474",
+    "resource": "image",
+    "format": "webp",
+    "version": 1798115960,
+    "bytes": 175912
+  },
+  "05.webp": {
+    "cloudId": "the-fabri/portfolio/05-webp-4885d5fc16fc",
+    "resource": "image",
+    "format": "webp",
+    "version": 1798115969,
+    "bytes": 175276
+  },
+  "06.webp": {
+    "cloudId": "the-fabri/portfolio/06-webp-b3c8ae1a5066",
+    "resource": "image",
+    "format": "webp",
+    "version": 1798115964,
+    "bytes": 157324
+  },
+  "jacket.webp": {
+    "cloudId": "the-fabri/portfolio/jacket-webp-c066ce234f6a",
+    "resource": "image",
+    "format": "webp",
+    "version": 1798115976,
+    "bytes": 43904
+  },
+  "reel-cover.jpg": {
+    "cloudId": "the-fabri/portfolio/reel-cover-jpg-ecdae068fe72",
+    "resource": "image",
+    "format": "jpg",
+    "version": 1798115991,
+    "bytes": 153967
+  },
+  "chutti.webp": {
+    "cloudId": "the-fabri/portfolio/chutti-webp-ff70edf358ba",
+    "resource": "image",
+    "format": "webp",
+    "version": 1798115986,
+    "bytes": 107598
+  },
+  "chutti-scroll.webp": {
+    "cloudId": "the-fabri/portfolio/chutti-scroll-webp-f1dd19502674",
+    "resource": "image",
+    "format": "webp",
+    "version": 1798116000,
+    "bytes": 229072
+  },
+  "chutti-phone.webp": {
+    "cloudId": "the-fabri/portfolio/chutti-phone-webp-83f452627bc6",
+    "resource": "image",
+    "format": "webp",
+    "version": 1798115996,
+    "bytes": 36832
+  },
+  "school.webp": {
+    "cloudId": "the-fabri/portfolio/school-webp-8a2bcbc4f89b",
+    "resource": "image",
+    "format": "webp",
+    "version": 1798116012,
+    "bytes": 118492
+  },
+  "school-scroll.webp": {
+    "cloudId": "the-fabri/portfolio/school-scroll-webp-9a551b9d3781",
+    "resource": "image",
+    "format": "webp",
+    "version": 1798116007,
+    "bytes": 145612
+  },
+  "school-phone.webp": {
+    "cloudId": "the-fabri/portfolio/school-phone-webp-07427e4a9154",
+    "resource": "image",
+    "format": "webp",
+    "version": 1798116023,
+    "bytes": 43072
+  },
+  "peblo.webp": {
+    "cloudId": "the-fabri/portfolio/peblo-webp-57e4441601cb",
+    "resource": "image",
+    "format": "webp",
+    "version": 1798116017,
+    "bytes": 116468
+  },
+  "peblo-scroll.webp": {
+    "cloudId": "the-fabri/portfolio/peblo-scroll-webp-4ec5fc9231f2",
+    "resource": "image",
+    "format": "webp",
+    "version": 1798116035,
+    "bytes": 186170
+  },
+  "peblo-phone.webp": {
+    "cloudId": "the-fabri/portfolio/peblo-phone-webp-804e55947976",
+    "resource": "image",
+    "format": "webp",
+    "version": 1798116028,
+    "bytes": 55924
+  },
+  "perfume.webp": {
+    "cloudId": "the-fabri/portfolio/perfume-webp-21f8bd757ec1",
+    "resource": "image",
+    "format": "webp",
+    "version": 1798115932,
+    "bytes": 41004
+  },
+  "jacket.mp4": {
+    "cloudId": "the-fabri/portfolio/jacket-mp4-4ee1e1d21b78",
+    "resource": "video",
+    "format": "mp4",
+    "version": 1798116057,
+    "bytes": 6534715
+  },
+  "perfume.mp4": {
+    "cloudId": "the-fabri/portfolio/perfume-mp4-bc4af697e13f",
+    "resource": "video",
+    "format": "mp4",
+    "version": 1798116044,
+    "bytes": 4029140
+  },
+  "showreel.mp4": {
+    "cloudId": "the-fabri/portfolio/showreel-mp4-e174b04f7dec",
+    "resource": "video",
+    "format": "mp4",
+    "version": 1798116293,
+    "bytes": 5186613
+  }
+}

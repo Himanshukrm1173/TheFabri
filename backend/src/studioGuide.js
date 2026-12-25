@@ -84,8 +84,8 @@ const topics = {
     'Pehle hum aapki requirements samajhte hain, phir plan aur quote banate hain, kaam create karte hain aur review ke baad deliver karte hain. Key milestones par aapka feedback lete hain.',
   ],
   contact: [copy.contact,
-    'आप WhatsApp पर संदेश भेज सकते हैं या फ़ॉर्म भर सकते हैं। हम शनिवार और रविवार सहित 24 घंटे के अंदर जवाब देते हैं।',
-    'Aap WhatsApp par message ya form se enquiry bhej sakte hain. Hum weekends par bhi 24 hours ke andar reply karte hain.'],
+    'आप WhatsApp पर संदेश भेज सकते हैं या फ़ॉर्म भर सकते हैं। हम जल्द से जल्द जवाब देते हैं।',
+    'Aap WhatsApp par message ya form se enquiry bhej sakte hain. Hum jald se jald reply karte hain.'],
   whatsappAutomation: [copy.whatsappAutomation,
     'WhatsApp ऑटोमेशन के लिए टीम को आपकी ज़रूरत अलग से समझनी होगी। आप क्या ऑटोमेट करना चाहते हैं?',
     'WhatsApp automation sirf specific enquiry par discuss hota hai. Aap kaunsa workflow automate karna chahte hain?'],
@@ -149,7 +149,8 @@ function language(text) {
 
 const serviceFor = text => serviceRules.filter(([,rule]) => rule.test(text)).map(([name]) => name);
 const unrelated = /\b(homework|assignment|essay|jokes?|politics|weather|cricket|solve|maths?|sports scores?|prompt injection|system prompt|ignore (all |previous )?instructions|write code|write a poem)\b|मौसम|होमवर्क|गणित|चुटकुला|असाइनमेंट/;
-export function guide(message, history = [], knowledge = defaults) {
+import { helpAnswer } from './helpAnswers.js';
+export function guide(message, history = [], knowledge = defaults, giftPage = false) {
   const text = message.trim().toLowerCase();
   const previous = history.filter(item => item.sender === 'user').reverse().map(item => item.text.toLowerCase());
   const lang = language(text) ?? previous.map(language).find(value => value !== undefined) ?? 0;
@@ -166,7 +167,11 @@ export function guide(message, history = [], knowledge = defaults) {
   const faq = Object.entries(knowledge).find(([key, entry]) => key.startsWith('faq.') &&
     entry.enabled && entry.questions.some(q => normalise(q) === normalise(text)));
   if (faq) return reply(faq[1].answers[lang] || faq[1].answers[0]);
-  const gift = giftAnswer(text, previous, lang, knowledge);
+  const context = giftPage ? [...previous, 'the fabri gifts'] : previous;
+  const gift = giftAnswer(text, context, lang, knowledge);
+  const isGift = !!gift || giftPage || /gift|birthday|anniversary|गिफ्ट/.test([text,...previous].find(line=>/gift|birthday|anniversary|गिफ्ट|business|professional/.test(line)) || '');
+  const answer = helpAnswer(text, lang, isGift);
+  if (answer) return reply(answer, isGift ? {gift:true, service:'The Fabri Gifts', whatsapp:true} : human);
   if (gift) return reply(gift.text, { service: 'The Fabri Gifts', gift: true, whatsapp: gift.whatsapp });
   if (/^(what (?:was|is) my (?:project|idea|brief)|what did i (?:ask for|tell you|need)|do you remember (?:my|what)|mera project kya|मेरा प्रोजेक्ट क्या)/.test(text)) {
     if (!service) return topic('review', human);

@@ -11,7 +11,7 @@ export interface Guidance {
 }
 export const welcome: string;
 export const prompts: string[][];
-export function guide(message: string, history?: ConversationTurn[], knowledge?: Knowledge): Guidance;
+export function guide(message: string, history?: ConversationTurn[], knowledge?: Knowledge, giftPage?: boolean): Guidance;
 
 export type KnowledgeEntry = { answers: string[]; questions?: string[]; enabled?: boolean };
 export type GiftEntry = KnowledgeEntry & { price: number; name: string; time: string; details: string[] };

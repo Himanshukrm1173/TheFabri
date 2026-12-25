@@ -95,3 +95,7 @@
 }
 
 .fabri-contact .fc-draft { border: 1px solid var(--fc-accent); border-radius: 26px; margin-top: 10px; padding: 10px; }
+
+.fabri-contact .fc-review{margin:auto;padding:24px;width:min(92vw,420px);border-radius:18px;color:inherit;background:var(--fc-field);font:inherit}
+.fc-review::backdrop{background:#000a}
+.fabri-contact .fc-whatsapp{width:100%}

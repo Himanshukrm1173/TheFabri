@@ -1,3 +1,4 @@
+import { useStudioMotion } from '../utils/motion'
 import React from 'react';
 import { motion } from 'framer-motion';
 
@@ -7,6 +8,7 @@ interface KineticTextProps {
 }
 
 export const KineticText: React.FC<KineticTextProps> = ({ text, className = '' }) => {
+  if (useStudioMotion()) return <span className={className}>{text}</span>;
   // Split into words so that word-wrapping remains natural on all viewports
   const words = text.split(' ');
 
@@ -17,10 +19,10 @@ export const KineticText: React.FC<KineticTextProps> = ({ text, className = '' }
           {word.split('').map((char, charIdx) => (
             <motion.span
               key={charIdx}
-              className="inline-block cursor-pointer select-none origin-bottom will-change-transform transform-gpu"
+              className="inline-block origin-bottom"
               whileHover={{
-                scale: 1.36,
-                y: -12,
+                scale: 1.13,
+                y: -6,
                 rotate: charIdx % 2 === 0 ? -4 : 4,
                 transition: {
                   type: 'spring',
@@ -30,8 +32,8 @@ export const KineticText: React.FC<KineticTextProps> = ({ text, className = '' }
                 },
               }}
               whileTap={{
-                scale: 1.36,
-                y: -12,
+                scale: 1.13,
+                y: -6,
                 rotate: charIdx % 2 === 0 ? -4 : 4,
                 transition: {
                   type: 'spring',
@@ -48,7 +50,7 @@ export const KineticText: React.FC<KineticTextProps> = ({ text, className = '' }
               transition={{
                 type: 'spring',
                 stiffness: 450,
-                damping: 9, // Underdamped: creates the signature elastic jump-rebound on exit before settling
+                damping: 19,
                 mass: 0.5,
               }}
             >

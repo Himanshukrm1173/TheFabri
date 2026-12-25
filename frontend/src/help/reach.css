@@ -1,0 +1,17 @@
+.help-links{display:flex;gap:10px 20px;flex-wrap:wrap;font:500 13px/1.6 Inter,sans-serif}
+.help-links a:hover,.reach a:hover{text-decoration:underline;text-underline-offset:4px}
+.reach{--glow:#8a1527;--paper:#fff6ed;display:grid;grid-template-columns:1fr 1fr;gap:32px;padding:clamp(24px,5vw,66px);background:radial-gradient(ellipse at bottom left,var(--glow),transparent 68%),#181014;color:var(--paper);border-radius:24px;scroll-margin-top:90px;align-items:center;text-align:left;color-scheme:dark}
+.reach.is-gift{--glow:#66364f;background-color:#23161f;--paper:#ffe7bb}
+.reach .reach-tag{display:flex;align-items:center;gap:8px;font:500 11px/1.5 monospace;letter-spacing:.1em;text-transform:uppercase}
+.reach h2{font:400 clamp(36px,4.5vw,64px)/1.05 'Instrument Serif',serif;margin:22px 0 10px;letter-spacing:-.025em;color:inherit}
+.reach p{font:400 15px/1.6 Inter,sans-serif;color:#ffede7}
+.reach fieldset,.reach form{display:grid;min-width:0;gap:14px}
+.reach label,.reach legend{font:500 13px/1.5 Inter,sans-serif}
+.reach input:not([type=radio]),.reach textarea{display:block;background:#0e0a0d70;border:1px solid #ffffff48;border-radius:10px;width:100%;margin-top:6px;font:400 16px/1.5 Inter,sans-serif;color:white;padding:11px 14px}
+.reach .reach-options{display:flex;flex-wrap:wrap;gap:6px 16px}
+.reach .reach-options label{display:flex;gap:6px;align-items:center;min-height:38px;cursor:pointer}
+.reach input[type=radio]{accent-color:var(--paper);width:16px;height:16px}
+.reach button{color:#231015;background:var(--paper);border-radius:40px;display:inline-flex;gap:10px;justify-content:center;align-items:center;min-height:47px;font-size:14px;font-weight:600}
+.reach button:hover{background:white}.reach button:disabled{opacity:.6}.reach small{color:#eedfda;font-size:12px}.reach a{text-decoration:underline}.reach [role=alert]{color:#ffb9b0}
+.help-home{max-width:1180px;margin:auto;padding:48px 5%}.help-home .help-links{margin-top:20px;justify-content:center}
+@media(max-width:720px){.reach{grid-template-columns:1fr;gap:22px}.reach .reach-options{gap:3px 12px}}

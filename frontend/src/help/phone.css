@@ -1,0 +1,26 @@
+.fp-field{min-width:0}
+.fp-field>label{display:block}
+.fp-number{display:flex;min-width:0;align-items:stretch;border-radius:12px;border:1px solid var(--fc-line,#ffffff48);background:var(--fc-field,#0e0a0d70)}
+.reach .fp-number{margin-top:6px}
+.fp-number:focus-within{outline:2px solid var(--fc-accent,#ffdaae);outline-offset:2px}
+.fp-field .fp-number .fp-code{display:flex;align-items:center;gap:5px;border-radius:11px 0 0 11px;padding:0 10px;font:500 14px Inter,sans-serif;white-space:nowrap;background:transparent;color:inherit;min-height:44px;border-right:1px solid var(--fc-line,#ffffff38);cursor:pointer}
+.fp-field .fp-code:hover,.fp-field .fp-code:focus-visible{background:#ae877426}
+.fp-code span,.fp-options span{font-size:19px}
+.fp-field .fp-number input[type=tel]{flex:1;min-width:0;width:0;background:transparent;padding:10px;border:0;margin:0;outline:none;box-shadow:none}
+.fp-field .fp-number input[type=hidden]{display:none}
+.fp-dialog{position:fixed;inset:0;margin:auto;padding:0;border:1px solid #ffffff26;border-radius:22px;color:#fff7f2;background:#1b181c;width:min(400px,94vw);max-width:94vw;max-height:85dvh;font:400 15px/1.45 Inter,sans-serif;box-shadow:0 18px 90px #0006;color-scheme:dark}
+.fp-dialog::backdrop{background:#09060acc;backdrop-filter:blur(4px)}
+.fp-body{padding:16px;display:flex;flex-direction:column;max-height:84dvh}
+.fp-header,.fp-search,.fp-options button,.fp-header button{display:flex;align-items:center;gap:10px}
+.fp-header{justify-content:space-between;margin-bottom:10px;font-size:17px}
+.fp-header button{width:38px;height:38px;justify-content:center;border-radius:50%;background:#ffffff0c;cursor:pointer}
+.fp-search{border:1px solid #ffffff38;border-radius:12px;padding:0 12px;color:#f2c8a9;background:#0f0c10}
+.fp-search:focus-within{border-color:#f2c8a9}
+.fp-search input{background:transparent;color:white;margin:0;outline:none;min-width:0;flex:1;font:400 16px Inter,sans-serif;height:46px}
+.fp-options{margin-top:12px;overflow-y:auto;overscroll-behavior:contain;min-height:0;height:min(355px,48dvh);scrollbar-width:thin}
+.fp-options:empty{height:auto}
+.fp-options button{width:100%;padding:10px 12px;text-align:left;min-height:46px;border-radius:10px;cursor:pointer}
+.fp-options button[aria-selected=true]{color:#ffcd9f}
+.fp-options button[data-active=true],.fp-options button:hover,.fp-header button:hover{background:#ffffff12}
+.fp-options b{margin-left:auto;font-size:14px;font-weight:500;opacity:.85}
+body:has(.fp-dialog[open]){overflow:hidden}

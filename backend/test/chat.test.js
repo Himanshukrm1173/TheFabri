@@ -37,7 +37,7 @@ test('all six services have separate, verified guidance and private pricing', ()
   assert.match(guide('Do you develop an app?').reply, /review/);
   assert.match(guide('Is there support after launch?').reply, /30 days/);
   assert.match(guide('Can you do this by tomorrow?').reply, /feasibility/);
-  assert.match(guide('What is your mobile number?').reply, /24 hours, including weekends/);
+  assert.match(guide('What is your mobile number?').reply, /as soon as possible/);
   assert.match(guide('The Fabri Gifts').reply, /₹49/);
 });
 test('the studio history distinguishes client work from concept projects', () => {
@@ -107,7 +107,7 @@ test('gift questions keep their context in the browser guide and the chat API', 
   assert.equal(offer.gift, true);
   assert.match(offer.reply, /₹49.*one personalised AI image.*name.*message/i);
   assert.match(offer.reply, /girlfriend/);
-  assert.match(offer.reply, /6 hours.*50% advance/);
+  assert.match(offer.reply, /6 hours.*advance/);
   assert.doesNotMatch(offer.reply, /video|business/i);
   const response = await post({message:question, history:[...history, {sender:'studio', text:guide(first).reply}]});
   const data = await response.json();
@@ -144,4 +144,14 @@ test('gift amounts and follow-ups distinguish the two ₹499 offers and professi
   assert.equal(guide('How much does a video cost?').gift, undefined);
   assert.equal(guide('what can be made in the 49?').gift, undefined);
   assert.equal(guide('Solve my homework for ₹49', sites).gift, undefined);
+});
+
+test('customer pages and assistant agree on brand-specific policies', () => {
+  assert.match(guide('How long do you keep photos?', [], undefined, true).reply, /30 days/);
+  assert.match(guide('How long do you keep files?').reply, /90 days/);
+  assert.match(guide('How can I pay?').reply, /UPI/);
+  assert.match(guide('maintenance plans').reply, /two years/);
+  assert.match(guide('कितने बदलाव कर सकते हैं?').reply, /मुफ्त/);
+  assert.doesNotMatch(guide('how many revisions?').reply, /\d/);
+  assert.match(guide('refund', [], undefined, true).reply, /full refund/);
 });

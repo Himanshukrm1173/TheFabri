@@ -1,8 +1,8 @@
+import { useStudioMotion } from '../utils/motion'
 import React, { useRef, useState } from 'react';
 import {
   motion,
   useInView,
-  useReducedMotion,
   useScroll,
   useVelocity,
   useTransform,
@@ -31,7 +31,7 @@ export const ServicesTicker: React.FC<ServicesTickerProps> = ({ isDarkMode, onSe
   const trackRef = useRef<HTMLDivElement>(null);
 
   const visible = useInView(trackRef);
-  const reduced = useReducedMotion();
+  const reduced = useStudioMotion();
 
   const useStaticList = reduced || focused;
 

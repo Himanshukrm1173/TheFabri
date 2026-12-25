@@ -1,7 +1,10 @@
+import { useStudioMotion } from '../utils/motion'
+import {summary as makeSummary} from '../help/summary'
+import { Links } from '../help/Reach'
 import { useKnowledge, useChatReview } from '../utils/assistantKnowledge';
 import { whatsappLink } from '../data/contact';
 import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
-import { motion, AnimatePresence, useReducedMotion, MotionConfig } from 'framer-motion';
+import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
 import { ArrowUp, X, ArrowRight, ArrowUpRight, RotateCcw } from 'lucide-react';
 import { FabriLogo } from './FabriLogo';
 import {
@@ -25,11 +28,20 @@ export const StudioAssistant: React.FC<StudioAssistantProps> = ({
   const [remember, setRemember] = useState(!!saved);
   const [unavailable, setUnavailable] = useState(false);
   const [messages, setMessages] = useState<Message[]>(saved ?? [greeting]);
+  const handoff = useRef<HTMLDialogElement>(null);
+  const [summary,setSummary] = useState('');
+  function reviewWhatsApp() {
+    const rows = messages.slice(-12).reverse();
+    const service = rows.find(m=>m.sender==='studio' && m.service)?.service;
+    const lines = rows.filter(m=>m.sender==='user'&&!m.prompt).map(m=>m.text)
+    setSummary(makeSummary(lines,'Hi! I came from the assistant.'+(service?' I’m interested in '+service+'.':'')))
+    handoff.current?.showModal();
+  }
   const [input, setInput] = useState('');
   const [responding, setResponding] = useState(false);
   const [writing, setWriting] = useState<Message | null>(null);
   const [partial, setPartial] = useState('');
-  const reduced = useReducedMotion();
+  const reduced = useStudioMotion();
   const feed = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLInputElement>(null);
@@ -119,6 +131,7 @@ export const StudioAssistant: React.FC<StudioAssistantProps> = ({
     follow.current = true;
     composer.current?.focus({ preventScroll: true });
     const onKeyDown = (event: KeyboardEvent) => {
+      if (handoff.current?.open) return;
       if (event.key === 'Escape') closeRef.current();
       if (event.key !== 'Tab' || !panel.current) return;
       const controls = panel.current.querySelectorAll<HTMLElement>('button:enabled, a[href], input:enabled');
@@ -139,7 +152,7 @@ export const StudioAssistant: React.FC<StudioAssistantProps> = ({
   }, [isOpen]);
 
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion={reduced ? "always" : "never"}>
     <AnimatePresence>
       {isOpen && (
         <motion.div
@@ -209,17 +222,12 @@ export const StudioAssistant: React.FC<StudioAssistantProps> = ({
             </div>
 
             <div className="flex items-center gap-1.5">
-              <a
-                href={whatsappLink()}
-                title="WhatsApp"
-                aria-label="WhatsApp"
-                target="_blank"
-                rel="noopener noreferrer"
+              <button onClick={reviewWhatsApp} title="Review WhatsApp message" aria-label="WhatsApp"
                 className="px-2.5 py-1 rounded-full text-[10px] font-mono uppercase tracking-wider border border-black/10 dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10 transition inline-flex items-center gap-1"
               >
                 <span>WhatsApp</span>
                 <ArrowUpRight className="w-3 h-3" />
-              </a>
+              </button>
               <button
                 onClick={onClose}
                 aria-label="Close The Fabri Assistant"
@@ -230,6 +238,11 @@ export const StudioAssistant: React.FC<StudioAssistantProps> = ({
             </div>
           </div>
 
+          <div className="px-4 py-2"><Links gift={location.pathname.startsWith('/gifts')} separate/></div>
+          <dialog ref={handoff} className="m-auto p-6 rounded-2xl w-[min(90vw,390px)] bg-[#20161b] text-white backdrop:bg-black/70" aria-label="Review WhatsApp message">
+            <label>Review your WhatsApp message<textarea className="w-full p-3 my-4 rounded-lg bg-black/40" rows={6} value={summary} onChange={e=>setSummary(e.target.value)} maxLength={750}/></label>
+            <div className="flex justify-between"><button onClick={()=>handoff.current?.close()}>Cancel</button>{summary.trim()&&<a className="underline" href={whatsappLink(summary.trim())} target="_blank" rel="noopener noreferrer">Open WhatsApp ↗</a>}</div>
+          </dialog>
           <div className="flex justify-between items-center px-4 border-b border-black/10 dark:border-white/10 text-xs">
             <label className="flex gap-2 py-2.5 items-center cursor-pointer">
               <input type="checkbox" checked={remember} disabled={unavailable} className="accent-[#b61b2b] h-4 w-4"
@@ -289,10 +302,10 @@ export const StudioAssistant: React.FC<StudioAssistantProps> = ({
                   {msg === writing ? partial : msg.whatsapp ? (
                     <>
                       <p className="mb-2">{msg.text}</p>
-                      <a href={msg.whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold underline underline-offset-2">
+                      <button onClick={reviewWhatsApp} className="inline-flex items-center gap-1 font-semibold underline underline-offset-2">
                         <span>WhatsApp</span>
                         <ArrowUpRight className="w-3 h-3" />
-                      </a>
+                      </button>
                     </>
 
                   ) : (
@@ -309,7 +322,7 @@ export const StudioAssistant: React.FC<StudioAssistantProps> = ({
                     whileTap={{ scale: 0.97 }}
                     onClick={() => {
                       if (msg.action!.serviceName === 'The Fabri Gifts') {
-                        window.location.assign('/gifts');
+                        window.location.assign('/gifts/#packages');
                         return;
                       }
                       onSelectService(msg.action!.serviceName, briefFromChat(messages.slice(0, index), msg.action!.serviceName));

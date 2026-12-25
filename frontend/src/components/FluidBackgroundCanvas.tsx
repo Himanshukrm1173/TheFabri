@@ -1,3 +1,4 @@
+import { motionReduced } from '../utils/motion'
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 
@@ -212,7 +213,7 @@ export const FluidBackgroundCanvas: React.FC<{ isDarkMode: boolean }> = ({ isDar
     const container = containerRef.current;
     if (!container) return;
 
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (motionReduced()) return;
 
     let renderer: THREE.WebGLRenderer;
     try {
@@ -380,6 +381,7 @@ export const FluidBackgroundCanvas: React.FC<{ isDarkMode: boolean }> = ({ isDar
     let prevY = mouseY;
     let hasPointer = false;
     let lastScrollY = window.scrollY;
+    let pendingBurst: { x: number; y: number } | null = null;
 
     const onMouseMove = (e: MouseEvent) => {
       if (!hasPointer) {
@@ -392,12 +394,25 @@ export const FluidBackgroundCanvas: React.FC<{ isDarkMode: boolean }> = ({ isDar
       wake();
     };
 
+    const onPointerDown = (e: PointerEvent) => {
+      if (window.scrollY < window.innerHeight * 0.65) return;
+      hasPointer = true;
+      mouseX = e.clientX;
+      mouseY = e.clientY;
+      pendingBurst = { x: e.clientX, y: e.clientY };
+      wake();
+    };
+
     const onTouchStart = (e: TouchEvent) => {
       const point = e.touches[0];
       if (!point) return;
       prevX = mouseX = point.clientX;
       prevY = mouseY = point.clientY;
       hasPointer = true;
+      if (window.scrollY >= window.innerHeight * 0.65) {
+        pendingBurst = { x: point.clientX, y: point.clientY };
+        wake();
+      }
     };
 
     const onTouchMove = (e: TouchEvent) => {
@@ -421,6 +436,7 @@ export const FluidBackgroundCanvas: React.FC<{ isDarkMode: boolean }> = ({ isDar
     };
 
     window.addEventListener('mousemove', onMouseMove, { passive: true });
+    window.addEventListener('pointerdown', onPointerDown, { passive: true });
     window.addEventListener('touchstart', onTouchStart, { passive: true });
     window.addEventListener('touchmove', onTouchMove, { passive: true });
     window.addEventListener('resize', onResize);
@@ -453,6 +469,30 @@ export const FluidBackgroundCanvas: React.FC<{ isDarkMode: boolean }> = ({ isDar
       const dx = mouseX - prevX;
       const dy = mouseY - prevY;
       const speed = Math.hypot(dx, dy);
+
+      if (pendingBurst) {
+        remainingFrames = 210;
+        const bx = pendingBurst.x / w;
+        const by = 1 - pendingBurst.y / h;
+        splatMat.uniforms.uRadius.value = 0.036;
+        for (let p = 0; p < 6; p++) {
+          const ang = (p / 6) * Math.PI * 2 + now * 0.6;
+          const vx = Math.cos(ang);
+          const vy = Math.sin(ang);
+          splatMat.uniforms.uPoint.value.set(bx + vx * 0.015, by + vy * 0.015);
+          splatMat.uniforms.uPrevPoint.value.set(bx, by);
+          splatMat.uniforms.uTarget.value = velocityFBO.read.texture;
+          splatMat.uniforms.uColor.value.set(vx * 3.4, vy * 3.4, 1);
+          blit(splatMat, velocityFBO.write);
+          velocityFBO.swap();
+
+          splatMat.uniforms.uTarget.value = dyeFBO.read.texture;
+          splatMat.uniforms.uColor.value.set(p % 2 === 0 ? 0.75 : 0.28, p % 2 === 0 ? 0.35 : 0.72, 0.24);
+          blit(splatMat, dyeFBO.write);
+          dyeFBO.swap();
+        }
+        pendingBurst = null;
+      }
 
       if (hasPointer && (speed > 0.4 || Math.abs(scrollDelta) > 4)) {
         remainingFrames = 180;
@@ -545,6 +585,7 @@ export const FluidBackgroundCanvas: React.FC<{ isDarkMode: boolean }> = ({ isDar
       window.removeEventListener('scroll', wake);
       cancelAnimationFrame(animId);
       window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('resize', onResize);

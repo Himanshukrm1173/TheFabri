@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import { localGmailSettings } from './localGmail.js';
 
 const mailbox = /^[^\s@<>,;:]+@[^\s@<>,;:]+\.[^\s@<>,;:]+$/;
 
@@ -6,7 +7,7 @@ const mailbox = /^[^\s@<>,;:]+@[^\s@<>,;:]+\.[^\s@<>,;:]+$/;
 // the envelope, subject or SMTP host. No transport is opened without opt-in.
 export function mailSettings(env = process.env) {
   if (env.ENQUIRY_MAIL_ENABLED !== 'true') return null;
-  if (env.STUDIO_GMAIL_KEYCHAIN === 'true') return null;
+  if (env.STUDIO_GMAIL_KEYCHAIN === 'true') return localGmailSettings(env);
   const to = env.STUDIO_ENQUIRY_TO?.trim();
   const from = env.SMTP_FROM?.trim();
   const port = Number(env.SMTP_PORT);
@@ -26,27 +27,29 @@ export function mailSettings(env = process.env) {
 }
 
 export async function sendEnquiryCopy(settings, request) {
-  const gift = Boolean(request.packageId);
-  const subject = (gift ? 'The Fabri Gifts' : 'The Fabri Studio') + ' · ' + request.receipt;
+  const gift = request.receipt.startsWith('FG-');
+  const subject = (gift ? 'The Fabri Gifts' : 'The Fabri Studio') + (request.kind ? ' · '+ request.kind + ' · '+request.method : ' · Enquiry') + ' · ' + request.receipt;
   const text = [
     subject,
     '',
     'Name: ' + request.name,
-    'WhatsApp: ' + request.phone,
+    'Phone: ' + request.phone,
+    ...(request.kind ? ['Contact preference: ' + request.method] : []),
     'Email: ' + (request.email || 'Not supplied'),
     'Preferred delivery date: ' + (request.deliveryDate || 'Not specified'),
-    ...(gift ? [
+    ...(request.packageId ? [
       'Occasion: ' + request.occasion,
       'Package: ' + request.packageId,
       'Price: ' + (request.startingPrice ? 'From ' : '') + '₹' + request.priceINR,
     ] : ['Service: ' + request.service]),
     '',
+    ...(request.photoPreference==='No AI' ? ['Customer requests an option without AI.', ''] : []),
     'Customer message:',
     request.message,
   ].join('\n');
 
   try {
-    const mailer = nodemailer.createTransport(settings.transport);
+    const mailer = nodemailer.createTransport(settings.getTransport ? await settings.getTransport() : settings.transport);
     const info = await mailer.sendMail({ from: settings.from, to: settings.to, subject, text });
     // SMTP acceptance is not evidence that the message reached an inbox.
     return info.accepted?.length === 1 ? 'accepted' : 'failed';
