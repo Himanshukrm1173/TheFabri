@@ -1,12 +1,14 @@
 import React, { useState, useRef } from 'react';
-import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
+import { motion, useInView, useReducedMotion, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
 import { MagneticPull, ScrollDepthLayer, LusionHoverSweep } from './NoomoMotion';
 import { ClipReveal, RollingText } from './LandoMotion';
-import { projectsData, type Project } from '../data/projects';
+import type { Project } from '../data/projects';
+import { WebsitePreview, websiteColour } from './WebsitePreview';
 import { CardOrnaments } from './CardDecor';
 
 interface WorkPreviewProps {
+  projects: Project[];
   isDarkMode: boolean;
   onViewPortfolio: () => void;
 }
@@ -22,7 +24,9 @@ const LusionPreviewCard: React.FC<LusionPreviewCardProps> = ({
   index,
   isDarkMode,
 }) => {
+  const reduced = useReducedMotion();
   const cardRef = useRef<HTMLAnchorElement>(null);
+  const inView = useInView(cardRef, { amount: 0.55 });
   const [isHovered, setIsHovered] = useState(false);
   const [glarePos, setGlarePos] = useState({ x: 0, y: 0 });
 
@@ -31,15 +35,15 @@ const LusionPreviewCard: React.FC<LusionPreviewCardProps> = ({
   const mouseY = useMotionValue(0);
 
   const springConfig = { damping: 22, stiffness: 220, mass: 0.6 };
-  const rotateX = useSpring(useTransform(mouseY, [-0.5, 0.5], [10, -10]), springConfig);
-  const rotateY = useSpring(useTransform(mouseX, [-0.5, 0.5], [-10, 10]), springConfig);
-  const scale = useSpring(isHovered ? 1.03 : 1, springConfig);
+  const rotateX = useSpring(useTransform(mouseY, [-0.5, 0.5], [5, -5]), springConfig);
+  const rotateY = useSpring(useTransform(mouseX, [-0.5, 0.5], [-5, 5]), springConfig);
+  const scale = useSpring(isHovered && !reduced ? 1.025 : 1, springConfig);
 
   const shadowX = useSpring(useTransform(mouseX, [-0.5, 0.5], [12, -12]), springConfig);
   const shadowY = useSpring(useTransform(mouseY, [-0.5, 0.5], [14, 26]), springConfig);
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    if (!cardRef.current) return;
+  const handleMouseMove = (e: React.PointerEvent<HTMLAnchorElement>) => {
+    if (!cardRef.current || reduced || e.pointerType !== 'mouse') return;
     const rect = cardRef.current.getBoundingClientRect();
     const x = (e.clientX - rect.left) / rect.width - 0.5;
     const y = (e.clientY - rect.top) / rect.height - 0.5;
@@ -65,11 +69,12 @@ const LusionPreviewCard: React.FC<LusionPreviewCardProps> = ({
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`Visit ${card.name} (opens in a new tab)`}
-      onMouseMove={handleMouseMove}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
+      data-in-view={inView || undefined}
+      onPointerMove={handleMouseMove}
+      onPointerEnter={e => e.pointerType === 'mouse' && handleMouseEnter()}
+      onPointerLeave={handleMouseLeave}
       data-card-sound="true"
-      className="group block rounded-[22px] focus-visible:outline-offset-4 relative w-full h-[240px] sm:h-[280px] md:h-full cursor-pointer select-none"
+      className="group block rounded-[22px] focus-visible:outline-offset-4 relative w-full h-full cursor-pointer select-none"
       style={{ perspective: 1000 }}
     >
       {/* 1. Lusion Dynamic Perspective Floor Shadow */}
@@ -79,7 +84,7 @@ const LusionPreviewCard: React.FC<LusionPreviewCardProps> = ({
           x: shadowX,
           y: shadowY,
         }}
-        className={`absolute -bottom-3 sm:-bottom-4 inset-x-4 sm:inset-x-5 h-8 sm:h-10 rounded-[24px] sm:rounded-[32px] bg-black/40 dark:bg-black/95 blur-xl pointer-events-none transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+        className={`absolute -bottom-3 sm:-bottom-4 inset-x-4 sm:inset-x-5 h-8 sm:h-10 rounded-[24px] sm:rounded-[32px] bg-black/40 dark:bg-black/95 blur-xl pointer-events-none transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
           isHovered ? 'opacity-90 blur-2xl scale-110' : 'opacity-25 blur-lg scale-95'
         }`}
       />
@@ -87,35 +92,26 @@ const LusionPreviewCard: React.FC<LusionPreviewCardProps> = ({
       {/* 2. 3D Card Shell with transform-style: preserve-3d */}
       <motion.div
         style={{
+          ...websiteColour(card),
           rotateX,
           rotateY,
           scale,
           transformStyle: 'preserve-3d',
         }}
-        className="relative w-full h-full rounded-[20px] sm:rounded-[22px] lg:rounded-[26px] overflow-hidden flex flex-col justify-between border border-white/50 dark:border-white/25 bg-neutral-900 shadow-[0_10px_30px_-6px_rgba(0,0,0,0.25),inset_0_1.5px_2px_rgba(255,255,255,0.5),inset_0_-1.5px_2px_rgba(0,0,0,0.3)] group-hover:border-white/90 dark:group-hover:border-white/40 group-hover:shadow-[0_34px_70px_-12px_rgba(0,0,0,0.55),inset_0_2.5px_3px_rgba(255,255,255,0.8),inset_0_-2px_3px_rgba(0,0,0,0.4)] transition-colors duration-500"
+        className="studio-scene relative w-full h-full rounded-[20px] sm:rounded-[22px] lg:rounded-[26px] overflow-hidden flex flex-col justify-between border border-white/50 dark:border-white/25 bg-neutral-900 shadow-[0_10px_30px_-6px_rgba(0,0,0,0.25),inset_0_1.5px_2px_rgba(255,255,255,0.5),inset_0_-1.5px_2px_rgba(0,0,0,0.3)] group-hover:border-white/90 dark:group-hover:border-white/40 group-hover:shadow-[0_34px_70px_-12px_rgba(0,0,0,0.55),inset_0_2.5px_3px_rgba(255,255,255,0.8),inset_0_-2px_3px_rgba(0,0,0,0.4)] transition-colors duration-500"
       >
-        {/* Full-bleed crisp artwork */}
-        <img
-          src={card.thumbnail}
-          alt=""
-          loading="lazy"
-          className={`absolute inset-0 w-full h-full object-cover object-center transition-all duration-700 ease-out ${
-            isHovered ? 'scale-105 opacity-100' : 'scale-100 opacity-100'
-          }`}
-        />
-
         {/* Lusion Dynamic Cursor-Tracking Glare Highlight */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-20 transition-opacity duration-300"
           style={{
-            opacity: isHovered ? 0.45 : 0,
+            opacity: isHovered ? 0.22 : 0,
             background: `radial-gradient(circle 360px at ${glarePos.x}px ${glarePos.y}px, rgba(255, 255, 255, 0.35), transparent 75%)`,
           }}
         />
 
         {/* Subtle base vignette for contrast */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent pointer-events-none z-10" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent pointer-events-none z-10" />
 
         {/* Decorative Corner Registration Marks & Glass Sheen */}
         <div className="pointer-events-none absolute inset-0 z-20">
@@ -128,16 +124,18 @@ const LusionPreviewCard: React.FC<LusionPreviewCardProps> = ({
           style={{ transform: 'translateZ(25px)' }}
         >
           <span className="px-2.5 py-1 rounded-full bg-black/45 backdrop-blur-md border border-white/20 text-[10px] font-mono tracking-[0.18em] text-white/90 uppercase">
-            0{index + 1}
+            0{index + 1} · Client
           </span>
           <div className="w-8 h-8 sm:w-8 sm:h-8 lg:w-9 lg:h-9 rounded-full bg-white/25 hover:bg-white/40 dark:bg-black/40 backdrop-blur-md text-white border border-white/40 shadow-[0_4px_12px_rgba(0,0,0,0.25),inset_0_1px_1px_rgba(255,255,255,0.6)] flex items-center justify-center transition-all duration-300 group-hover:bg-white group-hover:text-black group-hover:border-white group-hover:scale-110">
             <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </div>
         </div>
 
+        <WebsitePreview project={card} />
+
         {/* Bottom Summary with Lusion Signature Sliding Arrow (pops in Z space) */}
         <div 
-          className="relative z-20 p-4 sm:p-5 opacity-95 sm:opacity-90 group-hover:opacity-100 transition-all duration-400 transform translate-y-0 group-hover:-translate-y-0.5"
+          className="relative z-20 p-4 sm:p-5 min-h-[104px] opacity-95 sm:opacity-100 group-hover:opacity-100 transition-all duration-400 transform translate-y-0 group-hover:-translate-y-0.5"
           style={{ transform: 'translateZ(30px)' }}
         >
           <span className="text-[10px] sm:text-[11px] font-mono uppercase tracking-wider text-[#D4AF6A] block mb-0.5 truncate drop-shadow-sm font-semibold">
@@ -157,7 +155,7 @@ const LusionPreviewCard: React.FC<LusionPreviewCardProps> = ({
           </div>
 
           <div
-            className={`mt-2 h-[1.5px] bg-gradient-to-r from-[#D92638] via-[#D4AF6A] to-transparent transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            className={`mt-2 h-[1.5px] bg-gradient-to-r from-[#D92638] via-[#D4AF6A] to-transparent transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
               isHovered ? 'w-full opacity-100' : 'w-0 opacity-0'
             }`}
           />
@@ -170,8 +168,13 @@ const LusionPreviewCard: React.FC<LusionPreviewCardProps> = ({
 
 export const WorkPreview: React.FC<WorkPreviewProps> = ({
   isDarkMode,
+  projects,
   onViewPortfolio,
 }) => {
+  const reduced = useReducedMotion();
+  const cards = projects.filter(p => p.category === 'websites' && p.featured && p.liveUrl).slice(0, 3);
+  if (!cards.length) return null;
+
   return (
     <section className={`py-12 sm:py-16 lg:py-20 px-5 sm:px-8 md:px-12 transition-colors duration-700 overflow-visible bg-transparent ${
       isDarkMode 
@@ -182,11 +185,11 @@ export const WorkPreview: React.FC<WorkPreviewProps> = ({
         
         {/* Left Column: Heading & Info */}
         <motion.div
-          initial={{ opacity: 0, y: 28 }}
+          initial={reduced ? false : { opacity: 0, y: 28 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.25 }}
           transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
-          className="lg:col-span-4 flex flex-col items-start pr-0 lg:pr-4"
+          className="lg:col-span-3 flex flex-col items-start pr-0 lg:pr-4"
         >
           
           {/* Eyebrow Pill: ● Our Work */}
@@ -203,16 +206,16 @@ export const WorkPreview: React.FC<WorkPreviewProps> = ({
             <h2 className={`text-[32px] sm:text-[40px] lg:text-[44px] font-bold tracking-[-0.03em] leading-[1.1] mb-3 sm:mb-4 transition-colors ${
               isDarkMode ? 'text-white' : 'text-[#111111]'
             }`}>
-              Crafting digital
+              Their Vision.
               <br />
-              experiences that last.
+              <span className="font-serif-italic text-burgundy dark:text-brand-red">Our Craft.</span>
             </h2>
           </ClipReveal>
 
           <p className={`text-[14px] sm:text-[16px] font-normal leading-[1.55] max-w-[340px] mb-6 sm:mb-8 transition-colors ${
             isDarkMode ? 'text-white/70' : 'text-[#555555]'
           }`}>
-            Visit the websites we built for a school in Chewara and a children’s learning platform.
+            Explore how we transformed our clients’ ideas into working websites.
           </p>
 
           <MagneticPull strength={0.26}>
@@ -232,11 +235,11 @@ export const WorkPreview: React.FC<WorkPreviewProps> = ({
           </MagneticPull>
         </motion.div>
 
-        <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-6 md:h-[360px] lg:h-[400px] py-4">
-          {projectsData.map((card, idx) => (
-            <ScrollDepthLayer key={card.id} offset={idx === 1 ? -14 : 14} className="h-full">
+        <div className="lg:col-span-9 grid grid-cols-1 md:grid-cols-3 gap-5 md:gap-3 xl:gap-5 py-4">
+          {cards.map((card, idx) => (
+            <ScrollDepthLayer key={card.id} offset={reduced ? 0 : idx === 1 ? -10 : 10} className="h-full">
               <motion.div
-                initial={{ opacity: 0, y: 40, scale: 0.95 }}
+                initial={reduced ? false : { opacity: 0, y: 40, scale: 0.95 }}
                 whileInView={{ opacity: 1, y: 0, scale: 1 }}
                 viewport={{ once: true, amount: 0.15 }}
                 transition={{ duration: 0.78, delay: idx * 0.12, ease: [0.16, 1, 0.3, 1] }}

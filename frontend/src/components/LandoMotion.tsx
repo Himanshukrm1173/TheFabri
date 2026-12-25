@@ -104,7 +104,7 @@ export const RollingText: React.FC<RollingTextProps> = ({ text, className = '', 
         {text.split('').map((char, idx) => (
           <span
             key={idx}
-            className="inline-block will-change-transform motion-reduce:transform-none"
+            className="inline-block motion-reduce:!transform-none"
             style={{
               textShadow: '0 1.25em 0 currentColor',
               transform: isRolled ? 'translateY(-1.25em)' : 'translateY(0)',

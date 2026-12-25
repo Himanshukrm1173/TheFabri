@@ -1,217 +1,62 @@
 <!doctype html>
-<html lang="en" class="scroll-smooth dark">
+<html lang="en-IN" class="scroll-smooth dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    
-    <!-- Primary SEO Meta Tags -->
-    <title>The Fabri — Creative Studio | Web Design, 3D Motion &amp; Digital Experiences</title>
-    <meta name="title" content="The Fabri — Creative Studio | Web Design, 3D Motion & Digital Experiences" />
-    <meta name="description" content="Official website of The Fabri (thefabri.com). An independent creative technology studio crafting bespoke flagship websites, WebGL 3D experiences, UI/UX design systems, brand identity, AI images and cinematic AI videos." />
-    <meta name="keywords" content="The Fabri, Thefabri, Thefabri.com, the fabri, thefabri.com, The Fabri Studio, creative studio, creative agency, web design studio, custom website development, flagship websites, UI UX design agency, 3D web design, WebGL studio, interactive websites, motion design studio, AI video production, brand identity design, React TypeScript web studio, digital product design, creative studio in India" />
+    <title>The Fabri | Websites, AI Images, AI Videos &amp; Automation</title>
+    <meta name="description" content="We build custom websites, create AI images and videos, design UI/UX and brand identities, and automate everyday business tasks." />
     <meta name="author" content="The Fabri" />
-    <meta name="publisher" content="The Fabri" />
-    <meta name="rating" content="general" />
-    <meta name="distribution" content="global" />
-    <meta name="revisit-after" content="3 days" />
     <meta name="format-detection" content="telephone=no" />
-    <link rel="canonical" href="https://thefabri.com/" />
-    <link rel="alternate" hreflang="en" href="https://thefabri.com/" />
-    <link rel="alternate" hreflang="x-default" href="https://thefabri.com/" />
-
-    <!-- Crawlers & Robots -->
-    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
-    <meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
-    <meta name="bingbot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
-
-    <!-- Favicon & Touch Icons -->
+    <meta name="robots" content="index, follow, max-image-preview:large" />
     <link rel="icon" type="image/svg+xml" href="/assets/mark.svg" />
     <link rel="apple-touch-icon" href="/assets/mark.svg" />
     <link rel="manifest" href="/site.webmanifest" />
-
-    <!-- Theme & App Settings -->
     <meta name="theme-color" content="#000000" />
     <meta name="color-scheme" content="dark light" />
-    <style>html.dark { background: #000; color-scheme: dark; } html:not(.dark) { color-scheme: light; }</style>
+    <style>html.dark { background: #000; color-scheme: dark; } html:not(.dark) { background: #fff; color-scheme: light; }</style>
     <meta name="application-name" content="The Fabri" />
     <meta name="apple-mobile-web-app-title" content="The Fabri" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-
-    <!-- Open Graph / Facebook / LinkedIn / WhatsApp -->
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_IN" />
     <meta property="og:site_name" content="The Fabri" />
-    <meta property="og:url" content="https://thefabri.com/" />
-    <meta property="og:title" content="The Fabri — Official Website | thefabri.com" />
-    <meta property="og:description" content="The Fabri is an independent creative studio crafting stunning flagship websites, 3D brand visuals, AI images, AI videos and digital experiences." />
-    <meta property="og:image" content="https://thefabri.com/assets/hero-glass-sculpture-exact.jpg" />
-    <meta property="og:image:secure_url" content="https://thefabri.com/assets/hero-glass-sculpture-exact.jpg" />
+    <meta property="og:title" content="The Fabri | Websites, AI Images, AI Videos &amp; Automation" />
+    <meta property="og:description" content="We build custom websites, create AI images and videos, design UI/UX and brand identities, and automate everyday business tasks." />
+    <meta property="og:image" content="/studio/cinema.jpg" />
     <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="The Fabri — Ordinary Ideas. Extraordinary Experiences" />
-    <meta property="og:locale" content="en_IN" />
-
-    <!-- Twitter / X -->
+    <meta property="og:image:alt" content="The Fabri in red crystal particles. Your Vision. Our Craft." />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:url" content="https://thefabri.com/" />
-    <meta name="twitter:title" content="The Fabri — Thefabri.com | Creative Studio" />
-    <meta name="twitter:description" content="Ordinary Ideas. Extraordinary Experiences. Flagship websites, AI images, AI videos and digital brand experiences." />
-    <meta name="twitter:image" content="https://thefabri.com/assets/hero-glass-sculpture-exact.jpg" />
-    <meta name="twitter:image:alt" content="The Fabri Creative Studio" />
-
-    <!-- Structured Data (JSON-LD) for Search Engines & Knowledge Graph -->
+    <meta name="twitter:title" content="The Fabri | Websites, AI Images, AI Videos &amp; Automation" />
+    <meta name="twitter:description" content="We build custom websites, create AI images and videos, design UI/UX and brand identities, and automate everyday business tasks." />
+    <meta name="twitter:image" content="/studio/cinema.jpg" />
+    <meta name="twitter:image:alt" content="The Fabri. Your Vision. Our Craft." />
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
-      "@graph": [
-        {
-          "@type": "WebSite",
-          "@id": "https://thefabri.com/#website",
-          "url": "https://thefabri.com/",
-          "name": "The Fabri",
-          "alternateName": [
-            "Thefabri.com",
-            "thefabri.com",
-            "TheFabri",
-            "The Fabri Studio",
-            "the fabri"
-          ],
-          "description": "The Fabri is a creative studio crafting stunning websites, visuals, AI images, AI videos and digital experiences.",
-          "publisher": {
-            "@id": "https://thefabri.com/#organization"
-          },
-          "inLanguage": "en-IN"
-        },
-        {
-          "@type": ["Organization", "ProfessionalService"],
-          "@id": "https://thefabri.com/#organization",
-          "name": "The Fabri",
-          "legalName": "The Fabri Studio",
-          "alternateName": [
-            "Thefabri.com",
-            "thefabri.com",
-            "TheFabri",
-            "The Fabri Studio"
-          ],
-          "url": "https://thefabri.com/",
-          "logo": {
-            "@type": "ImageObject",
-            "url": "https://thefabri.com/assets/mark.svg",
-            "caption": "The Fabri Logo"
-          },
-          "image": "https://thefabri.com/assets/hero-glass-sculpture-exact.jpg",
-          "description": "Independent creative technology studio crafting flagship websites, 3D brand visuals, AI images, AI videos and bespoke digital experiences.",
-          "sameAs": ["https://www.linkedin.com/company/143608030/"],
-          "telephone": "+919217283607",
-          "areaServed": "Worldwide",
-          "knowsAbout": [
-            "Web Development",
-            "Custom Website Design",
-            "UI/UX Design Systems",
-            "Motion Design",
-            "3D WebGL Experiences",
-            "AI Video Production",
-            "AI Image Generation",
-            "Brand Identity",
-            "Business Automation"
-          ],
-          "hasOfferCatalog": {
-            "@type": "OfferCatalog",
-            "name": "The Fabri Studio Services",
-            "itemListElement": [
-              { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Websites & Web Apps" } },
-              { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "AI Videos" } },
-              { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "AI Images" } },
-              { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "UI/UX & App Design" } },
-              { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Logo & Brand Identity" } },
-              { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Business Automation" } }
-            ]
-          }
-        },
-        {
-          "@type": "FAQPage",
-          "@id": "https://thefabri.com/#faq",
-          "mainEntity": [
-            {
-              "@type": "Question",
-              "name": "What does The Fabri creative studio build?",
-              "acceptedAnswer": {
-                "@type": "Answer",
-                "text": "We design websites, create AI images and produce AI videos. We also offer app design, brand identity and business automation."
-              }
-            },
-            {
-              "@type": "Question",
-              "name": "How long does a simple website, custom website or AI video take?",
-              "acceptedAnswer": {
-                "@type": "Answer",
-                "text": "We typically deliver AI videos within 1 week. Simple websites usually take up to 1 week and custom websites take 1–2 weeks. We confirm timelines for complex projects during enquiry."
-              }
-            }
-          ]
-        },
-        {
-          "@type": "ItemList",
-          "@id": "https://thefabri.com/#sitelinks",
-          "name": "The Fabri Quick Navigation",
-          "itemListElement": [
-            {
-              "@type": "SiteNavigationElement",
-              "position": 1,
-              "name": "Home",
-              "description": "The Fabri studio landing and showcase",
-              "url": "https://thefabri.com/#home"
-            },
-            {
-              "@type": "SiteNavigationElement",
-              "position": 2,
-              "name": "Services",
-              "description": "Web Development, Motion Cinema, UI/UX Design, and Brand Architecture",
-              "url": "https://thefabri.com/#services"
-            },
-            {
-              "@type": "SiteNavigationElement",
-              "position": 3,
-              "name": "Selected Work",
-              "description": "Visit the websites we built for +2 Shri Krishna High School, Chewara and Peblo.",
-              "url": "https://thefabri.com/#work"
-            },
-            {
-              "@type": "SiteNavigationElement",
-              "position": 4,
-              "name": "Methodology & Process",
-              "description": "The Fabri 4-step creative engineering process",
-              "url": "https://thefabri.com/#process"
-            },
-            {
-              "@type": "SiteNavigationElement",
-              "position": 5,
-              "name": "About The Studio",
-              "description": "The philosophy, standards, and manifesto behind The Fabri",
-              "url": "https://thefabri.com/#about"
-            },
-            {
-              "@type": "SiteNavigationElement",
-              "position": 6,
-              "name": "Custom Pricing",
-              "description": "Personalised quotes and typical delivery times",
-              "url": "https://thefabri.com/#pricing"
-            },
-            {
-              "@type": "SiteNavigationElement",
-              "position": 7,
-              "name": "Contact & Inquiry",
-              "description": "Start a project brief with The Fabri",
-              "url": "https://thefabri.com/#contact"
-            }
-          ]
-        }
-      ]
+      "@type": "Organization",
+      "name": "The Fabri",
+      "description": "We build custom websites, create AI images and videos, design UI/UX and brand identities, and automate everyday business tasks.",
+      "logo": "/assets/mark.svg",
+      "image": "/studio/cinema.jpg",
+      "sameAs": ["https://www.linkedin.com/company/143608030/"],
+      "hasOfferCatalog": {
+        "@type": "OfferCatalog",
+        "name": "The Fabri services",
+        "itemListElement": [
+          {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Websites & Web Apps"}},
+          {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "AI Videos"}},
+          {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "AI Images"}},
+          {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "UI/UX & App Design"}},
+          {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Logo & Brand Identity"}},
+          {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Business Automation"}}
+        ]
+      }
     }
     </script>
 
-    <!-- Typography Fonts Preconnect & Preload -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">

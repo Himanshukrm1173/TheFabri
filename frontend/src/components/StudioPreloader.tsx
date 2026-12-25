@@ -5,21 +5,16 @@ import { FabriLogo } from './FabriLogo';
 interface StudioPreloaderProps {
   isDarkMode?: boolean;
   tagline: string;
-  onReady: () => void;
 }
 
-export const StudioPreloader: React.FC<StudioPreloaderProps> = ({ isDarkMode = false, tagline, onReady }) => {
+export const StudioPreloader: React.FC<StudioPreloaderProps> = ({ isDarkMode = false, tagline }) => {
   const [progress, setProgress] = useState(0);
   const [done, setDone] = useState(() =>
-    window.matchMedia('(max-width: 767px), (prefers-reduced-motion: reduce)').matches
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
   );
 
   useEffect(() => {
-    if (done) {
-      // Start the Cinema intro as the curtain lifts, including when it is skipped.
-      onReady();
-      return;
-    }
+    if (done) return;
     const start = performance.now();
     const duration = 1150;
     let rafId = 0;
@@ -42,7 +37,7 @@ export const StudioPreloader: React.FC<StudioPreloaderProps> = ({ isDarkMode = f
       cancelAnimationFrame(rafId);
       window.clearTimeout(finishTimer);
     };
-  }, [done, onReady]);
+  }, [done]);
 
   return (
     <AnimatePresence>
@@ -65,7 +60,7 @@ export const StudioPreloader: React.FC<StudioPreloaderProps> = ({ isDarkMode = f
               isDarkMode ? 'text-white/45' : 'text-black/45'
             }`}
           >
-            <span>The Fabri Studio</span>
+            <span>The Fabri</span>
             <span>{tagline}</span>
           </div>
 
@@ -105,12 +100,12 @@ export const StudioPreloader: React.FC<StudioPreloaderProps> = ({ isDarkMode = f
                 }`}
               >
                 <div
-                  className={`h-full transition-all duration-75 ${
+                  className={`h-full origin-left ${
                     isDarkMode
                       ? 'bg-gradient-to-r from-[#D92638] via-[#D4AF6A] to-white'
                       : 'bg-gradient-to-r from-[#7B1427] via-[#9A7B3E] to-[#111111]'
                   }`}
-                  style={{ width: `${progress}%` }}
+                  style={{ transform: `scaleX(${progress / 100})` }}
                 />
               </div>
             </div>
@@ -118,7 +113,7 @@ export const StudioPreloader: React.FC<StudioPreloaderProps> = ({ isDarkMode = f
 
           {/* Bottom */}
           <div
-            className={`flex items-center justify-between text-[11px] font-mono ${
+            className={`flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between text-[11px] font-mono ${
               isDarkMode ? 'text-white/35' : 'text-black/40'
             }`}
           >

@@ -7,6 +7,10 @@ import { Inquiry } from '../src/models/Inquiry.js';
 
 // Use an ephemeral port and never connect tests to a configured production database.
 process.env.PORT = '0';
+process.env.STUDIO_ADMIN = 'off';
+process.env.STUDIO_DATABASE = 'off';
+process.env.STUDIO_CLOUDINARY_ENABLED = 'false';
+process.env.STUDIO_GMAIL_KEYCHAIN = 'false';
 process.env.BIND_HOST = '127.0.0.1';
 process.env.ENQUIRY_MAIL_ENABLED = 'false';
 process.env.MONGO_URI = 'mongodb://127.0.0.1:1/test';
@@ -45,17 +49,55 @@ test('SPA navigation falls back to HTML but unknown assets and APIs return 404',
   }
 });
 
+test('public builds keep the local dashboard and private data out of reach', async () => {
+  for (const path of ['/studio-admin/', '/studio-admin/inbox', '/studio-admin/knowledge',
+    '/studio-admin/conversations', '/studio-admin/conversations/00000000-0000-0000-0000-000000000000', '/studio-admin/quotation',
+    '/private/studio.html', '/.env', '/backend/.env']) {
+    const response = await request(path, { headers: { Accept: 'text/html' } });
+    assert.equal(response.status, 404, path);
+  }
+});
+
+test('public reviews use the bundled guide and cannot accept shared chats', async () => {
+  assert.deepEqual(await (await request('/api/chat/knowledge')).json(), { enabled: false });
+  for (const path of ['/api/chat/review', '/api/chat/review/forget']) {
+    assert.equal((await request(path, { method: 'POST' })).status, 404);
+  }
+});
+
+test('health reports when durable enquiry storage is unavailable', async () => {
+  const health = await (await request('/api/health')).json();
+  assert.equal(health.database, 'unavailable');
+});
+
 test('health and portfolio respond without MongoDB', async () => {
   assert.equal((await (await request('/api/health')).json()).status, 'healthy');
   const portfolio = await (await request('/api/portfolio')).json();
   assert.ok(portfolio.success);
-  assert.deepEqual(portfolio.data.map(project => project.liveUrl), [
+  assert.deepEqual(portfolio.data.filter(project => project.category === 'websites').map(project => project.liveUrl), [
+    'https://chutti-g7ye.onrender.com/',
     'https://srikrishnahschewara.school.in/#home',
     'https://peblo.online/',
   ]);
-  assert.ok(portfolio.data.every(project => project.category === 'websites'));
-  const videos = await (await request('/api/portfolio?category=video')).json();
-  assert.deepEqual(videos.data, []);
+  assert.equal(portfolio.count, 11);
+  assert.equal(new Set(portfolio.data.map(project => project.id)).size, portfolio.count);
+  const sites = await (await request('/api/portfolio?category=websites')).json();
+  assert.equal(sites.count, 3);
+  assert.ok(sites.data.every(project => project.vision && project.approach && project.scroll && project.phone));
+  for (const [category, count] of [['videos', 2], ['images', 6]]) {
+    const concepts = await (await request('/api/portfolio?category=' + category)).json();
+    assert.equal(concepts.count, count);
+    assert.ok(concepts.data.every(project => project.category === category && !project.liveUrl));
+    if (category === 'videos') assert.ok(concepts.data.every(project => project.video && /independent concept/i.test(project.description)));
+  }
+  for (const project of portfolio.data) {
+    for (const path of [project.thumbnail, project.video, project.phone, project.scroll].filter(Boolean)) {
+      const media = await request(path, { method: 'HEAD' });
+      assert.equal(media.status, 200, path);
+      assert.match(media.headers.get('content-type'), /^(image|video)\//, path);
+    }
+  }
+  assert.deepEqual((await (await request('/api/portfolio?category=unknown')).json()).data, []);
 });
 
 const contact = {
@@ -139,6 +181,10 @@ test('both forms have no public read route and never send mail without storage',
 
 test('a stored gift gets the server price and a receipt when mail is disabled', async t => {
   const saved = mockStore(t, GiftOrder);
+  const stale = await post(gifts, {...gift,displayedPrice:99});
+  assert.equal(stale.status,409);
+  assert.equal((await stale.json()).code,'PRICE_CHANGED');
+  assert.equal(saved.has(gift.requestId),false);
   const original = await post(gifts, { ...gift, priceINR: 1, startingPrice: true });
   assert.equal(original.status, 201);
   const receipt = await original.json();

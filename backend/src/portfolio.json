@@ -1,22 +1,124 @@
 [
   {
+    "id": "yeahchutti",
+    "name": "YEAHCHUTTI",
+    "category": "websites",
+    "categoryLabel": "Travel planner",
+    "vision": "The client came to us with an early idea for planning holidays across India.",
+    "approach": "We developed the concept together, mapped out the features and designed the journey from choosing a destination to setting a budget.",
+    "description": "We built a round-trip planner that lets travellers explore destinations and plan around their dates and budget.",
+    "liveUrl": "https://chutti-g7ye.onrender.com/",
+    "thumbnail": "/studio/chutti.webp",
+    "phone": "/studio/chutti-phone.webp",
+    "scroll": "/studio/chutti-scroll.webp",
+    "featured": true
+  },
+  {
     "id": "shri-krishna-high-school",
     "name": "+2 Shri Krishna High School, Chewara",
     "category": "websites",
     "categoryLabel": "School website",
-    "description": "Students and families can check school notices, find the syllabus and explore the labs.",
+    "vision": "The school wanted students and parents to find important information in one place.",
+    "approach": "We put notices and the syllabus within easy reach and suggested a closer look at the school’s labs.",
+    "description": "Families can check updates, find study information and explore the facilities from a phone or computer.",
     "liveUrl": "https://srikrishnahschewara.school.in/#home",
-    "thumbnail": "/assets/school-cover.svg",
+    "thumbnail": "/studio/school.webp",
+    "phone": "/studio/school-phone.webp",
+    "scroll": "/studio/school-scroll.webp",
     "featured": true
   },
   {
     "id": "peblo",
     "name": "Peblo",
     "category": "websites",
-    "categoryLabel": "Learning platform",
-    "description": "Children can explore stories, watch learning videos and practise with games and quizzes.",
+    "categoryLabel": "Promotional website",
+    "vision": "Peblo wanted to show families how its children’s learning platform works.",
+    "approach": "We designed and built the promotional website around Peblo’s characters, stories and learning activities.",
+    "description": "Visitors can explore the product and watch a preview. Our work covered the promotional site only.",
     "liveUrl": "https://peblo.online/",
-    "thumbnail": "/assets/peblo-cover.svg",
+    "thumbnail": "/studio/peblo.webp",
+    "phone": "/studio/peblo-phone.webp",
+    "scroll": "/studio/peblo-scroll.webp",
     "featured": true
+  },
+  {
+    "id": "fragrance",
+    "name": "Stay a little longer.",
+    "category": "images",
+    "categoryLabel": "AI product photography",
+    "description": "A sliver of amber light picks out the glass, the fragrance and its reflection.",
+    "alt": "A perfume bottle against deep burgundy with the headline “Stay a little longer.”",
+    "thumbnail": "/studio/01.webp",
+    "featured": false
+  },
+  {
+    "id": "eyewear",
+    "name": "Own the Glare.",
+    "category": "images",
+    "categoryLabel": "AI fashion photography",
+    "description": "Amber frames and a vivid orange backdrop make the sunglasses the focus of this portrait.",
+    "alt": "A man wearing orange sunglasses beside the words “Own the Glare.”",
+    "thumbnail": "/studio/02.webp",
+    "featured": false
+  },
+  {
+    "id": "pizza",
+    "name": "Worth the Stretch.",
+    "category": "images",
+    "categoryLabel": "AI food photography",
+    "description": "A single slice and a long pull of melted cheese put the texture of the pizza front and centre.",
+    "alt": "A slice of pizza with long strands of cheese on a red poster reading “Worth the Stretch.”",
+    "thumbnail": "/studio/03.webp",
+    "featured": false
+  },
+  {
+    "id": "running",
+    "name": "Find Your Pace.",
+    "category": "images",
+    "categoryLabel": "Advertising poster",
+    "description": "A running shoe caught mid-stride, with a sharp shadow to suggest its next landing.",
+    "alt": "An orange running shoe suspended against blue below the words “Find Your Pace.”",
+    "thumbnail": "/studio/04.webp",
+    "featured": false
+  },
+  {
+    "id": "coffee",
+    "name": "Cold Brew. Bold Mood.",
+    "category": "images",
+    "categoryLabel": "Social media creative",
+    "description": "A splash of milk and a bright pool-blue background give this cold brew a summer setting.",
+    "alt": "Milk swirling in an iced coffee against turquoise with the line “Cold Brew. Bold Mood.”",
+    "thumbnail": "/studio/05.webp",
+    "featured": false
+  },
+  {
+    "id": "whale",
+    "name": "Dream Bigger.",
+    "category": "images",
+    "categoryLabel": "Custom AI artwork",
+    "description": "An impossible encounter between a tiny camper van and a whale in the sky.",
+    "alt": "A whale floating above a red camper van in the desert under the headline “Dream Bigger.”",
+    "thumbnail": "/studio/06.webp",
+    "featured": false
+  },
+  {
+    "id": "perfume-ad",
+    "name": "Chanel perfume",
+    "category": "videos",
+    "categoryLabel": "AI product advertisement",
+    "description": "Glass, soft light and a mist of perfume frame a quiet moment in front of the mirror. An independent concept by The Fabri, neither commissioned nor endorsed by Chanel.",
+    "thumbnail": "/studio/perfume.webp",
+    "video": "/studio/perfume.mp4",
+    "featured": false
+  },
+  {
+    "id": "jacket-ad",
+    "name": "COLORCHAKRA jacket",
+    "category": "videos",
+    "categoryLabel": "AI fashion advertisement",
+    "description": "A turn towards the window brings out the jacket’s texture, fit and colour. An independent concept by The Fabri, neither commissioned nor endorsed by COLORCHAKRA.",
+    "thumbnail": "/studio/jacket.webp",
+    "video": "/studio/jacket.mp4",
+    "featured": false
   }
 ]

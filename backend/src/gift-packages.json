@@ -1,0 +1,60 @@
+{
+  "image": {
+    "name": "Little Surprise",
+    "time": "Within 6 hours",
+    "details": [
+      "One personalised AI image",
+      "Their name and your message"
+    ]
+  },
+  "video": {
+    "name": "Sweet Memories",
+    "time": "Within 24 hours",
+    "details": [
+      "One personalised AI image",
+      "One AI video, 10–15 seconds long"
+    ]
+  },
+  "custom-video": {
+    "name": "Made Just for You",
+    "time": "Within 48 hours",
+    "details": [
+      "One personalised AI image",
+      "A custom-edited HD video up to 30 seconds",
+      "AI animation and up to five of your photos",
+      "Music, transitions, names and messages"
+    ]
+  },
+  "greeting": {
+    "name": "Simple Greeting",
+    "time": "Within 24 hours",
+    "details": [
+      "A personal greeting page",
+      "Your photo and message"
+    ]
+  },
+  "interactive": {
+    "name": "Interactive Surprise",
+    "time": "Within 48 hours",
+    "details": [
+      "A tap-to-reveal surprise",
+      "Photos and a personal wish"
+    ]
+  },
+  "proposal-site": {
+    "name": "Romantic Proposal",
+    "time": "Within 48 hours",
+    "details": [
+      "Your story in photos",
+      "A special reveal for your question"
+    ]
+  },
+  "custom-site": {
+    "name": "Fully Customised",
+    "time": "3–5 days",
+    "details": [
+      "A site designed around your idea",
+      "We agree on the details and price with you first"
+    ]
+  }
+}

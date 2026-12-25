@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
-import { Clapperboard, Orbit, ScanFace } from 'lucide-react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
+import { ArrowLeft, ArrowRight, Clapperboard, Orbit, ScanFace } from 'lucide-react';
 import './SceneSwitcher.css';
 import { KineticText } from './KineticText';
 import { DarkModeParticleHero } from './DarkModeParticleHero';
@@ -9,7 +9,6 @@ import { MagneticPull, LusionHoverSweep } from './NoomoMotion';
 
 interface HeroProps {
   slideIndex: number;
-  introReady: boolean;
   hideText?: boolean;
   onSlideIndexChange: (index: number) => void;
   onExploreServices: () => void;
@@ -87,11 +86,11 @@ export const heroSlides = [
     label: 'Cinema',
     icon: Clapperboard,
     mode: 'dark' as const,
-    tag: 'AI Video & 3D Studio',
+    tag: 'The Fabri Presents',
     titleLine1: 'Visions into',
     highlightWord: 'Pure Cinema.',
     subtitle:
-      'Product videos, social media reels and cinematic advertisements, all created with AI and a human creative touch.',
+      'Short brand films, 3D motion, and bold visuals.',
     bgImage: '/assets/hero-dark-sculpture-exact.jpg',
     bgMobileImage: '/assets/hero-dark-sculpture-exact.jpg',
   },
@@ -101,10 +100,10 @@ export const heroSlides = [
     icon: Orbit,
     mode: 'light' as const,
     tag: 'The Fabri Presents',
-    titleLine1: 'Ordinary Ideas.',
-    highlightWord: 'Extraordinary Experiences.',
+    titleLine1: 'Ideas into',
+    highlightWord: 'Extraordinary.',
     subtitle:
-      'We design websites, create AI images and produce AI videos for businesses, brands and creators.',
+      'We build custom websites, 3D visuals, and smooth online experiences.',
     bgImage: '/assets/hero-glass-sculpture-exact.jpg',
     bgMobileImage: '/assets/hero-glass-sculpture-mobile.jpg',
   },
@@ -114,54 +113,105 @@ export const heroSlides = [
     icon: ScanFace,
     mode: 'dark' as const,
     tag: 'Custom Code • Clean Design',
-    titleLine1: 'Designed to Impress.',
-    highlightWord: 'Built to Perform.',
+    titleLine1: 'Concepts into',
+    highlightWord: 'Digital Life.',
     subtitle:
-      'We build custom websites and web apps that are fast, easy to use and designed to grow with your business.',
+      'Fast websites, interactive web apps, and clean custom code.',
     bgImage: '/assets/card-mountain-new.jpg',
     bgMobileImage: '/assets/card-mountain-new.jpg',
   },
 ];
 
-function SceneSwitcher({ index, select }: { index: number; select: (next: number) => void }) {
-  const controls = useRef<Array<HTMLButtonElement | null>>([]);
+function SceneSwitcher({
+  index,
+  isDarkMode,
+  select,
+}: {
+  index: number;
+  isDarkMode: boolean;
+  select: (next: number) => void;
+}) {
   const total = heroSlides.length;
 
-  function navigate(event: React.KeyboardEvent<HTMLButtonElement>, from: number) {
+  function navigate(event: React.KeyboardEvent<HTMLDivElement>) {
     let next: number;
     switch (event.key) {
-      case 'ArrowRight': case 'ArrowDown': next = (from + 1) % total; break;
-      case 'ArrowLeft': case 'ArrowUp': next = (from + total - 1) % total; break;
+      case 'ArrowRight': case 'ArrowDown': next = (index + 1) % total; break;
+      case 'ArrowLeft': case 'ArrowUp': next = (index + total - 1) % total; break;
       case 'Home': next = 0; break;
       case 'End': next = total - 1; break;
       default: return;
     }
     event.preventDefault();
-    controls.current[next]?.focus({ preventScroll: true });
     select(next);
   }
 
   return (
-    <div className="scene-switch" role="group" aria-label="Switch theme">
-      <div className="scene-switch__caption" aria-hidden="true">
-        <span>Switch theme</span>
-        <span className="scene-switch__count">{String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}</span>
-      </div>
-      <div className="scene-switch__options">
-        <span className="scene-switch__selection" aria-hidden="true" style={{ transform: `translateX(${index * 100}%)` }} />
-        {heroSlides.map(({ id, label, icon: Icon }, position) => (
-          <button
-            key={id}
-            type="button"
-            ref={element => { controls.current[position] = element; }}
-            aria-pressed={position === index}
-            onClick={() => select(position)}
-            onKeyDown={event => navigate(event, position)}
-          >
-            <Icon size={17} strokeWidth={1.8} aria-hidden="true" />
-            {label}
-          </button>
-        ))}
+    <div
+      className="scene-switch"
+      role="group"
+      aria-label="Hero slides"
+      onKeyDown={navigate}
+    >
+      <div
+        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border backdrop-blur-md transition-colors ${
+          isDarkMode
+            ? 'border-white/15 bg-white/[0.04]'
+            : 'border-black/10 bg-black/[0.03]'
+        }`}
+      >
+        <button
+          type="button"
+          onClick={() => select((index + total - 1) % total)}
+          aria-label="Previous slide"
+          title="Previous slide"
+          className={`w-6 h-6 rounded-full flex items-center justify-center transition-colors ${
+            isDarkMode ? 'text-white/60 hover:text-white' : 'text-black/55 hover:text-black'
+          }`}
+        >
+          <ArrowLeft className="w-3 h-3" />
+        </button>
+
+        <div className="flex items-center gap-1 px-0.5">
+          {heroSlides.map((slide, position) => {
+            const active = position === index;
+            return (
+              <button
+                key={slide.id}
+                type="button"
+                aria-label={`Slide ${String(position + 1).padStart(2, '0')}: ${slide.highlightWord}`}
+                aria-pressed={active}
+                title={slide.highlightWord}
+                onClick={() => select(position)}
+                className="flex items-center justify-center py-1.5 px-0.5 rounded-full focus-visible:outline-2"
+              >
+                <span
+                  className={`h-1 rounded-full transition-all duration-300 ${
+                    active
+                      ? isDarkMode
+                        ? 'w-4 bg-white'
+                        : 'w-4 bg-[#111111]'
+                      : isDarkMode
+                      ? 'w-1 bg-white/30 hover:bg-white/60'
+                      : 'w-1 bg-black/25 hover:bg-black/50'
+                  }`}
+                />
+              </button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => select((index + 1) % total)}
+          aria-label="Next slide"
+          title="Next slide"
+          className={`w-6 h-6 rounded-full flex items-center justify-center transition-colors ${
+            isDarkMode ? 'text-white/60 hover:text-white' : 'text-black/55 hover:text-black'
+          }`}
+        >
+          <ArrowRight className="w-3 h-3" />
+        </button>
       </div>
     </div>
   );
@@ -175,11 +225,12 @@ const useTypewriter = (text: string, speed = 38, startDelay = 600, enabled = tru
   const [displayed, setDisplayed] = useState('');
   const [done, setDone] = useState(false);
 
-  useEffect(() => {
+  // Clear the previous scene before the browser paints the next one.
+  useLayoutEffect(() => {
     setDisplayed('');
     setDone(false);
     if (!enabled) return;
-    if (window.matchMedia('(max-width: 767px), (prefers-reduced-motion: reduce)').matches) {
+    if (speed === 0) {
       setDisplayed(text);
       setDone(true);
       return;
@@ -209,7 +260,6 @@ const useTypewriter = (text: string, speed = 38, startDelay = 600, enabled = tru
 
 export const Hero: React.FC<HeroProps> = ({
   slideIndex,
-  introReady,
   hideText = false,
   onSlideIndexChange,
   onExploreServices,
@@ -230,7 +280,25 @@ export const Hero: React.FC<HeroProps> = ({
   const gazeShiftY = useSpring(useTransform(cursorY, [0, 1], [-12, 12]), gazeSpring);
 
   const fullHeadline = `${currentSlide.titleLine1}\n${currentSlide.highlightWord}`;
-  const { displayed, done } = useTypewriter(fullHeadline, 24, hideText ? 0 : 140, !hideText);
+  const cinema = currentSlide.id === 'cinema';
+  const reduced = useReducedMotion();
+  // The wordmark forms at 3.4s and begins dissolving at 4.5s. Let it hold
+  // before the first letter. Count from scene entry, even during a page loop,
+  // so lifting the loop curtain never starts a second four-second wait.
+  const [waitingForWordmark, setWaitingForWordmark] = useState(cinema);
+  useLayoutEffect(() => {
+    setWaitingForWordmark(cinema && !reduced);
+    if (!cinema || reduced) return;
+    const reveal = window.setTimeout(() => setWaitingForWordmark(false), 4100);
+    return () => window.clearTimeout(reveal);
+  }, [cinema, reduced]);
+
+  const showingWordmark = cinema && waitingForWordmark && !reduced;
+  const instant = Boolean(reduced);
+  const { displayed, done } = useTypewriter(
+    fullHeadline, instant ? 0 : cinema ? 32 : 24, cinema ? 0 : 140,
+    !hideText && !showingWordmark,
+  );
 
   // Split typed text across the newline so line 2 keeps The Fabri's serif italic highlight
   const newlineIdx = displayed.indexOf('\n');
@@ -280,8 +348,7 @@ export const Hero: React.FC<HeroProps> = ({
       const rh = Math.floor(ch * dpr);
       if (canvas.width !== rw || canvas.height !== rh) {
         canvas.width = rw;
-        canvas.height = rh;
-      }
+        canvas.height = rh;      }
       const ctx = canvas.getContext('2d', { alpha: false });
       if (!ctx) return;
 
@@ -381,6 +448,14 @@ export const Hero: React.FC<HeroProps> = ({
       }
     };
 
+    const handleTouchMove = (e: TouchEvent) => {
+      const touch = e.touches[0];
+      if (!touch) return;
+      userMovedMouse = true;
+      cursorX.set(Math.max(0, Math.min(1, touch.clientX / window.innerWidth)));
+      cursorY.set(Math.max(0, Math.min(1, touch.clientY / window.innerHeight)));
+    };
+
     video.addEventListener('loadedmetadata', handleLoadedMetadata);
     video.addEventListener('seeked', handleSeeked);
     let frame = 0;
@@ -388,6 +463,7 @@ export const Hero: React.FC<HeroProps> = ({
     const syncPlayback = () => {
       cancelAnimationFrame(frame);
       window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('touchmove', handleTouchMove);
       if (desktop.matches) {
         video.pause();
         if (visible && !document.hidden) {
@@ -396,6 +472,7 @@ export const Hero: React.FC<HeroProps> = ({
           frame = requestAnimationFrame(tick);
         }
       } else if (visible && !document.hidden) {
+        window.addEventListener('touchmove', handleTouchMove, { passive: true });
         video.loop = true;
         video.play().catch(() => {});
       } else {
@@ -420,6 +497,7 @@ export const Hero: React.FC<HeroProps> = ({
       video.removeEventListener('loadedmetadata', handleLoadedMetadata);
       video.removeEventListener('seeked', handleSeeked);
       window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('touchmove', handleTouchMove);
     };
   }, [cursorX, cursorY, slideIndex]);
 
@@ -427,27 +505,29 @@ export const Hero: React.FC<HeroProps> = ({
     <section
       id="home"
       data-scene={currentSlide.id}
-      className={`relative z-20 w-full font-sans overflow-x-clip flex flex-col lg:block lg:min-h-screen transition-colors duration-700 ${
+      data-wordmark={showingWordmark || undefined}
+      className={`relative z-20 w-full font-sans overflow-x-clip flex flex-col min-h-[100dvh] lg:min-h-screen transition-colors duration-700 ${
         isDarkMode
-          ? 'bg-black text-[#F4F3EF] selection:bg-[#D92638] selection:text-white md:min-h-[100dvh]'
+          ? 'bg-black text-[#F4F3EF] selection:bg-[#D92638] selection:text-white'
           : 'bg-white text-neutral-900 selection:bg-[#EAECE9] selection:text-[#1C2E1E]'
       }`}
     >
-      {/* Artwork is keyed by scene so presentation order can change independently. */}
+      {/* Artwork fills the viewport identically across mobile, tablet, and desktop */}
       {isDarkMode ? (
         <div
-          className={`hero-art relative order-last aspect-square md:max-lg:mx-auto md:max-lg:w-[min(100%,540px)] lg:aspect-auto lg:absolute lg:inset-0 z-0 overflow-hidden pointer-events-none ${
+          className={`hero-art absolute inset-0 z-0 overflow-hidden pointer-events-none ${
             currentSlide.id === 'portrait' ? 'bg-[#050507]' : 'bg-black'
           }`}
         >
-          {currentSlide.id === 'portrait' ? <NoaBustHero /> : introReady && <DarkModeParticleHero />}
-          {/* Subtle left readability vignette over particles */}
+          {currentSlide.id === 'portrait' ? <NoaBustHero /> : <DarkModeParticleHero />}
+          {/* Balanced readability vignette over full-bleed 3D stage */}
+          <div className="lg:hidden absolute inset-0 pointer-events-none bg-gradient-to-b from-black/50 via-black/15 to-black/65" />
           <div className="hidden lg:block absolute inset-y-0 left-0 w-[44%] pointer-events-none bg-gradient-to-r from-black/75 via-black/30 to-transparent" />
           <div className="absolute bottom-0 inset-x-0 h-14 pointer-events-none bg-gradient-to-t from-[#0B0B0D] to-transparent" />
         </div>
       ) : (
         <div
-          className="mx-4 mb-5 rounded-[28px] md:mx-0 md:mb-0 md:rounded-none order-last lg:order-none relative lg:absolute lg:inset-0 lg:z-0 overflow-hidden pointer-events-none w-auto md:w-full aspect-square md:aspect-video lg:aspect-auto lg:h-full bg-white lg:bg-transparent"
+          className="hero-art absolute inset-0 z-0 overflow-hidden pointer-events-none bg-white"
           style={{ perspective: 1200 }}
         >
           <motion.div
@@ -465,10 +545,12 @@ export const Hero: React.FC<HeroProps> = ({
               ref={videoRef}
               src={HERO_VIDEO_URL}
               poster={currentSlide.bgMobileImage}
+              autoPlay
+              loop
               muted
               playsInline
               preload="auto"
-              className={`w-full h-full object-cover object-right lg:object-right-bottom transition-opacity duration-500 ${
+              className={`w-full h-full object-cover object-center sm:object-right lg:object-right-bottom transition-opacity duration-500 ${
                 framesReady ? 'lg:opacity-0' : 'opacity-100'
               }`}
             />
@@ -481,38 +563,35 @@ export const Hero: React.FC<HeroProps> = ({
             />
           </motion.div>
 
-          {/* Atmospheric left readability gradient */}
+          {/* Atmospheric readability gradients across all viewports */}
+          <div className="lg:hidden absolute inset-0 pointer-events-none bg-gradient-to-b from-white/75 via-white/35 to-white/75" />
           <div className="hidden lg:block absolute inset-y-0 left-0 w-[56%] pointer-events-none bg-gradient-to-r from-white via-white/80 to-transparent" />
 
           {/* Bottom vignette into ticker bar */}
-          <div className="hidden md:block absolute bottom-0 inset-x-0 h-12 pointer-events-none bg-gradient-to-t from-white to-transparent" />
+          <div className="absolute bottom-0 inset-x-0 h-12 pointer-events-none bg-gradient-to-t from-white to-transparent" />
         </div>
       )}
 
       {/* 2. Content Layout Container */}
-      <div
-        className={`relative z-10 flex flex-col order-first lg:order-none w-full lg:min-h-screen pt-20 sm:pt-24 transition-colors duration-700 ${
-          isDarkMode ? 'bg-transparent lg:min-h-[100dvh]' : 'bg-white max-md:bg-[radial-gradient(ellipse_at_top_right,#fce6eb,transparent_65%)] lg:bg-transparent'
-        }`}
-      >
+      <div className="relative z-10 flex flex-col flex-1 w-full min-h-[100dvh] lg:min-h-screen pt-20 sm:pt-24 bg-transparent transition-colors duration-700">
         <div
           id="spade-hero"
-          className={`w-full max-w-7xl mx-auto px-5 pt-6 pb-4 md:px-6 lg:py-12 flex-1 flex flex-col justify-center relative transition-opacity duration-[700ms] ease-out ${
-            hideText ? 'opacity-0 pointer-events-none' : 'opacity-100'
+          className={`w-full max-w-7xl mx-auto px-5 sm:px-6 pt-4 pb-2 lg:py-12 flex-1 flex flex-col justify-center relative transition-opacity duration-[700ms] ease-out ${
+            showingWordmark ? 'invisible opacity-0 !transition-none'
+              : hideText ? 'opacity-0 pointer-events-none' : 'opacity-100'
           }`}
         >
           <div className="max-w-3xl">
-            {/* Eyebrow Text (Preserved) */}
+            {/* Eyebrow Text */}
             <p
-              className={`max-md:flex max-md:items-center max-md:gap-2 max-md:uppercase max-md:tracking-[0.16em] max-md:font-semibold max-md:text-[11px] text-[14px] sm:text-[15px] md:text-[16px] font-medium tracking-tight mb-3 sm:mb-4 transition-colors duration-500 ${
+              className={`text-[14px] sm:text-[15px] md:text-[16px] font-medium tracking-tight mb-3 sm:mb-4 transition-colors duration-500 ${
                 isDarkMode ? 'text-white/90' : 'text-[#111111]'
               }`}
             >
-              <span aria-hidden="true" className="h-0.5 w-6 bg-[#D92638] md:hidden" />
               {currentSlide.tag}
             </p>
 
-            {/* Typewriter Headline (Preserved Text) */}
+            {/* Typewriter Headline */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -522,8 +601,8 @@ export const Hero: React.FC<HeroProps> = ({
                 aria-label={fullHeadline.replace('\n', ' ')}
                 className={`${
                   currentSlide.id !== 'cinema'
-                    ? 'text-[clamp(2rem,10.8vw,4rem)] md:text-6xl lg:text-[clamp(3.75rem,6vw,5rem)]'
-                    : 'text-[clamp(2rem,12vw,4rem)] md:text-6xl lg:text-[84px] xl:text-[92px]'
+                    ? 'text-[clamp(2.25rem,10.5vw,4rem)] md:text-6xl lg:text-[clamp(3.75rem,6vw,5rem)]'
+                    : 'min-h-[2.12em] text-[clamp(2.25rem,11.2vw,4rem)] md:text-6xl lg:text-[84px] xl:text-[92px]'
                 } font-bold tracking-[-0.03em] leading-[1.06] mb-4 md:mb-6 select-none w-full whitespace-pre-wrap transition-colors duration-500 ${
                   isDarkMode ? 'text-white' : 'text-[#111111]'
                 }`}
@@ -536,13 +615,13 @@ export const Hero: React.FC<HeroProps> = ({
                       <KineticText
                         text={currentSlide.highlightWord}
                         className={`font-serif italic font-bold tracking-tight transition-colors duration-500 ${
-                          isDarkMode ? 'text-[#D92638] max-md:text-[#ff6478]' : 'text-[#7B1427]'
+                          isDarkMode ? 'text-[#D92638]' : 'text-[#7B1427]'
                         }`}
                       />
                     ) : (
                       <span
                         className={`font-serif italic font-bold tracking-tight transition-colors duration-500 ${
-                          isDarkMode ? 'text-[#D92638] max-md:text-[#ff6478]' : 'text-[#7B1427]'
+                          isDarkMode ? 'text-[#D92638]' : 'text-[#7B1427]'
                         }`}
                       >
                         {typedLine2}
@@ -550,7 +629,7 @@ export const Hero: React.FC<HeroProps> = ({
                     )}
                   </>
                 )}
-                {!done && (
+                {!done && displayed.length > 0 && (
                   <span
                     className={`inline-block w-[2px] h-[1.1em] align-middle ml-[2px] animate-blink ${
                       isDarkMode ? 'bg-white' : 'bg-[#111111]'
@@ -567,7 +646,7 @@ export const Hero: React.FC<HeroProps> = ({
               transition={{ duration: 0.6, delay: 0.1 }}
             >
               <p
-                className={`hero-subtitle text-[16px] sm:text-[17px] md:text-[18px] leading-[1.55] font-normal mb-5 sm:mb-10 max-w-[460px] transition-colors duration-500 ${
+                className={`hero-subtitle text-[16px] sm:text-[17px] md:text-[18px] leading-[1.55] font-normal mb-7 sm:mb-10 max-w-[460px] transition-colors duration-500 ${
                   isDarkMode ? 'text-white/75' : 'text-[#555555]'
                 }`}
               >
@@ -584,10 +663,10 @@ export const Hero: React.FC<HeroProps> = ({
                     whileHover={{ scale: 1.05, y: -2 }}
                     whileTap={{ scale: 0.96 }}
                     transition={{ type: 'spring', stiffness: 380, damping: 22 }}
-                    className={`group relative overflow-hidden inline-flex items-center justify-center gap-2.5 max-[379px]:gap-1.5 max-[379px]:px-3 px-4 sm:px-7 py-3.5 rounded-full text-[13px] sm:text-[14px] font-medium transition-colors shadow-md whitespace-nowrap ${
+                    className={`group relative overflow-hidden inline-flex items-center justify-center gap-2.5 px-6 sm:px-7 py-3.5 rounded-full text-[13px] sm:text-[14px] font-medium transition-colors shadow-md whitespace-nowrap ${
                       isDarkMode
                         ? 'bg-white hover:bg-cream-100 text-[#111111] shadow-white/10'
-                        : 'max-md:bg-[#83142c] bg-[#111111] hover:bg-black text-white shadow-[0_6px_20px_rgba(0,0,0,0.16)]'
+                        : 'bg-[#111111] hover:bg-black text-white shadow-[0_6px_20px_rgba(0,0,0,0.16)]'
                     }`}
                   >
                     <motion.span
@@ -608,7 +687,7 @@ export const Hero: React.FC<HeroProps> = ({
             </div>
           </div>
         </div>
-        <SceneSwitcher index={slideIndex} select={onSlideIndexChange} />
+        <SceneSwitcher index={slideIndex} isDarkMode={isDarkMode} select={onSlideIndexChange} />
       </div>
     </section>
   );

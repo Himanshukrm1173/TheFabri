@@ -55,12 +55,15 @@ export function enquiryForm(Model, prefix, parseSelection, priceFields = () => (
     const mail = mailSettings();
     let saved;
     try {
+      const quote = await priceFields(selection);
+      if (quote.priceINR && input.displayedPrice !== undefined && input.displayedPrice !== quote.priceINR) {
+        return res.status(409).json({success:false, code:'PRICE_CHANGED'});
+      }
+      const entry = { ...fields, ...quote, createdAt: new Date(), receipt,
+        emailCopy: mail ? 'pending' : 'unavailable' };
       saved = await Model.findOneAndUpdate(
         { _id: fields._id },
-        { $setOnInsert: {
-          ...fields, ...priceFields(selection), createdAt: new Date(), receipt,
-          emailCopy: mail ? 'pending' : 'unavailable',
-        } },
+        { $setOnInsert: entry },
         { upsert: true, returnDocument: 'after', writeConcern },
       );
     } catch {

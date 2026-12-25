@@ -1,0 +1,9 @@
+{
+  "version": 1.1,
+  "atDirectives": [
+    {
+      "name": "@tailwind",
+      "description": "Insert Tailwind CSS base, components, or utilities during the PostCSS build."
+    }
+  ]
+}

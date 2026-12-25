@@ -2,7 +2,7 @@ import { animateWhileVisible } from '../utils/visibleAnimation';
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { KineticText } from './KineticText';
-import { Compass, PenTool, Code2, Rocket, CheckCircle2 } from 'lucide-react';
+import { Compass, PenTool, WandSparkles, Rocket, CheckCircle2 } from 'lucide-react';
 
 interface ProcessProps {
   isDarkMode: boolean;
@@ -115,64 +115,20 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
 
   const steps = [
     {
-      num: '01',
-      title: 'Discover',
-      tagline: 'Understand Your Brand',
-      icon: Compass,
-      description:
-        'We learn about your business, audience, and goals first—so every design decision has a clear purpose.',
-      milestones: [
-        'Brand & Goal Discovery Call',
-        'Competitor & Market Review',
-        'Clear Site Map & Content Plan',
-        'Visual Direction & Moodboards',
-      ],
-      deliverable: 'Project Plan & Visual Direction',
+      num: '01', title: 'Discover', icon: Compass,
+      description: 'We understand your requirements, goals and expectations.',
     },
     {
-      num: '02',
-      title: 'Design',
-      tagline: 'Shape the Experience',
-      icon: PenTool,
-      description:
-        'We design clean layouts, typography, and interactive prototypes you can click through before any code is written.',
-      milestones: [
-        'Page Wireframes & User Flow',
-        'Custom Colors, Fonts & UI Kit',
-        'Clickable Design Prototype',
-        'Motion & Interaction Preview',
-      ],
-      deliverable: 'Interactive Design Prototype',
+      num: '02', title: 'Plan', icon: PenTool,
+      description: 'We define the approach, scope, timeline and pricing.',
     },
     {
-      num: '03',
-      title: 'Develop',
-      tagline: 'Build & Animate',
-      icon: Code2,
-      description:
-        'We write clean code and fine-tune animations for phones, tablets, and laptops.',
-      milestones: [
-        'Clean, Fast Frontend Code',
-        'Phone, Tablet & Laptop Optimisation',
-        'Smooth Scroll & 3D Animations',
-        'Core Speed & Performance Tuning',
-      ],
-      deliverable: 'Live Staging Preview Link',
+      num: '03', title: 'Create', icon: WandSparkles,
+      description: 'We bring your ideas to life and share our progress for your feedback.',
     },
     {
-      num: '04',
-      title: 'Deliver',
-      tagline: 'Test & Launch',
-      icon: Rocket,
-      description:
-        'We test links, forms, and layouts across browsers, connect your domain, and launch your site.',
-      milestones: [
-        'Full Device & Browser Testing',
-        'Google SEO & Social Sharing Setup',
-        'Domain, Hosting & SSL Launch',
-        'Post-Launch Support & Handover',
-      ],
-      deliverable: 'Live Website & Handover Kit',
+      num: '04', title: 'Deliver', icon: Rocket,
+      description: 'We review the final work with you, make the agreed refinements and deliver your project.',
     },
   ];
 
@@ -338,36 +294,12 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
         </h3>
 
         <p
-          className="font-serif italic text-base sm:text-lg text-[#F7F5EF]/85 mb-4"
-          style={{ textShadow: '0 4px 16px rgba(0,0,0,0.8)' }}
-        >
-          {step.tagline}
-        </p>
-
-        <p
-          className="text-sm text-white/90 leading-relaxed max-w-sm mb-5 font-normal"
+          className="text-base sm:text-lg text-white/95 leading-relaxed max-w-sm mb-12 font-normal"
           style={{ textShadow: '0 4px 18px rgba(0,0,0,0.9)' }}
         >
           {step.description}
         </p>
 
-        <div
-          className={`flex flex-col gap-1.5 text-xs text-white/75 mb-4 ${
-            isRightAligned ? 'md:items-end' : 'md:items-start'
-          }`}
-          style={{ textShadow: '0 2px 12px rgba(0,0,0,0.9)' }}
-        >
-          {step.milestones.map((m, i) => (
-            <span key={i}>{m}</span>
-          ))}
-        </div>
-
-        <p
-          className="text-xs text-[#F7F5EF] font-medium pt-3 border-t border-white/20"
-          style={{ textShadow: '0 2px 12px rgba(0,0,0,0.9)' }}
-        >
-          {step.deliverable}
-        </p>
       </div>
     );
   };
@@ -476,7 +408,7 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
               }`}
               style={isDarkMode ? { textShadow: '0 4px 18px rgba(0,0,0,0.9)' } : undefined}
             >
-              Every milestone ends with demonstrable deliverables that you review and approve before we advance to the next step.
+              We keep you informed at every stage and share our progress at key milestones for your feedback.
             </p>
           </div>
         </div>

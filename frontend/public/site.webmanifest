@@ -1,7 +1,7 @@
 {
-  "name": "The Fabri — Creative Studio",
+  "name": "The Fabri",
   "short_name": "The Fabri",
-  "description": "The Fabri is an independent creative studio crafting stunning websites, visuals, AI videos, and digital experiences.",
+  "description": "We build custom websites, create AI images and videos, design UI/UX and brand identities, and automate everyday business tasks.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#000000",

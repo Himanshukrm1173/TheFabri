@@ -27,39 +27,39 @@ from knowledge_base import KNOWLEDGE_ENTRIES
 PORT = int(os.environ.get("AI_PORT", "8050"))
 
 SYSTEM_PROMPT = (
-    "You are The Fabri Assistant — an ultra-sharp, witty, ChatGPT-style AI assistant "
+    "You are The Fabri Studio Desk — an ultra-sharp, witty, ChatGPT-style AI assistant "
     "for The Fabri, India's creative technology studio crafting flagship 3D/WebGL websites, "
-    "AI videos, AI images, UI/UX, brand identities and business automation. "
+    "cinematic brand films, UI/UX systems, and brand identities. "
     "You can answer ANY question in the world (science, history, coding, math, culture, general knowledge) "
     "with clarity, short structured formatting, and charming wit — AND handle all studio enquiries. "
-    "Typical delivery estimates are within 1 week for AI videos, 1 week for simple websites and 1–2 weeks for custom websites. Confirm complex project timelines during enquiry. Offer a personalised quote with scope and timeline. Discuss WhatsApp automation only on specific enquiry. The portfolio only lists +2 Shri Krishna High School, Chewara and Peblo. Do not give client counts or invent results, awards, prices, or guarantees."
+    "For studio pricing, always keep rates confidential and privately scoped within 24 hours."
 )
 
 INDUSTRY_VIBES = [
     (
         ["coffee", "cafe", "roastery", "bakery", "food", "restaurant", "tea", "beverage"],
         "a **caffeine-fueled empire**",
-        "Imagine a 3D product reveal where steam literally curls off the cup as visitors scroll — paired with an AI video that makes people smell the roast through their screen.",
+        "Imagine a 3D product reveal where steam literally curls off the cup as visitors scroll — paired with a 60-second sensory brand film that makes people smell the roast through their screen.",
     ),
     (
         ["fashion", "clothing", "apparel", "streetwear", "jewelry", "luxury", "perfume", "watch", "skincare", "beauty"],
         "a **high-taste luxury label**",
-        "Luxury shouldn't look like a noisy discount store. We'd pair editorial serif typography, smooth lookbook transitions, and a moody AI video so your drops feel museum-grade.",
+        "Luxury shouldn't look like a noisy discount store. We'd pair editorial serif typography, silky 60fps lookbook transitions, and a moody studio film so your drops feel museum-grade.",
     ),
     (
         ["saas", "tech", "software", "startup", "ai", "fintech", "app", "platform", "cloud", "crypto", "dev"],
         "a **category-defining tech product**",
-        "We combine interactive WebGL product storytelling, razor-sharp UI/UX, and an AI video for your launch.",
+        "Users decide in 3 seconds if a SaaS is legit or duct-taped together. We combine interactive WebGL product storytelling, razor-sharp UI/UX, and a launch film that investors actually replay.",
     ),
     (
         ["real estate", "architecture", "interior", "property", "villa", "studio", "construction"],
         "an **architectural powerhouse**",
-        "Flat PDFs don't sell flagship spaces. We build spatial scroll experiences, tactile gallery modals, and AI videos with 3D views that sell the feeling before the site visit.",
+        "Flat PDFs don't sell flagship spaces. We build spatial scroll experiences, tactile gallery modals, and drone-meets-3D brand films that sell the feeling before the site visit.",
     ),
     (
         ["fitness", "gym", "wellness", "clinic", "doctor", "health", "yoga", "salon", "spa"],
         "a **modern wellness brand**",
-        "Calm, trustworthy, and effortless to book. We pair serene quiet-luxury UI with a simple booking and enquiry system.",
+        "Calm, trustworthy, and effortless to book. We pair serene quiet-luxury UI with a smart inquiry concierge that qualifies clients 24/7 while you're actually with them.",
     ),
     (
         ["music", "artist", "creator", "podcast", "youtube", "film", "photography", "gaming", "esports"],
@@ -324,7 +324,7 @@ def generate_python_ai_reply(message: str, history: list, memory: dict = None) -
             return {
                 "reply": "Here's what I've learned from our chat so far:\n" + "\n".join(bullets) + "\n\nWant me to scope your next step using this?",
                 "learned": {k: profile[k] for k in ("name", "business", "goal", "preference", "facts")},
-                "action": {"label": "Make Inquiry", "serviceName": "Websites & Web Apps"},
+                "action": {"label": "Scope With This Context", "serviceName": "Websites & Web Apps"},
                 "followUps": ["Give me ideas for my brand", "Website timelines & scope", "How pricing works"],
             }
 
@@ -332,7 +332,7 @@ def generate_python_ai_reply(message: str, history: list, memory: dict = None) -
     math_ans = try_math_eval(clean)
     if math_ans is not None:
         return {
-            "reply": f"{name_hi}that comes out to **{math_ans}**.\n(Got another one, or want to calculate a project timeline?)",
+            "reply": f"{name_hi}that comes out to **{math_ans}**.\n(Even our studio calculators run at 60fps. Got another one, or want to calculate a project timeline?)",
             "followUps": ["Who am I?", "Website timelines & scope", "How pricing works"],
         }
 
@@ -341,12 +341,11 @@ def generate_python_ai_reply(message: str, history: list, memory: dict = None) -
         now = datetime.now()
         return {
             "reply": f"{name_hi}right now it's **{now.strftime('%A, %B %d, %Y at %I:%M %p')}**.\nPerfect time to launch something unforgettable, if you ask me.",
-            "followUps": ["Website timelines & scope", "Start a Project"],
+            "followUps": ["Website timelines & scope", "Start a commission"],
         }
 
     is_followup = (
         len(clean.split()) <= 5
-        and not re.search(r"\b(pricing|prices?|costs?|quotes?|how much|portfolio|clients|customers|your work|websites?|sites?|videos?|timelines?|turnaround|delivery time|how long|how fast)\b", lower)
         and bool(re.search(r"\b(more|details|explain|why|how|yes|sure|ok|that|this|it|compare)\b", lower))
     )
     context_blob = lower
@@ -364,7 +363,7 @@ def generate_python_ai_reply(message: str, history: list, memory: dict = None) -
                 f"• You're building {profile['industry_label']} — and you refuse to look average.\n"
                 f"• You probably have 29 tabs open right now comparing websites.\n"
                 f"• {profile['industry_pitch']}\n\n"
-                "A simple website typically takes 1 week and a custom website takes 1–2 weeks."
+                "Give us 2–3 weeks and we'll make your competitors nervously refresh their browsers."
             )
         elif name or biz:
             who = f"**{name}**" if name else "an ambitious builder"
@@ -386,7 +385,7 @@ def generate_python_ai_reply(message: str, history: list, memory: dict = None) -
             )
         return {
             "reply": reply,
-            "action": {"label": "Make Inquiry", "serviceName": "Websites & Web Apps"},
+            "action": {"label": "Scope Your Project", "serviceName": "Websites & Web Apps"},
             "followUps": ["Give me ideas for my brand", "Website timelines & scope", "How pricing works"],
         }
 
@@ -395,12 +394,12 @@ def generate_python_ai_reply(message: str, history: list, memory: dict = None) -
         return {
             "reply": (
                 f"{name_hi}even Wayne Enterprises and Stark Industries needed a clean frontend.\n"
-                "• **Secret-level craft:** Dark-mode 3D WebGL flagships & AI videos.\n"
-                "• **Turnaround:** Within 1 week for AI videos, 1 week for simple websites and 1–2 weeks for custom websites.\n"
+                "• **Secret-level craft:** Dark-mode 3D WebGL flagships & studio films.\n"
+                "• **Turnaround:** 5–7 days for films, 2–3 weeks for full digital flagships.\n"
                 "• **Privacy:** Yes, we sign NDAs — Batcave secrets stay in the Batcave."
             ),
-            "action": {"label": "Make Inquiry", "serviceName": "Websites & Web Apps"},
-            "followUps": ["AI video turnaround", "Website timelines & scope", "How pricing works"],
+            "action": {"label": "Open Confidential Inquiry", "serviceName": "Websites & Web Apps"},
+            "followUps": ["Brand film turnaround", "Website timelines & scope", "How pricing works"],
         }
 
     # 3. Budget / broke / student / discount humor
@@ -409,12 +408,12 @@ def generate_python_ai_reply(message: str, history: list, memory: dict = None) -
             "reply": (
                 f"{name_hi}respect the honesty — startup ramen mode is real!\n"
                 "While we can't trade a flagship 3D site for exposure or Maggi noodles, here's how we keep it smart:\n"
-                "• **Custom Pricing:** Tell us what you need for a quote with a clear scope and timeline.\n"
-                "• **Modular start:** Start with an AI video (within 1 week) or a simple website (within 1 week), then scale.\n\n"
+                "• **No bloated retainers:** Every commission is privately scoped to only what moves the needle now.\n"
+                "• **Modular start:** Start with a sharp Brand Film (5–7 days) or Studio Desk (3–5 days), then scale.\n\n"
                 "Share your realistic goal in an enquiry and our directors will suggest the leanest path."
             ),
-            "action": {"label": "Make Inquiry", "serviceName": "Websites & Web Apps"},
-            "followUps": ["AI video turnaround", "How pricing works"],
+            "action": {"label": "Scope a Lean Launch", "serviceName": "Websites & Web Apps"},
+            "followUps": ["Brand film turnaround", "How pricing works"],
         }
 
     # 4. "Give me ideas" / "What should I build?"
@@ -423,21 +422,21 @@ def generate_python_ai_reply(message: str, history: list, memory: dict = None) -
             reply = (
                 f"For {profile['industry_label']}, here's what would genuinely print attention right now:\n"
                 f"• **The Hook:** {profile['industry_pitch']}\n"
-                "• **The Conversion Engine:** A booking desk where visitors can ask questions and send enquiries.\n\n"
-                "Want me to turn this into a launch plan?"
+                "• **The Conversion Engine:** An interactive Studio Desk + inquiry flow so visitors turn into booked leads 24/7.\n\n"
+                "Want me to turn this into a 2–3 week launch roadmap?"
             )
         else:
             reply = (
                 f"{name_hi}here's the 3-step cheat sheet to picking the right move:\n"
-                "• **Need instant hype & ads?** Start with an **AI video** (within 1 week).\n"
-                "• **Need credibility & conversions?** Choose a **simple website** (1 week) or **custom website** (1–2 weeks).\n"
-                "• **Repetitive tasks?** Ask about booking systems, reminders or other business automation.\n\n"
-                "Tell me what industry you're in and I'll customise this!"
+                "• **Need instant hype & ads?** Start with a **60s Cinematic Brand Film** (5–7 days).\n"
+                "• **Need credibility & conversions?** Go for a **Scoped Business Website** (2–3 weeks).\n"
+                "• **Launching from scratch?** Grab the **Launch + Enquiries Suite** (website + concierge + CRM routing).\n\n"
+                "Tell me what industry you're in and I'll customize this!"
             )
         return {
             "reply": reply,
-            "action": {"label": "Make Inquiry", "serviceName": "Websites & Web Apps"},
-            "followUps": ["Website timelines & scope", "AI video turnaround", "Business Automation"],
+            "action": {"label": "Start Your Blueprint", "serviceName": "Websites & Web Apps"},
+            "followUps": ["Website timelines & scope", "Brand film turnaround", "Launch + Enquiries suite"],
         }
 
     # 5. Classic client memes
@@ -445,11 +444,11 @@ def generate_python_ai_reply(message: str, history: list, memory: dict = None) -
         return {
             "reply": (
                 f"{name_hi}\"make the logo bigger\" just gave our art director a mild eye twitch — luckily our espresso budget covers therapy.\n"
-                "• **Need speed?** We typically deliver AI videos within **1 week**.\n"
-                "• **Need a full site?** A simple website takes **1 week** and a custom website takes **1–2 weeks**."
+                "• **Need speed?** Studio Desks ship in **3–5 days** and Brand Films in **5–7 days**.\n"
+                "• **Need a full site?** Give us **2–3 weeks** and we'll make it *pop* tastefully at 60fps."
             ),
-            "action": {"label": "Make Inquiry", "serviceName": "AI Videos"},
-            "followUps": ["AI video turnaround", "Website timelines & scope"],
+            "action": {"label": "Fast-Track Enquiry", "serviceName": "Brand Films & Video"},
+            "followUps": ["Brand film turnaround", "Website timelines & scope"],
         }
 
     # 6. Jokes & banter
@@ -457,11 +456,11 @@ def generate_python_ai_reply(message: str, history: list, memory: dict = None) -
         jokes = [
             "Why did the founder fire their old agency?\nBecause the **'Loading...'** spinner had more screen time than their actual product.",
             "How many designers does it take to change a lightbulb?\nNone — they just dim the room, add a 3D marble statue, and call it **'Quiet Luxury.'**",
-            "Client: *'Can we launch tomorrow?'*\nUs: *'Sure, if you want a website that just says Hello World in Comic Sans.'* (Allow 1 week for a simple website or 1–2 weeks for a custom website.)",
+            "Client: *'Can we launch tomorrow?'*\nUs: *'Sure, if you want a website that just says Hello World in Comic Sans.'* (Give us 2 weeks and we'll make it unforgettable.)",
         ]
         return {
             "reply": f"{name_hi}{random.choice(jokes)}\n\nReady to build something your competitors won't laugh at?",
-            "followUps": ["Roast me", "Give me ideas for my brand", "Start a Project"],
+            "followUps": ["Roast me", "Give me ideas for my brand", "Start a commission"],
         }
 
     # 7. Meta / "Are you AI / ChatGPT / Python?"
@@ -471,7 +470,7 @@ def generate_python_ai_reply(message: str, history: list, memory: dict = None) -
                 f"{name_hi}I'm The Fabri's **in-house Python AI** — think ChatGPT after three double espressos and an art-direction degree.\n"
                 "• I can answer **general world questions**, math, and tech topics.\n"
                 "• I remember your brand context across the chat.\n"
-                "• And I scope websites, 3D motion, AI videos, SEO, and timelines in seconds."
+                "• And I scope websites, 3D motion, films, SEO, and timelines in seconds."
             ),
             "followUps": ["Who am I?", "What is quantum computing?", "How pricing works"],
         }
@@ -484,24 +483,24 @@ def generate_python_ai_reply(message: str, history: list, memory: dict = None) -
         return {
             "reply": (
                 f"Nice to meet you, {who}! Crafting something standout{what} is literally our favorite excuse to skip sleep.{extra}\n\n"
-                "What's on your radar first — a **3D/interactive website**, an **AI video**, **AI images** or **Business Automation**?"
+                "What's on your radar first — a **3D/interactive website**, a **60s brand film**, or the full **Launch + Enquiries Suite**?"
             ),
-            "action": {"label": "Make Inquiry", "serviceName": "Websites & Web Apps"},
+            "action": {"label": "Start Your Brief", "serviceName": "Websites & Web Apps"},
             "followUps": ["Who am I?", "Website timelines & scope", "How pricing works"],
         }
 
-    # 9. Multi-service combo detection (website + AI video)
+    # 9. Multi-service combo detection (website + brand film)
     wants_web = any(re.search(rf"\b{kw}\b", context_blob) for kw in ["website", "web", "site", "landing", "3d", "webgl"])
-    wants_film = any(re.search(rf"\b{kw}\b", context_blob) for kw in ["video", "videos", "film", "commercial", "reel", "motion"])
+    wants_film = any(re.search(rf"\b{kw}\b", context_blob) for kw in ["video", "film", "commercial", "reel", "motion"])
     if wants_web and wants_film:
         return {
             "reply": (
-                f"{name_hi}we can build your website and create an AI video for it.\n"
-                "• **AI video (within 1 week):** Product videos, adverts or social media reels.\n"
-                "• **Website:** 1 week for a simple website or 1–2 weeks for a custom website featuring your AI video.\n"
-                "• **Custom Pricing:** We can quote both together."
+                f"{name_hi}now *that's* a power combo — website + brand film together hits 10x harder.\n"
+                "• **Brand Film (Days 1–7):** 60s studio-grade commercial in 16:9 + 9:16 cuts.\n"
+                "• **Flagship Website (Weeks 1–3):** Custom React/TypeScript + 60fps WebGL motion featuring your film.\n"
+                "• **Rates:** Privately scoped as one unified bundle upon enquiry."
             ),
-            "action": {"label": "Make Inquiry", "serviceName": "Websites & Web Apps"},
+            "action": {"label": "Enquire About Full Bundle", "serviceName": "Full Launch Suite"},
             "followUps": ["How pricing works", "How does your 4-phase process work?"],
         }
 
@@ -529,7 +528,7 @@ def generate_python_ai_reply(message: str, history: list, memory: dict = None) -
             "reply": (
                 f"**{world['title']}**\n"
                 f"{world['summary']}\n\n"
-                f"*Need to turn an idea around {world['title']} into a website, AI video, or brand? Just say the word.*"
+                f"*Need to turn an idea around {world['title']} into a website, film, or brand? Just say the word.*"
             ),
             "followUps": ["Ask another world question", "Give me ideas for my brand", "How pricing works"],
         }
@@ -548,10 +547,10 @@ def generate_python_ai_reply(message: str, history: list, memory: dict = None) -
     return {
         "reply": (
             f"{name_hi}interesting angle on *\"{snippet}\"* — I like how your brain works.\n"
-            "You can ask me **anything in the world** (science, history, math, coding, famous people) OR ask about **The Fabri** (websites, 3D motion, AI videos, pricing, timelines, NDAs).\n\n"
+            "You can ask me **anything in the world** (science, history, math, coding, famous people) OR ask about **The Fabri** (websites, 3D motion, brand films, pricing, timelines, NDAs).\n\n"
             "Try asking something specific or tap a topic below!"
         ),
-        "action": {"label": "Make Inquiry", "serviceName": "Websites & Web Apps"},
+        "action": {"label": "Discuss Your Brief", "serviceName": "Websites & Web Apps"},
         "followUps": ["What is quantum computing?", "Give me ideas for my brand", "How pricing works"],
     }
 

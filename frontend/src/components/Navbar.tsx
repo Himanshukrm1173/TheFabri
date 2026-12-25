@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { X, ArrowUpRight, Gift } from 'lucide-react';
+import { X, ArrowUpRight, Gift, MessageCircle } from 'lucide-react';
 import { FabriLogo } from './FabriLogo';
 import { RollingText } from './LandoMotion';
 import { MagneticPull } from './NoomoMotion';
@@ -18,6 +18,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenAssistant,
   onLogoClick,
 }) => {
+  const toggle = useRef<HTMLButtonElement>(null);
+  const drawer = useRef<HTMLElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [overProcess, setOverProcess] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -48,8 +50,23 @@ export const Navbar: React.FC<NavbarProps> = ({
     if (!menuOpen) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    const controls = drawer.current?.querySelectorAll<HTMLElement>('a[href], button');
+    const first = controls?.[0];
+    const last = controls?.[controls.length - 1];
+    first?.focus({ preventScroll: true });
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuOpen(false);
+      if (e.key === 'Escape') {
+        setMenuOpen(false);
+        toggle.current?.focus({ preventScroll: true });
+      }
+      if (e.key !== 'Tab' || !first || !last) return;
+      if (document.activeElement === toggle.current) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      } else if (document.activeElement === (e.shiftKey ? first : last)) {
+        e.preventDefault();
+        toggle.current?.focus({ preventScroll: true });
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
@@ -74,11 +91,11 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <>
       <header
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 py-3.5 px-4 max-[360px]:px-2 sm:px-6 md:px-12 flex justify-between items-center ${
+        className={`fixed top-0 left-0 right-0 z-50 transition-[background-color,border-color,box-shadow] duration-500 pb-3.5 pt-[calc(0.875rem+env(safe-area-inset-top))] px-4 max-[399px]:px-3 max-[359px]:!px-2 sm:px-6 md:px-12 flex justify-between items-center ${
           scrolled && !overProcess && !menuOpen
             ? isDarkMode
-              ? 'bg-white/[0.008] backdrop-blur-[6px] border-b border-white/[0.06] shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]'
-              : 'bg-white/[0.02] backdrop-blur-[6px] border-b border-black/[0.04] shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]'
+              ? 'bg-[#0B0B0D]/40 backdrop-blur-md border-b border-white/[0.06] shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]'
+              : 'bg-white/40 backdrop-blur-md border-b border-black/[0.04] shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]'
             : 'bg-transparent'
         }`}
       >
@@ -86,13 +103,18 @@ export const Navbar: React.FC<NavbarProps> = ({
         <a
           href="#home"
           onClick={(e) => {
-            if (onLogoClick) {
+            if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+            setMenuOpen(false);
+            // Keep the original Cinema interaction at the top. Elsewhere the logo is a home link.
+            if (onLogoClick && !menuOpen && window.scrollY <= 1 &&
+                !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
               e.preventDefault();
               onLogoClick();
             }
           }}
-          className="flex items-center gap-2.5 max-[360px]:gap-1 whitespace-nowrap group cursor-pointer"
+          className="flex items-center gap-2.5 max-[399px]:gap-1 whitespace-nowrap min-w-11 min-h-11 group cursor-pointer"
           title="The Fabri"
+          aria-label="The Fabri"
         >
           <FabriLogo
             className={`w-6 h-6 transition-all duration-500 group-hover:scale-105 ${
@@ -100,7 +122,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             }`}
           />
           <span
-            className={`font-sans font-medium text-[17px] max-[360px]:text-[15px] tracking-tight transition-colors duration-500 ${
+            className={`max-[369px]:hidden font-sans font-medium text-[17px] max-[399px]:text-[15px] tracking-tight transition-colors duration-500 ${
               useLightNav ? 'text-white' : 'text-[#111111]'
             }`}
           >
@@ -109,13 +131,20 @@ export const Navbar: React.FC<NavbarProps> = ({
         </a>
 
         {/* Right: "Let's Talk →" + Three-Strip Menu Button */}
-        <div className="flex items-center gap-2 max-[360px]:gap-1 sm:gap-3">
+        <div className="flex items-center gap-1 sm:gap-3">
+          {onOpenAssistant && (
+            <button type="button" aria-label="Open The Fabri Assistant" title="The Fabri Assistant"
+              onClick={() => { setMenuOpen(false); onOpenAssistant(); }}
+              className={`md:hidden inline-flex items-center justify-center w-11 h-11 rounded-full ${useLightNav ? 'text-white' : 'text-[#7B1427]'}`}>
+              <MessageCircle size={19} aria-hidden="true" />
+            </button>
+          )}
           <a href="/gifts" data-card-sound="true" aria-label="The Fabri Gifts" className={`inline-flex items-center justify-center gap-1.5 min-w-10 min-h-10 sm:px-3 text-[13px] font-medium rounded-full transition-colors ${useLightNav ? 'text-white hover:bg-white/10' : 'text-[#7B1427] hover:bg-black/5'}`}>
             <Gift size={17} strokeWidth={1.8} /><span className="hidden sm:inline">Gifts</span>
           </a>
           <MagneticPull strength={0.22}>
             <motion.button
-              onClick={onOpenTalk}
+              onClick={() => { setMenuOpen(false); onOpenTalk(); }}
               whileHover={{ scale: 1.04 }}
               whileTap={{ scale: 0.96 }}
               transition={{ type: 'spring', stiffness: 420, damping: 24 }}
@@ -162,12 +191,14 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Three-strip menu toggle (always visible on desktop & mobile) */}
           <MagneticPull strength={0.3}>
             <button
-              onClick={() => setMenuOpen((prev) => !prev)}
+              onClick={() => setMenuOpen(prev => !prev)}
               className={`w-11 h-11 sm:w-10 sm:h-10 rounded-full transition-all duration-300 flex items-center justify-center border ${
                 useLightNav
                   ? 'text-white border-white/20 bg-white/10 hover:bg-white/20'
                   : 'text-[#111111] border-black/10 bg-black/5 hover:bg-black/10'
               }`}
+              ref={toggle}
+              aria-controls={menuOpen ? 'studio-navigation' : undefined}
               aria-label="Toggle navigation menu"
               aria-expanded={menuOpen}
             >
@@ -199,7 +230,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* Fullscreen Editorial Menu Drawer */}
       {menuOpen && (
-        <div
+        <nav ref={drawer} id="studio-navigation" aria-label="Main navigation"
           className={`fixed inset-0 z-[45] overflow-y-auto overscroll-contain backdrop-blur-2xl flex flex-col justify-between pt-28 pb-12 px-6 md:px-12 transition-colors duration-500 ${
             isDarkMode ? 'bg-[#0B0B0D]/95 text-white' : 'bg-white/95 text-[#111111]'
           }`}
@@ -275,7 +306,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
             </div>
           </div>
-        </div>
+        </nav>
       )}
     </>
   );

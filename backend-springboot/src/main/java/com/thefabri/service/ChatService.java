@@ -20,22 +20,17 @@ public class ChatService {
         String reply;
         ChatResponse.ActionPrompt action = null;
 
-        boolean website = query.contains("website") || query.matches(".*\\bsites?\\b.*");
-        boolean video = query.contains("video") || query.contains("film") || query.equals("ai");
-        if (query.contains("cost") || query.contains("price")) {
-            reply = "Choose a package that fits your goals. Tell us what you need, and we'll prepare a personalized quote with a clear scope and timeline.";
+        if (query.contains("website") || query.contains("cost") || query.contains("price")) {
+            reply = "Our Scoped Business Website is ₹20,000 ($250) delivered in 2-3 weeks with bespoke React/TypeScript code, mobile perfection, and SEO setup. Our complete Launch + Enquiries bundle (Website + AI Chatbot) is ₹23,000 ($290).";
             action = new ChatResponse.ActionPrompt("Book Website Project", "Website Development");
-        } else if (website && !video) {
-            reply = "A simple website typically takes 1 week and a custom website takes 1–2 weeks.";
-            action = new ChatResponse.ActionPrompt("Enquire About a Website", "Websites & Web Apps");
-        } else if (video && !website) {
-            reply = "We typically deliver a 60-second AI video within 1 week. Tell us what you need for a personalized quote with a clear scope and timeline.";
-            action = new ChatResponse.ActionPrompt("Enquire About AI Videos", "AI Videos");
-        } else if (query.contains("timeline") || query.contains("turnaround") || query.contains("how long") || query.contains("delivery") || (website && video)) {
-            reply = "We typically deliver AI videos within 1 week. A simple website takes 1 week and a custom website takes 1–2 weeks.";
+        } else if (query.contains("video") || query.contains("film") || query.contains("ai")) {
+            reply = "Our Scoped 60-second AI Video promo is ₹6,000 ($75) with 5-7 days turnaround, featuring cinematic diffusion scenes, licensed audio, and 9:16 vertical reels for social channels.";
+            action = new ChatResponse.ActionPrompt("Commission AI Video", "AI Video Production");
+        } else if (query.contains("timeline") || query.contains("turnaround") || query.contains("how long")) {
+            reply = "Standard web projects take 2 to 3 weeks. AI Video promos take 5-7 days. We follow a strict 4-phase methodology (Discover, Design, Develop, Deliver) with zero scope drift.";
         } else if (query.contains("start") || query.contains("contact") || query.contains("hire") || query.contains("talk")) {
             reply = "You can submit your project parameters directly in our inquiry form or send a message to our creative director on WhatsApp for immediate scope discussion.";
-            action = new ChatResponse.ActionPrompt("Start a Project", "General Inquiry");
+            action = new ChatResponse.ActionPrompt("Start Your Project", "General Inquiry");
         } else {
             reply = "The Fabri is an independent creative technology studio helping brands stand out through design, technology, and AI-powered storytelling.";
         }

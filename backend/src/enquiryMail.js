@@ -5,10 +5,12 @@ const mailbox = /^[^\s@<>,;:]+@[^\s@<>,;:]+\.[^\s@<>,;:]+$/;
 // Resolve the destination exclusively on the server. No form field can change
 // the envelope, subject or SMTP host. No transport is opened without opt-in.
 export function mailSettings(env = process.env) {
+  if (env.ENQUIRY_MAIL_ENABLED !== 'true') return null;
+  if (env.STUDIO_GMAIL_KEYCHAIN === 'true') return null;
   const to = env.STUDIO_ENQUIRY_TO?.trim();
   const from = env.SMTP_FROM?.trim();
   const port = Number(env.SMTP_PORT);
-  if (env.ENQUIRY_MAIL_ENABLED !== 'true' || !mailbox.test(to) || !mailbox.test(from) ||
+  if (!to || !from || !mailbox.test(to) || !mailbox.test(from) ||
       !env.SMTP_HOST || !env.SMTP_USER || !env.SMTP_PASS || ![465, 587].includes(port)) {
     return null;
   }

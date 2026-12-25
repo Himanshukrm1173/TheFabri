@@ -46,10 +46,10 @@ export function sampleGift(root: THREE.Group, ruby: THREE.Material,
         float twinkle = pow(max(0., sin(seed.y*55.+time*11.)), 7.);
         float size = .86 + 2.6*seed.z*seed.z + 1.55*twinkle;
         gl_PointSize = max(1., size*scale*(1.-.44*f));
-        vec3 foil = mix(vec3(1.,.48,.12),vec3(1.,.97,.76),seed.y);
-        vec3 red = mix(vec3(.77,.018,.19),vec3(1.,.35,.48),seed.z);
-        float flash = smoothstep(.91,1.,seed.x) + twinkle*.54;
-        vec3 colour = mix(mix(red,foil,gold),vec3(1.,.94,.7),min(1.,flash));
+        vec3 foil = mix(vec3(.65,.47,.21),vec3(.98,.92,.77),seed.y);
+        vec3 red = mix(vec3(.38,.04,.11),vec3(.84,.16,.26),seed.z);
+        float flash = smoothstep(.90,1.,seed.x) + twinkle*.58;
+        vec3 colour = mix(mix(red,foil,gold),vec3(.99,.94,.80),min(1.,flash));
         float alpha = smoothstep(-.04,.01,edge) * (1.-.55*f);
         alpha *= 1.-smoothstep(.77,.99,max(abs(gl_Position.x),abs(gl_Position.y)));
         tint = vec4(colour,alpha);

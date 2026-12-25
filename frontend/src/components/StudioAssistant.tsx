@@ -1,258 +1,170 @@
-import replies from '../../../backend/src/studio-replies.json';
-import { asksForWhatsApp, studioAvailability, whatsappDisplay, whatsappLink } from '../data/contact';
-import React, { useState, useRef, useEffect } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { useKnowledge, useChatReview } from '../utils/assistantKnowledge';
+import { whatsappLink } from '../data/contact';
+import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
+import { motion, AnimatePresence, useReducedMotion, MotionConfig } from 'framer-motion';
 import { ArrowUp, X, ArrowRight, ArrowUpRight, RotateCcw } from 'lucide-react';
-import { giftOrImageReply } from './gifts/assistant';
 import { FabriLogo } from './FabriLogo';
 import {
-  generateInHouseReplyAsync,
-  loadLearnedProfile,
-  saveLearnedProfile,
-  clearLearnedProfile,
-  learnFromMessage,
+  answerQuestion, briefFromChat, greeting, loadConversation, prompts, saveConversation, type Message,
 } from '../utils/inHouseAI';
-
-function studioContactReply(question: string) {
-  if (/\b(?:automation|automate|automated|automating|booking systems?|appointment reminders?|google sheets)\b/i.test(question)) {
-    return {
-      text: /\bwhats\s?app\b/i.test(question) ? replies.whatsappAutomation : replies.automation,
-      action: { label: 'Make Inquiry', serviceName: 'Business Automation' },
-    };
-  }
-  if (asksForWhatsApp(question) || /\b(?:your e-?mail|e-?mail address|response time|reply|respond|working hours|open on weekends)\b/i.test(question)) {
-    return { text: studioAvailability, whatsapp: whatsappLink() };
-  }
-}
 
 interface StudioAssistantProps {
   isOpen: boolean;
   onClose: () => void;
-  onSelectService: (service: string) => void;
+  onSelectService: (service: string, draft?: string) => void;
 }
-
-interface Message {
-  id: string;
-  sender: 'studio' | 'user';
-  text: string;
-  whatsapp?: string;
-  action?: {
-    label: string;
-    serviceName: string;
-  };
-}
-
-const StreamingText: React.FC<{ text: string; animateWords?: boolean }> = ({
-  text,
-  animateWords = true,
-}) => {
-  const reducedMotion = useReducedMotion();
-  const lines = text.split('\n');
-  let runningIdx = 0;
-
-  const renderSegment = (segment: string, keyPrefix: string) => {
-    const parts = segment.split(/(\*\*[^*]+\*\*)/g);
-    return parts.map((part, pIdx) => {
-      const isBold = part.startsWith('**') && part.endsWith('**');
-      const cleanPart = isBold ? part.slice(2, -2) : part;
-      const words = cleanPart.split(/(\s+)/);
-      return (
-        <span key={`${keyPrefix}-${pIdx}`} className={isBold ? 'font-semibold' : undefined}>
-          {words.map((word, wIdx) => {
-            // Preserve real spaces for copying, reading aloud and text selection.
-            if (reducedMotion || !animateWords || !word.trim()) return word;
-            const idx = runningIdx++;
-            return (
-              <motion.span
-                key={wIdx}
-                initial={{ opacity: 0, y: 4, filter: 'blur(2px)' }}
-                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                transition={{
-                  duration: 0.22,
-                  delay: Math.min(idx * 0.02, 0.75),
-                  ease: [0.16, 1, 0.3, 1],
-                }}
-                className="inline-block"
-              >
-                {word}
-              </motion.span>
-            );
-          })}
-        </span>
-      );
-    });
-  };
-
-  return (
-    <div className="space-y-1.5">
-      {lines.map((line, lIdx) =>
-        line.trim() === '' ? (
-          <div key={lIdx} className="h-1" />
-        ) : (
-          <div key={lIdx}>{renderSegment(line, `line-${lIdx}`)}</div>
-        )
-      )}
-    </div>
-  );
-};
 
 export const StudioAssistant: React.FC<StudioAssistantProps> = ({
-  isOpen,
-  onClose,
-  onSelectService,
+  isOpen, onClose, onSelectService,
 }) => {
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: '1',
-      sender: 'studio',
-      text: 'Welcome to The Fabri Assistant. Ask about websites, AI images, AI videos, design, business automation or personalised gifts.',
-    },
-  ]);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  const [saved] = useState(loadConversation);
+  const entries = useKnowledge(isOpen);
+  const review = useChatReview();
+  const [remember, setRemember] = useState(!!saved);
+  const [unavailable, setUnavailable] = useState(false);
+  const [messages, setMessages] = useState<Message[]>(saved ?? [greeting]);
   const [input, setInput] = useState('');
   const [responding, setResponding] = useState(false);
-  const [quickPrompts, setQuickPrompts] = useState<string[]>([
-    'Website timelines & scope',
-    'AI video turnaround',
-    'AI images for brands',
-    'The Fabri Gifts',
-    'Business Automation',
-    'How pricing works',
-  ]);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-
-  const handleReset = () => {
-    clearLearnedProfile();
-    setMessages([
-      {
-        id: '1',
-        sender: 'studio',
-        text: 'Welcome to The Fabri Assistant. Ask about websites, AI images, AI videos, design, business automation or personalised gifts.',
-      },
-    ]);
-    setQuickPrompts([
-      'Website timelines & scope',
-      'AI video turnaround',
-      'AI images for brands',
-      'The Fabri Gifts',
-      'Business Automation',
-      'How pricing works',
-    ]);
-  };
+  const [writing, setWriting] = useState<Message | null>(null);
+  const [partial, setPartial] = useState('');
+  const reduced = useReducedMotion();
+  const feed = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const composer = useRef<HTMLInputElement>(null);
+  const follow = useRef(true);
+  const request = useRef<AbortController | null>(null);
+  const busy = responding || !!writing;
+  const lang = [...messages].reverse().find(row => row.sender === 'studio')?.lang ?? 0;
+  const quickPrompts = prompts[lang];
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, responding]);
+    if (!saveConversation(remember ? messages : null)) {
+      if (remember) setRemember(false);
+      setUnavailable(true);
+    }
+  }, [messages, remember]);
+  useEffect(() => () => request.current?.abort(), []);
 
-  const handleSend = async (queryText?: string) => {
-    const textToSend = queryText || input;
-    if (!textToSend.trim()) return;
+  const handleReset = () => {
+    void review.forget();
+    request.current?.abort();
+    request.current = null;
+    saveConversation(null);
+    setRemember(false);
+    setMessages([greeting]);
+    setInput('');
+    setWriting(null);
+    setPartial('');
+    setResponding(false);
+    composer.current?.focus();
+  };
 
-    const userMsg: Message = {
-      id: Date.now().toString(),
-      sender: 'user',
-      text: textToSend,
+  useLayoutEffect(() => {
+    if (isOpen && follow.current && feed.current) feed.current.scrollTop = feed.current.scrollHeight;
+  }, [messages, responding, isOpen, partial]);
+
+  useEffect(() => {
+    if (!writing) return;
+    const chunks = writing.text.match(/\S+\s*/gu) ?? [];
+    let length = 0;
+    const finish = () => {
+      setMessages(prev => [...prev, writing]);
+      setWriting(null);
+      setPartial('');
     };
-
-    setMessages((prev) => [...prev, userMsg]);
-    if (!queryText) setInput('');
-    const answer = giftOrImageReply(textToSend) ?? studioContactReply(textToSend);
-    if (answer) {
-      setMessages(prev => [...prev, { id: String(Date.now() + 1), sender: 'studio', ...answer }]);
+    if (!isOpen || reduced) {
+      finish();
       return;
     }
+    // Paint one growing bubble. The final reply alone enters the accessible log.
+    const timer = window.setInterval(() => {
+      length += Math.max(2, Math.ceil(chunks.length / 28));
+      if (length >= chunks.length) {
+        window.clearInterval(timer);
+        finish();
+      } else setPartial(chunks.slice(0, length).join(''));
+    }, 50);
+    return () => window.clearInterval(timer);
+  }, [writing, reduced, isOpen]);
+
+  const handleSend = async (prompt?: string) => {
+    const text = (prompt ?? input).trim();
+    if (!text || busy || request.current) return;
+    follow.current = true;
+    const controller = new AbortController();
+    request.current = controller;
+    const permission = review.active.current;
+    const id = Date.now().toString();
+    setMessages(prev => [...prev, { id, sender: 'user', text, prompt: !!prompt }]);
+    if (!prompt) setInput('');
     setResponding(true);
-
-    const historyPayload = messages.slice(-6).map((m) => ({
-      sender: m.sender,
-      text: m.text,
-    }));
-    const updatedMemory = learnFromMessage(textToSend, loadLearnedProfile());
-    saveLearnedProfile(updatedMemory);
-
-    try {
-      const response = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: textToSend,
-          history: historyPayload,
-          memory: updatedMemory,
-        }),
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        if (data.learned) {
-          saveLearnedProfile(data.learned);
-        }
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: (Date.now() + 1).toString(),
-            sender: 'studio',
-            text: data.reply,
-            action: data.action || undefined,
-          },
-        ]);
-        if (Array.isArray(data.followUps) && data.followUps.length > 0) {
-          setQuickPrompts(data.followUps);
-        }
-        setResponding(false);
-        return;
-      }
-    } catch {
-      // Fallback to in-house Studio Engine
-    }
-
-    const aiResult = await generateInHouseReplyAsync(textToSend, historyPayload, updatedMemory);
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: (Date.now() + 1).toString(),
-        sender: 'studio',
-        text: aiResult.reply,
-        action: aiResult.action,
-      },
+    composer.current?.focus({ preventScroll: true });
+    const [answer] = await Promise.all([
+      answerQuestion(text, messages, id + '-reply', controller.signal, entries),
+      reduced ? null : new Promise(resolve => window.setTimeout(resolve, 320)),
     ]);
-    if (aiResult.followUps && aiResult.followUps.length > 0) {
-      setQuickPrompts(aiResult.followUps);
-    }
+    if (controller.signal.aborted) return;
+    void review.share(permission, text, answer);
+    request.current = null;
     setResponding(false);
+    if (reduced) setMessages(prev => [...prev, answer]);
+    else setWriting(answer);
   };
 
   useEffect(() => {
     if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+    const previous = document.activeElement;
+    follow.current = true;
+    composer.current?.focus({ preventScroll: true });
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeRef.current();
+      if (event.key !== 'Tab' || !panel.current) return;
+      const controls = panel.current.querySelectorAll<HTMLElement>('button:enabled, a[href], input:enabled');
+      const first = controls[0], last = controls[controls.length - 1];
+      if (!panel.current.contains(document.activeElement) || document.activeElement === (event.shiftKey ? first : last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first)?.focus();
+      }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      const launcher = Array.from(document.querySelectorAll<HTMLElement>('[aria-label="Open The Fabri Assistant"]'))
+        .find(button => button.getClientRects().length);
+      const trigger = previous instanceof HTMLElement && previous !== document.body && previous.isConnected ? previous : launcher;
+      trigger?.focus({ preventScroll: true });
+    };
+  }, [isOpen]);
 
   return (
+    <MotionConfig reducedMotion="user">
     <AnimatePresence>
       {isOpen && (
         <motion.div
+          ref={panel}
           role="dialog"
           aria-modal="true"
+          data-studio-chat=""
           aria-label="The Fabri Assistant"
-          initial={{ opacity: 0, y: 36, scale: 0.88, filter: 'blur(10px)' }}
+          initial={reduced ? false : { opacity: 0, y: 36, scale: 0.88, filter: 'blur(10px)' }}
           animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
-          exit={{ opacity: 0, y: 24, scale: 0.9, filter: 'blur(8px)' }}
+          exit={reduced ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.9, filter: 'blur(8px)' }}
           transition={{ type: 'spring', stiffness: 320, damping: 26, mass: 0.85 }}
           style={{ transformOrigin: 'bottom right' }}
-          className="fixed bottom-5 right-4 sm:right-5 z-50 w-[calc(100vw-2rem)] sm:w-[410px] h-[575px] max-h-[calc(100dvh-2.5rem)] rounded-3xl apple-glass shadow-[0_32px_90px_rgba(0,0,0,0.38)] border border-black/10 dark:border-white/15 flex flex-col overflow-hidden text-[#111111] dark:text-[#F4F3EF]"
+          className="fixed bottom-5 right-4 sm:right-5 z-[65] w-[calc(100vw-2rem)] sm:w-[410px] h-[620px] max-h-[calc(100dvh-2.5rem)] rounded-3xl bg-[#faf9f6]/95 dark:bg-[#111114]/95 backdrop-blur-2xl shadow-[0_32px_90px_rgba(0,0,0,0.38)] border border-black/10 dark:border-white/15 flex flex-col overflow-hidden text-[#111111] dark:text-[#F4F3EF]"
         >
           {/* Top Kinetic Accent Line */}
           <motion.div
             aria-hidden="true"
-            animate={{ x: ['-40%', '120%'] }}
+            animate={reduced ? undefined : { x: ['-40%', '120%'] }}
             transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
             className="h-[2px] w-1/2 bg-gradient-to-r from-transparent via-[#7B1427] dark:via-[#D4AF6A] to-transparent opacity-80 shrink-0"
           />
 
           {/* Editorial Glass Header */}
-          <div className="px-3 sm:px-5 py-4 border-b border-black/10 dark:border-white/10 flex items-center justify-between">
+          <div className="px-3 sm:px-5 py-3 border-b border-black/10 dark:border-white/10 flex items-center justify-between">
             <div className="flex items-center gap-2 sm:gap-3">
               <motion.div
                 whileHover={{ rotate: 12, scale: 1.06 }}
@@ -261,7 +173,7 @@ export const StudioAssistant: React.FC<StudioAssistantProps> = ({
               >
                 <motion.span
                   aria-hidden="true"
-                  animate={{ rotate: 360 }}
+                  animate={reduced ? undefined : { rotate: 360 }}
                   transition={{ duration: 12, repeat: Infinity, ease: 'linear' }}
                   className="absolute -inset-1 rounded-full border border-dashed border-[#7B1427]/35 dark:border-[#D4AF6A]/45"
                 />
@@ -277,7 +189,7 @@ export const StudioAssistant: React.FC<StudioAssistantProps> = ({
                     {[0.4, 0.9, 0.6, 1].map((h, i) => (
                       <motion.span
                         key={i}
-                        animate={{ scaleY: responding ? [0.3, 1, 0.35, h] : [h * 0.6, h, h * 0.5, h * 0.6] }}
+                        animate={reduced ? undefined : { scaleY: responding ? [0.3, 1, 0.35, h] : [h * 0.6, h, h * 0.5, h * 0.6] }}
                         transition={{
                           duration: responding ? 0.6 : 1.8,
                           repeat: Infinity,
@@ -297,18 +209,10 @@ export const StudioAssistant: React.FC<StudioAssistantProps> = ({
             </div>
 
             <div className="flex items-center gap-1.5">
-              <button
-                onClick={handleReset}
-                aria-label="Reset conversation"
-                title="New conversation"
-                className="w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-ink-600 dark:text-white/70 flex items-center justify-center transition"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-              </button>
               <a
                 href={whatsappLink()}
-                title={`WhatsApp ${whatsappDisplay}`}
-                aria-label={`WhatsApp ${whatsappDisplay}`}
+                title="WhatsApp"
+                aria-label="WhatsApp"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-2.5 py-1 rounded-full text-[10px] font-mono uppercase tracking-wider border border-black/10 dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10 transition inline-flex items-center gap-1"
@@ -326,12 +230,47 @@ export const StudioAssistant: React.FC<StudioAssistantProps> = ({
             </div>
           </div>
 
-          {/* Message Feed */}
-          <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4 hide-scrollbar">
-            {messages.map((msg) => (
+          <div className="flex justify-between items-center px-4 border-b border-black/10 dark:border-white/10 text-xs">
+            <label className="flex gap-2 py-2.5 items-center cursor-pointer">
+              <input type="checkbox" checked={remember} disabled={unavailable} className="accent-[#b61b2b] h-4 w-4"
+                onChange={event => setRemember(event.target.checked)} />
+              Remember Me
+            </label>
+            <button type="button" className="inline-flex items-center gap-1 py-2.5" onClick={handleReset}>
+              <RotateCcw size={13} /> Clear History
+            </button>
+          </div>
+          {(entries || review.canErase || review.notice) && (
+            <div className="px-4 py-2 text-xs border-b border-black/10 dark:border-white/10">
+              {entries && <label className="flex gap-2 items-start cursor-pointer">
+                <input type="checkbox" checked={review.sharing} disabled={review.clearing}
+                  className="accent-[#b61b2b] h-4 w-4 shrink-0" onChange={e => review.toggle(e.target.checked)} />
+                <span>Share new messages and replies with the founders for 90 days to improve answers. Leave out private details.</span>
+              </label>}
+              {review.canErase && <button type="button" disabled={review.clearing} className="underline mt-1"
+                onClick={() => void review.forget()}>{review.clearing ? 'Deleting…' : 'Delete shared copy from this tab'}</button>}
+              <span role="status" className="block">{review.notice}</span>
+            </div>
+          )}
+          {(remember || unavailable) && (
+            <p className="text-xs px-4 pt-2" role="status">
+              {unavailable ? 'Browser storage is unavailable. Remember Me is off.' : 'This browser remembers your last 40 messages. Turn off to forget them.'}
+            </p>
+          )}
+
+          <div ref={feed} role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions"
+            onScroll={event => {
+              const el = event.currentTarget;
+              follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 44;
+            }}
+            className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-5 py-4 space-y-4 hide-scrollbar">
+            <div className="contents">
+            {(writing ? [...messages, writing] : messages).map((msg, index) => (
               <motion.div
-                key={msg.id}
-                initial={{ opacity: 0, y: 14, scale: 0.96 }}
+                key={msg.id + (msg === writing ? "-typing" : "")}
+                lang={msg.lang === 1 ? "hi" : msg.lang === 2 ? "hi-Latn" : "en"}
+                aria-hidden={msg === writing || undefined}
+                initial={reduced || msg.sender === "studio" ? false : { opacity: 0, y: 14, scale: 0.96 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={{ type: 'spring', stiffness: 360, damping: 26 }}
                 className={`flex flex-col ${msg.sender === 'user' ? 'items-end' : 'items-start'}`}
@@ -341,32 +280,31 @@ export const StudioAssistant: React.FC<StudioAssistantProps> = ({
                 </span>
 
                 <div
-                  className={`max-w-[86%] rounded-2xl px-4 py-3 text-xs sm:text-[13px] leading-relaxed ${
+                  className={`max-w-[92%] whitespace-pre-line [overflow-wrap:anywhere] rounded-2xl px-4 py-3 text-xs sm:text-[13px] leading-relaxed ${
                     msg.sender === 'user'
                       ? 'bg-[#111111] text-white dark:bg-[#F4F3EF] dark:text-[#111111] font-medium rounded-br-sm shadow-sm'
                       : 'bg-white/75 dark:bg-white/[0.08] text-[#111111] dark:text-[#F4F3EF] rounded-bl-sm border border-black/[0.07] dark:border-white/10 shadow-sm'
                   }`}
                 >
-                  {msg.whatsapp ? (
+                  {msg === writing ? partial : msg.whatsapp ? (
                     <>
                       <p className="mb-2">{msg.text}</p>
-                      <a href={msg.whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex flex-col gap-1">
-                        <span>Message us on WhatsApp</span>
-                        <span className="whitespace-nowrap font-semibold underline underline-offset-2">{whatsappDisplay}</span>
+                      <a href={msg.whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold underline underline-offset-2">
+                        <span>WhatsApp</span>
+                        <ArrowUpRight className="w-3 h-3" />
                       </a>
                     </>
-                  ) : msg.sender === 'studio' ? (
-                    <StreamingText text={msg.text} animateWords={msg.id !== '1'} />
+
                   ) : (
-                    msg.text
+                    msg.id === greeting.id ? entries?.greeting.answers[0] ?? msg.text : msg.text
                   )}
                 </div>
 
-                {msg.action && (
+                {msg !== writing && msg.action && (
                   <motion.button
-                    initial={{ opacity: 0, y: 6 }}
+                    initial={reduced ? false : { opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.25, duration: 0.3 }}
+                    transition={reduced ? { duration: 0 } : { delay: 0.25, duration: 0.3 }}
                     whileHover={{ scale: 1.04, x: 2 }}
                     whileTap={{ scale: 0.97 }}
                     onClick={() => {
@@ -374,10 +312,10 @@ export const StudioAssistant: React.FC<StudioAssistantProps> = ({
                         window.location.assign('/gifts');
                         return;
                       }
-                      onSelectService(msg.action!.serviceName);
+                      onSelectService(msg.action!.serviceName, briefFromChat(messages.slice(0, index), msg.action!.serviceName));
                       onClose();
                     }}
-                    className="mt-2 text-[11px] font-mono font-semibold text-[#7B1427] dark:text-[#D4AF6A] hover:underline inline-flex items-center gap-1.5 bg-[#7B1427]/8 dark:bg-[#D4AF6A]/10 px-3.5 py-1.5 rounded-full border border-[#7B1427]/15 dark:border-[#D4AF6A]/25 transition"
+                    className="mt-2 min-h-11 text-xs font-mono font-semibold text-[#7B1427] dark:text-[#D4AF6A] hover:underline inline-flex items-center gap-1.5 bg-[#7B1427]/8 dark:bg-[#D4AF6A]/10 px-3.5 py-1.5 rounded-full border border-[#7B1427]/15 dark:border-[#D4AF6A]/25 transition"
                   >
                     <span>{msg.action.label}</span>
                     <ArrowRight className="w-3 h-3" />
@@ -386,8 +324,10 @@ export const StudioAssistant: React.FC<StudioAssistantProps> = ({
               </motion.div>
             ))}
 
+            </div>
             {responding && (
               <motion.div
+                aria-hidden="true"
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 className="flex items-center gap-2 text-[11px] font-mono text-ink-500 dark:text-white/60 px-2 py-1.5"
@@ -404,21 +344,22 @@ export const StudioAssistant: React.FC<StudioAssistantProps> = ({
                 </div>
               </motion.div>
             )}
-            <div ref={messagesEndRef} />
+
           </div>
 
           {/* Quick Topics */}
-          <div className="px-4 py-2.5 border-t border-black/[0.06] dark:border-white/[0.08] flex gap-1.5 overflow-x-auto hide-scrollbar">
+          <div className="shrink-0 px-4 py-2.5 border-t border-black/[0.06] dark:border-white/[0.08] flex gap-1.5 overflow-x-auto hide-scrollbar">
             {quickPrompts.map((q, idx) => (
               <motion.button
                 key={idx}
-                initial={{ opacity: 0, y: 6 }}
+                initial={reduced ? false : { opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.1 + idx * 0.05, duration: 0.25 }}
+                transition={reduced ? { duration: 0 } : { delay: 0.1 + idx * 0.05, duration: 0.25 }}
                 whileHover={{ scale: 1.04, y: -1 }}
                 whileTap={{ scale: 0.96 }}
+                disabled={busy}
                 onClick={() => handleSend(q)}
-                className="text-[11px] font-mono whitespace-nowrap px-3 py-1.5 rounded-full bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/10 text-ink-700 dark:text-white/85 hover:bg-black/[0.08] dark:hover:bg-white/15 transition"
+                className="min-h-10 text-xs font-mono whitespace-nowrap px-3 py-1.5 rounded-full bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/10 text-ink-700 dark:text-white/85 hover:bg-black/[0.08] dark:hover:bg-white/15 transition"
               >
                 {q}
               </motion.button>
@@ -436,14 +377,17 @@ export const StudioAssistant: React.FC<StudioAssistantProps> = ({
             >
               <input
                 type="text"
-                placeholder="Ask about scope, timelines, or AI videos..."
+                ref={composer}
+                aria-label="Ask The Fabri Assistant"
+                maxLength={1500}
+                placeholder={["Ask about your project…", "प्रोजेक्ट के बारे में पूछें…", "Project ke baare mein poochhiye…"][lang]}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                className="flex-1 bg-transparent focus:outline-none text-xs sm:text-sm text-[#111111] dark:text-white placeholder:text-ink-400 dark:placeholder:text-white/40"
+                className="min-w-0 flex-1 bg-transparent focus:outline-none text-base sm:text-sm text-[#111111] dark:text-white placeholder:text-ink-400 dark:placeholder:text-white/40"
               />
               <motion.button
                 type="submit"
-                disabled={!input.trim()}
+                disabled={!input.trim() || busy}
                 aria-label="Send message"
                 whileHover={{ scale: 1.08 }}
                 whileTap={{ scale: 0.92 }}
@@ -456,5 +400,6 @@ export const StudioAssistant: React.FC<StudioAssistantProps> = ({
         </motion.div>
       )}
     </AnimatePresence>
+    </MotionConfig>
   );
 };

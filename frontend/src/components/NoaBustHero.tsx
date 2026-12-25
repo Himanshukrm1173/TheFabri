@@ -848,12 +848,16 @@ export const NoaBustHero: React.FC = () => {
     const onMouseMove = (e: MouseEvent) => handlePointer(e.clientX, e.clientY, false);
     const onPointerDown = (e: PointerEvent) =>
       handlePointer(e.clientX, e.clientY, e.pointerType === 'touch');
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches[0]) handlePointer(e.touches[0].clientX, e.touches[0].clientY, true);
+    };
     const onMouseLeave = () => {
       hasPointer = false;
     };
 
     window.addEventListener('mousemove', onMouseMove, { passive: true });
     window.addEventListener('pointerdown', onPointerDown, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
     document.addEventListener('mouseleave', onMouseLeave);
 
     const onResize = () => {
@@ -973,6 +977,7 @@ export const NoaBustHero: React.FC = () => {
       stop();
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('touchmove', onTouchMove);
       document.removeEventListener('mouseleave', onMouseLeave);
       window.removeEventListener('resize', onResize);
 

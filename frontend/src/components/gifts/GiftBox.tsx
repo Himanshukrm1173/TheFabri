@@ -7,58 +7,78 @@ import { dustField, sampleGift } from './parcelDust';
 type Props = { open: boolean; reducedMotion: boolean; snapKey?: string | number };
 type Point = [number, number, number];
 
-// Keep the illustration in the same space while WebGL starts, or if it is unavailable.
+// Editorial luxury fallback illustration matching The Fabri obsidian, burgundy, and champagne-gold finish.
 function GiftIllustration({ open, reducedMotion }: Props) {
-  const transition = reducedMotion ? 'none' : 'transform .82s cubic-bezier(.27,.01,.19,1)';
-  const fade = { opacity: Number(open), transition: reducedMotion ? 'none' : 'opacity .5s ease' };
+  const transition = reducedMotion ? 'none' : 'transform .85s cubic-bezier(.16,1,.3,1)';
+  const fade = { opacity: Number(open), transition: reducedMotion ? 'none' : 'opacity .55s ease' };
   const id = useId().replace(/:/g, '');
   const paint = (key: string) => `url(#${id}-${key})`;
   return (
     <svg viewBox="0 0 500 460" width="100%" height="100%" aria-hidden>
       <defs>
-        <linearGradient id={id + '-red'} x2=".8" y2="1">
-          <stop stopColor="#ff6681"/><stop offset=".3" stopColor="#ef1647"/><stop offset="1" stopColor="#940023"/>
+        <radialGradient id={id + '-shadow'}>
+          <stop offset="0" stopColor="#040203" stopOpacity=".72"/>
+          <stop offset=".6" stopColor="#080306" stopOpacity=".32"/>
+          <stop offset="1" stopColor="#080306" stopOpacity="0"/>
+        </radialGradient>
+        <linearGradient id={id + '-box-front'} x1="0" y1="0" x2="1" y2="1">
+          <stop stopColor="#85152C"/><stop offset=".45" stopColor="#5B0C1D"/><stop offset="1" stopColor="#26050D"/>
         </linearGradient>
-        <linearGradient id={id + '-side'} x2="1" y2="1">
-          <stop stopColor="#c50032"/><stop offset="1" stopColor="#5c0825"/>
+        <linearGradient id={id + '-box-side'} x1="0" y1="0" x2="1" y2="1">
+          <stop stopColor="#420915"/><stop offset="1" stopColor="#160308"/>
         </linearGradient>
-        <linearGradient id={id + '-silk'} x2="1" y2=".15">
-          <stop stopColor="#be652a"/><stop offset=".23" stopColor="#ffcb7b"/><stop offset=".6" stopColor="#fff5d4"/><stop offset="1" stopColor="#e78a32"/>
+        <linearGradient id={id + '-box-top'} x1="0" y1="0" x2="1" y2="1">
+          <stop stopColor="#9A1B35"/><stop offset=".55" stopColor="#650E21"/><stop offset="1" stopColor="#350712"/>
+        </linearGradient>
+        <linearGradient id={id + '-silk'} x1="0" y1="0" x2="1" y2=".2">
+          <stop stopColor="#6E5123"/><stop offset=".24" stopColor="#C9A25B"/><stop offset=".55" stopColor="#FAF0D7"/><stop offset=".8" stopColor="#B88E45"/><stop offset="1" stopColor="#5F431B"/>
+        </linearGradient>
+        <linearGradient id={id + '-silk-dark'} x1="0" y1="0" x2="1" y2="1">
+          <stop stopColor="#8D6A32"/><stop offset=".5" stopColor="#D6B26B"/><stop offset="1" stopColor="#523917"/>
         </linearGradient>
         <radialGradient id={id + '-light'}>
-          <stop stopColor="#fffce5"/><stop offset=".3" stopColor="#ffb553"/><stop offset="1" stopColor="#ff6f22" stopOpacity="0"/>
+          <stop stopColor="#FFF8E6" stopOpacity=".92"/><stop offset=".34" stopColor="#D4AF6A" stopOpacity=".58"/><stop offset=".7" stopColor="#7B1427" stopOpacity=".24"/><stop offset="1" stopColor="#09090B" stopOpacity="0"/>
         </radialGradient>
-        <path id={id + '-star'} d="M0 -15 Q2 -2 11 0 Q2 2 0 15 Q-2 2 -11 0 Q-2 -2 0 -15" fill="#ffe8aa"/>
+        <path id={id + '-star'} d="M0 -13 Q1.2 -1.2 9 0 Q1.2 1.2 0 13 Q-1.2 1.2 -9 0 Q-1.2 -1.2 0 -13" fill="#F2DBA8"/>
       </defs>
-      <g style={{ transition, transform: open ? 'none' : 'translateY(-40px)' }}>
-        <path d="M96 254L287 221L404 256L212 297Z" fill="#ff9c54"/>
-        <ellipse style={fade} cx="249" cy="244" rx="186" ry="94" fill={paint('light')}/>
-        <path d="M96 254L212 297V432L96 381Z" fill={paint('side')}/>
-        <path d="M212 297L404 256V384L212 432Z" fill={paint('red')}/>
-        <path d="M141 270L165 279V412L141 401ZM291 280L329 272V403L291 413Z" fill={paint('silk')}/>
-        <g style={{ transition, transformOrigin: '250px 245px', transform: open ? 'translate(-12px, -99px) rotate(-8deg)' : 'none' }}>
-          <path d="M84 212L282 178L414 213L209 257Z" fill={paint('red')}/>
-          <path d="M84 212L209 257V303L84 255Z" fill={paint('side')}/>
-          <path d="M209 257L414 213V258L209 303Z" fill={paint('red')}/>
+      <ellipse cx="250" cy="408" rx="164" ry="42" fill={paint('shadow')}/>
+      <g style={{ transition, transform: open ? 'none' : 'translateY(-32px)' }}>
+        <path d="M96 254L287 221L404 256L212 297Z" fill="#1C060C"/>
+        <path d="M112 256L284 226L388 256L214 291Z" fill="#350914" stroke="#A67E36" strokeWidth="1" opacity=".82"/>
+        <path d="M126 259L283 232L374 258L216 287Z" fill="#120307"/>
+        <ellipse style={fade} cx="249" cy="240" rx="158" ry="74" fill={paint('light')} opacity=".55"/>
+        <path d="M96 254L212 297V428L96 377Z" fill={paint('box-side')}/>
+        <path d="M212 297L404 256V382L212 428Z" fill={paint('box-front')}/>
+        <path d="M212 297L404 256" stroke="#B63952" strokeWidth="1" opacity=".45"/>
+        <path d="M141 270L165 279V408L141 397Z" fill={paint('silk-dark')}/>
+        <path d="M291 280L329 272V400L291 410Z" fill={paint('silk')}/>
+        <g style={{ transition, transformOrigin: '250px 245px', transform: open ? 'translate(-12px, -96px) rotate(-7deg)' : 'none' }}>
+          <path d="M84 212L282 178L414 213L209 257Z" fill={paint('box-top')}/>
+          <path d="M84 212L209 257V301L84 253Z" fill={paint('box-side')}/>
+          <path d="M209 257L414 213V256L209 301Z" fill={paint('box-front')}/>
+          <path d="M84 212L209 257L414 213" fill="none" stroke="#D9687E" strokeWidth="1" opacity=".35"/>
           <g fill={paint('silk')}>
-            <path d="M131 229L157 238L362 199L333 192ZM169 197L291 239V286L331 276V231L209 190ZM131 229L157 238V283L131 273Z"/>
-            {[1,-1].map(s => <path key={s} transform={`translate(247 208) scale(${s} 1)`} fillRule="evenodd" d="M0 3C-83 23 -137 -55 -97 -77C-65 -96 -18 -50 0 3M-11 -8C-76 1 -112 -44 -88 -56C-65 -65 -33 -37 -11 -8"/>)}
-            <path d="M238 206C168 186 109 191 109 281L124 267L144 281C121 211 180 217 238 221Z"/>
-            <rect x="225" y="189" width="43" height="34" rx="12"/>
+            <path d="M131 229L157 238L362 199L333 192ZM169 197L291 239V284L331 274V231L209 190ZM131 229L157 238V281L131 271Z"/>
+            {[1, -1].map(s => (
+              <path key={s} transform={`translate(247 208) scale(${s} 1)`} fillRule="evenodd" d="M0 3C-80 22 -130 -52 -92 -74C-62 -92 -18 -48 0 3M-12 -8C-73 1 -106 -42 -84 -54C-62 -63 -32 -35 -12 -8"/>
+            ))}
+            <path d="M238 206C168 186 112 192 114 274L129 262L147 274C126 211 180 217 238 221Z"/>
+            <rect x="225" y="189" width="43" height="33" rx="11"/>
           </g>
         </g>
-        <path style={fade} d="M250 258C238 241 204 228 217 209Q233 195 250 214Q268 196 282 209C296 228 264 242 250 258" fill={paint('red')}/>
+        <g style={fade}>
+          <use href={'#' + id + '-star'} x="250" y="216" transform="scale(1.1)"/>
+        </g>
       </g>
-      <use href={'#' + id + '-star'} x="63" y="189"/>
-      <use href={'#' + id + '-star'} x="440" y="83"/>
-      <use href={'#' + id + '-star'} x="420" y="312"/>
-      <use href={'#' + id + '-star'} x="147" y="47"/>
+      <use href={'#' + id + '-star'} x="68" y="186"/>
+      <use href={'#' + id + '-star'} x="434" y="88"/>
+      <use href={'#' + id + '-star'} x="418" y="308"/>
+      <use href={'#' + id + '-star'} x="148" y="52" transform="scale(.75)"/>
     </svg>
   );
 }
 
-// Hand-lit lacquer and satin. View-space studio strips give the ribbon moving
-// reflections without loading an environment map or generating a PMREM on phones.
+// Studio-lit brushed champagne silk, velvet-lacquer box paper, and faceted crystal shaders.
 function finish(satin: boolean, scatter: THREE.IUniform<number>, interior = false) {
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
@@ -82,47 +102,85 @@ function finish(satin: boolean, scatter: THREE.IUniform<number>, interior = fals
       uniform bool interior;
       ${dustField}
       float strip(float a, float spread) { return exp(-a*a*spread); }
+      float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
       void main() {
         float edge = scatter > 0. ? dustEdge(P) : -1.;
         if (edge > 0.) discard;
         vec3 n = normalize(N) * (gl_FrontFacing ? 1. : -1.);
-        vec3 r = reflect(vec3(0.,0.,-1.), n);
-        float key = dot(n, normalize(vec3(-.5,.72,.8)));
-        float rim = pow(1.-max(0.,n.z),3.);
-        float line = r.x + P.x*.19 - P.y*.08;
-        float shine = strip(line+.56, 14.) + strip(line-.79, 100.) * .8;
+        vec3 V = normalize(-P);
+        // Subtle tactile micro-grain normal perturbation for suede/velvet vs silk weave
+        float micro = hash(floor(model * (satin ? 180. : 95.))) - .5;
+        n = normalize(n + vec3(micro * (satin ? .025 : .045), micro * .03, 0.));
+
+        vec3 L1 = normalize(vec3(-.56, .78, .64)); // Warm overhead softbox key
+        vec3 L2 = normalize(vec3(.78, .22, .52));  // Crisp obsidian studio fill
+        vec3 L3 = normalize(vec3(.12, .85, -.52)); // Back champagne rim highlight
+
+        float key = max(0., dot(n, L1));
+        float wrapKey = clamp((dot(n, L1) + .42) / 1.42, 0., 1.);
+        float fill = max(0., dot(n, L2));
+        float backRim = pow(max(.0001, 1. - max(0., dot(n, V))), 3.2) * (.45 + .55 * max(0., dot(n, L3)));
+
+        vec3 H1 = normalize(L1 + V);
+        vec3 H2 = normalize(L2 + V);
+        vec3 r = reflect(-V, n);
+        float line = r.x + P.x * .16 - P.y * .07;
+        float softbox = strip(line + .48, 12.) + strip(line - .72, 65.) * .75;
+
         vec3 col;
         if (satin) {
-          float band = .5 + .5*sin(7.0*r.y + 2.1*P.y + 2.*P.x);
-          float glow = .49 + key*.18 + r.y*.12 + .14*sin(6.*line+2.*r.y)
-            + .19*band + .29*shine + rim*.23 + .16*sin(P.y*4. + P.x*1.3);
-          glow -= .25 * smoothstep(.08,.25,abs(model.x * n.x + model.z * n.z)) * (1.-n.z);
-          col = mix(vec3(.46,.15,.035), vec3(1.,.69,.30),smoothstep(.05,.7,glow));
-          col = mix(col, vec3(1.,.98,.85), smoothstep(.65,1.19,glow));
+          // Brushed champagne-gold anisotropic silk weave
+          float weave = .5 + .5 * sin(85. * model.x + 85. * model.z + 18. * model.y);
+          float sheen = .34 + wrapKey * .36 + fill * .16 + softbox * .32 + backRim * .35;
+          float aniso = pow(max(.0001, dot(n, H1)), 28.) * .75 + pow(max(.0001, dot(n, H2)), 18.) * .25;
+          float fold = .16 * sin(7.2 * r.y + 2.3 * P.y + 1.8 * P.x);
+          float shade = clamp(sheen + fold + (weave - .5) * .04, 0., 1.15);
+          shade -= .22 * smoothstep(.08, .25, abs(model.x * n.x + model.z * n.z)) * (1. - max(0., n.z));
+          vec3 darkBronze = vec3(.22, .15, .06);
+          vec3 midGold    = vec3(.68, .51, .24);
+          vec3 champGold  = vec3(.93, .81, .56);
+          vec3 specular   = vec3(1., .97, .89);
+          col = mix(darkBronze, midGold, smoothstep(.06, .48, shade));
+          col = mix(col, champGold, smoothstep(.42, .88, shade));
+          col += specular * (aniso * .85 + softbox * .22);
         } else {
-          float light = .2 + key*.67 + .36*model.y - .13*P.x
-            + .27*strip(P.x+1.4-P.y*.28,2.) + .09*strip(P.x-.3+P.y*.6,12.);
-          col = mix(vec3(.34,.006,.105),vec3(1.,.055,.225),clamp(light,.0,1.));
-          col += vec3(.3,.11,.09)*shine*.64 + vec3(.4,.13,.11)*rim;
-          col += vec3(.62,.47,.37)*pow(max(0.,dot(r,normalize(vec3(-.7,.9,.25)))),14.);
-          col += vec3(.22,.12,.12)*strip(r.y-.94,95.);
-          col += vec3(.24,.1,.065)*strip(P.x+1.45-.26*P.y,13.)*max(key,0.);
+          // Tactile dark obsidian-burgundy luxury suede paper
+          float spec = pow(max(.0001, dot(n, H1)), 16.) * .16 + pow(max(.0001, dot(n, H2)), 10.) * .08;
+          float studioGrad = clamp(.14 + wrapKey * .62 + fill * .18 + .18 * clamp(model.y, -1., 1.), 0., 1.);
+          vec3 deepObsidian = vec3(.08, .015, .03);
+          vec3 richBurgundy = vec3(.44, .055, .135);
+          vec3 crimsonSilk  = vec3(.68, .11, .22);
+          col = mix(deepObsidian, richBurgundy, smoothstep(.08, .65, studioGrad));
+          col = mix(col, crimsonSilk, smoothstep(.58, 1., studioGrad));
+          col += vec3(.86, .71, .45) * (backRim * .28 + spec * .65);
+          col += vec3(.92, .25, .36) * (pow(max(.0001, 1. - max(0., dot(n, V))), 4.) * .18);
+          col += vec3(.95, .82, .56) * softbox * .09 * max(key, 0.);
         }
-        if (interior) col = vec3(1.,.714,.43);
-        col = mix(col,vec3(1.,.8,.44),smoothstep(-.046,0.,edge)*.93);
-        float grain = fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711,.00584))));
-        gl_FragColor = vec4(col + (grain - .5)*.027,1.);
+
+        if (interior) {
+          // Deep recessed dark burgundy-obsidian velvet lining with subtle inner wall AO & silk fold sheen
+          float wallShadow = smoothstep(1.32, .35, abs(model.x)) * smoothstep(1.12, .30, abs(model.z));
+          float velvetSheen = smoothstep(.85, .0, length(model.xz)) * (.45 + .55 * clamp(wrapKey, 0., 1.));
+          vec3 deepVelvet = vec3(.06, .01, .022);
+          vec3 innerPlush = vec3(.28, .038, .095);
+          col = mix(deepVelvet, innerPlush, wallShadow * .85);
+          col += vec3(.58, .42, .20) * velvetSheen * .16;
+          col += vec3(.75, .20, .30) * backRim * .12 * wallShadow;
+        }
+
+        col = mix(col, vec3(.90, .74, .44), smoothstep(-.046, 0., edge) * .9);
+        float dither = fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584))));
+        gl_FragColor = vec4(col + (dither - .5) * .018, 1.);
       }`,
   });
 }
 
-// Sweep a curved strip of fabric along a spline. Vary the twist and crown across
-// the strip so the loops have real folds and a rounded selvage in silhouette.
+// Sweep a curved strip of fabric along a spline with graceful silk crown & fold twist.
 function fabric(path: Point[], width: number, axis: Point, twist = 0) {
   const curve = new THREE.CatmullRomCurve3(path.map(p => new THREE.Vector3(...p)));
   const positions: number[] = [];
   const indices: number[] = [];
-  const rows = 56, cols = 12;
+  const rows = 60, cols = 12;
   for (let i = 0; i <= rows; i++) {
     const t = i / rows;
     const centre = curve.getPointAt(t);
@@ -133,12 +191,12 @@ function fabric(path: Point[], width: number, axis: Point, twist = 0) {
     const up = new THREE.Vector3().crossVectors(tangent, across);
     for (let j = 0; j <= cols; j++) {
       const u = j / cols * 2 - 1;
-      const height = (1 - u * u) * .074 + .016 * Math.cos(u * 6 + t * 7) - .026 * u ** 10;
+      const height = (1 - u * u) * .076 + .016 * Math.cos(u * 6 + t * 7) - .026 * u ** 10;
       const v = centre.clone().addScaledVector(across, u * width * (.38 + .12 * Math.sin(t * Math.PI)))
         .addScaledVector(up, width * height);
       positions.push(v.x, v.y, v.z);
       const k = i * (cols + 1) + j;
-      if (i && j) indices.push(k-cols-2, k-1, k, k-cols-2, k, k-cols-1);
+      if (i && j) indices.push(k - cols - 2, k - 1, k, k - cols - 2, k, k - cols - 1);
     }
   }
   const geometry = new THREE.BufferGeometry();
@@ -148,27 +206,31 @@ function fabric(path: Point[], width: number, axis: Point, twist = 0) {
   return geometry;
 }
 
-function ornament(heart: boolean) {
+// Refined 4-point Atelier Studio Glint (slender beveled architectural prism instead of cartoon heart/star).
+function atelierSpark(slender = false) {
   const shape = new THREE.Shape();
-  if (heart) {
-    shape.moveTo(0, -.82);
-    shape.bezierCurveTo(-.37,-.5, -1,.02, -.89,.46);
-    shape.bezierCurveTo(-.8,.9, -.25,.96, 0,.48);
-    shape.bezierCurveTo(.25,.96, .8,.9, .89,.46);
-    shape.bezierCurveTo(1,.02, .37,-.5, 0,-.82);
-  } else {
-    for (let i = 0; i < 10; i++) {
-      const a = Math.PI * (.5 + i / 5), r = i % 2 ? .42 : .9;
-      shape[i ? 'lineTo' : 'moveTo'](Math.cos(a)*r, Math.sin(a)*r);
-    }
-    shape.closePath();
-  }
-  return new THREE.ExtrudeGeometry(shape, { depth: .08, bevelSize: .1, bevelThickness: .18, bevelSegments: 4, curveSegments: 8 });
+  const r = slender ? .88 : .76;
+  const waist = slender ? .14 : .19;
+  shape.moveTo(0, r);
+  shape.quadraticCurveTo(waist * .6, waist * .6, r * .92, 0);
+  shape.quadraticCurveTo(waist * .6, -waist * .6, 0, -r);
+  shape.quadraticCurveTo(-waist * .6, -waist * .6, -r * .92, 0);
+  shape.quadraticCurveTo(-waist * .6, waist * .6, 0, r);
+  shape.closePath();
+  return new THREE.ExtrudeGeometry(shape, {
+    depth: .05,
+    bevelSize: .045,
+    bevelThickness: .06,
+    bevelSegments: 3,
+    curveSegments: 10,
+  });
 }
 
 function createPresent(scene: THREE.Scene, reduced: boolean, small: boolean) {
-  const scatter = {value: 0};
-  const ruby = finish(false,scatter), silk = finish(true,scatter);
+  const scatter = { value: 0 };
+  const velvet = finish(false, scatter);
+  const silk = finish(true, scatter);
+  const crystal = new THREE.MeshBasicMaterial({ color: '#F5DFAD', transparent: true, opacity: .88 });
   const group = (parent: THREE.Object3D) => {
     const g = new THREE.Group();
     parent.add(g);
@@ -181,89 +243,186 @@ function createPresent(scene: THREE.Scene, reduced: boolean, small: boolean) {
     return obj;
   };
   const box = (parent: THREE.Object3D, mat: THREE.Material, size: Point, pos: Point, radius = .05) =>
-    add(parent, new RoundedBoxGeometry(...size, 3, radius), mat, ...pos);
+    add(parent, new RoundedBoxGeometry(...size, 4, radius), mat, ...pos);
+
+  // Soft studio contact shadow underneath the parcel so it feels physically grounded
+  const shadowCanvas = document.createElement('canvas');
+  shadowCanvas.width = shadowCanvas.height = 128;
+  const sCtx = shadowCanvas.getContext('2d')!;
+  const sGrad = sCtx.createRadialGradient(64, 64, 4, 64, 64, 64);
+  sGrad.addColorStop(0, 'rgba(5, 2, 4, 0.72)');
+  sGrad.addColorStop(.52, 'rgba(18, 4, 10, 0.34)');
+  sGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  sCtx.fillStyle = sGrad;
+  sCtx.fillRect(0, 0, 128, 128);
+  const shadowTex = new THREE.CanvasTexture(shadowCanvas);
+  const groundShadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.6, 3.6),
+    new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, opacity: .78 }),
+  );
+  groundShadow.rotation.x = -Math.PI / 2;
+  groundShadow.position.set(0, -2.14, 0);
+  scene.add(groundShadow);
 
   const parcel = group(scene);
   const lid = group(parcel);
-  box(parcel, ruby, [2.72,1.62,2.36], [0,-1.25,0], .076);
-  box(parcel, silk, [.47,1.62,2.39], [0,-1.25,0], .027);
-  box(parcel, silk, [2.75,1.62,.47], [0,-1.25,0], .027);
-  box(parcel, finish(true,scatter,true), [2.55,.039,2.19], [0,-.423,0]);
-  box(lid, ruby, [2.86,.48,2.5], [0,0,0], .055);
-  box(lid, silk, [.48,.512,2.532], [0,0,0], .03);
-  box(lid, silk, [2.894,.51,.48], [0,0,0], .03);
+
+  // Lower solid base + hollow upper box walls forming a genuine recessed cavity
+  box(parcel, velvet, [2.72, 1.34, 2.36], [0, -1.39, 0], .065);
+  box(parcel, velvet, [2.72, .30, .14], [0, -.58, 1.11], .032);
+  box(parcel, velvet, [2.72, .30, .14], [0, -.58, -1.11], .032);
+  box(parcel, velvet, [.14, .30, 2.10], [1.29, -.58, 0], .032);
+  box(parcel, velvet, [.14, .30, 2.10], [-1.29, -.58, 0], .032);
+
+  // Delicate champagne-gold inner lip lining & recessed plush velvet cushion floor
+  box(parcel, finish(false, scatter, true), [2.44, .06, 2.08], [0, -.69, 0], .02);
+  box(parcel, silk, [2.48, .025, .03], [0, -.44, 1.03], .008);
+  box(parcel, silk, [2.48, .025, .03], [0, -.44, -1.03], .008);
+  box(parcel, silk, [.03, .025, 2.04], [1.22, -.44, 0], .008);
+  box(parcel, silk, [.03, .025, 2.04], [-1.22, -.44, 0], .008);
+
+  // Exterior vertical silk ribbon strips along all 4 outer sides + top wall lip wraps
+  box(parcel, silk, [.46, 1.624, .035], [0, -1.25, 1.178], .014);
+  box(parcel, silk, [.46, 1.624, .035], [0, -1.25, -1.178], .014);
+  box(parcel, silk, [.035, 1.624, .46], [1.358, -1.25, 0], .014);
+  box(parcel, silk, [.035, 1.624, .46], [-1.358, -1.25, 0], .014);
+  box(parcel, silk, [.46, .032, .148], [0, -.436, 1.11], .01);
+  box(parcel, silk, [.46, .032, .148], [0, -.436, -1.11], .01);
+  box(parcel, silk, [.148, .032, .46], [1.29, -.436, 0], .01);
+  box(parcel, silk, [.148, .032, .46], [-1.29, -.436, 0], .01);
+
+  box(lid, velvet, [2.86, .48, 2.50], [0, 0, 0], .05);
+  box(lid, silk, [.47, .512, 2.532], [0, 0, 0], .026);
+  box(lid, silk, [2.894, .51, .47], [0, 0, 0], .026);
 
   const bow = group(lid);
   bow.rotation.y = .34;
   for (const s of [-1, 1]) {
-    const loop: Point[] = [[0,.41,0],[s*.38,.75,-.09],[s*.98,1.04,-.06],
-      [s*1.16,.84,.05],[s*1.05,.55,.18],[s*.68,.38,.16],[0,.40,0]];
-    add(bow, fabric(loop,.51,[0,.06,1],s*.72),silk,0,0,0);
-    const tail: Point[] = [[0,.42,.02],[s*.45,.36,.33],[s*.72,.32,.7],[s*.82,.34,1.19],
-      [s*1.04,.28,1.47],[s*1.22,.04,1.53],[s*1.32,-.19,1.53],[s*1.51,-.28,1.4]];
-    add(bow, fabric(tail,.4,[s,0,-.3],.39),silk,0,0,0);
+    const loop: Point[] = [
+      [0, .41, 0], [s * .38, .75, -.09], [s * .98, 1.04, -.06],
+      [s * 1.16, .84, .05], [s * 1.05, .55, .18], [s * .68, .38, .16], [0, .40, 0],
+    ];
+    add(bow, fabric(loop, .51, [0, .06, 1], s * .72), silk, 0, 0, 0);
+    const tail: Point[] = [
+      [0, .42, .02], [s * .45, .36, .33], [s * .72, .32, .7], [s * .82, .34, 1.19],
+      [s * 1.04, .28, 1.47], [s * 1.22, .04, 1.53], [s * 1.32, -.19, 1.53], [s * 1.51, -.28, 1.4],
+    ];
+    add(bow, fabric(tail, .4, [s, 0, -.3], .39), silk, 0, 0, 0);
   }
-  box(bow,silk,[.5,.42,.57],[0,.485,.02],.14).rotation.z = -.12;
+  box(bow, silk, [.48, .40, .55], [0, .485, .02], .14).rotation.z = -.12;
 
-  const dust = reduced ? null : sampleGift(parcel,ruby,scatter,small);
+  const dust = reduced ? null : sampleGift(parcel, velvet, scatter, small);
+
+  // Refined champagne-gold prism facets and architectural studio sparks rising from the open lid
   const burst = group(scene);
-  const heart = ornament(true), star = ornament(false);
-  const icons = [
-    add(burst,heart,ruby,-.19,.04,.9),
-    add(burst,star,silk,.62,.16,.96),
-    add(burst,star,silk,-.95,.02,.6),
-    add(burst,heart,ruby,2.12,.55,-.1),
-    add(burst,star,silk,-2.09,.48,-.2),
-    add(burst,heart,ruby,-1.94,-.73,-.1),
-    add(burst,star,silk,2.01,-1.11,-.15),
+  const sparkA = atelierSpark(true);
+  const prismGeo = new THREE.OctahedronGeometry(.22, 0);
+  const accents = [
+    add(burst, sparkA, silk, -.18, .12, .78),
+    add(burst, prismGeo, silk, .72, .22, .85),
+    add(burst, sparkA, velvet, -.92, .08, .55),
+    add(burst, prismGeo, crystal, 1.78, .52, -.15),
+    add(burst, sparkA, silk, -1.74, .46, -.22),
+    add(burst, prismGeo, velvet, -1.58, -.68, -.1),
+    add(burst, sparkA, silk, 1.66, -.88, -.18),
   ];
-  const confetti = new THREE.PlaneGeometry(.065,.145);
-  for (let i = 0; i < 26; i++) {
+
+  // Delicate metallic gold-leaf flecks catching studio light
+  const fleckGeo = new THREE.PlaneGeometry(.032, .086);
+  for (let i = 0; i < 24; i++) {
     const angle = 2.4 * i;
-    const radius = 2.08 + .32 * Math.sin(angle * 4.3);
-    const shard = add(burst,confetti,i%4 ? silk : ruby,Math.cos(angle)*radius,Math.sin(angle)*radius,0);
-    shard.rotation.set(i*.7,i*.3,angle);
+    const radius = 1.68 + .38 * Math.sin(angle * 3.7);
+    const fleck = add(burst, fleckGeo, i % 4 ? silk : velvet, Math.cos(angle) * radius, Math.sin(angle) * radius * .72, .12);
+    fleck.rotation.set(i * .68, i * .34, angle);
   }
+
+  const dotCanvas = document.createElement('canvas');
+  dotCanvas.width = dotCanvas.height = 32;
+  const dCtx = dotCanvas.getContext('2d')!;
+  const dGrad = dCtx.createRadialGradient(16, 16, 0, 16, 16, 16);
+  dGrad.addColorStop(0, 'rgba(255, 248, 224, 1)');
+  dGrad.addColorStop(.45, 'rgba(245, 223, 173, .65)');
+  dGrad.addColorStop(1, 'rgba(245, 223, 173, 0)');
+  dCtx.fillStyle = dGrad;
+  dCtx.fillRect(0, 0, 32, 32);
+  const dotTex = new THREE.CanvasTexture(dotCanvas);
 
   const motes = new THREE.BufferGeometry();
-  const dots = Array.from({length: 120}, (_,i) => {
-    const a = 2.4*i, r = .24 + 2.07*(i/120);
-    return [Math.cos(a)*r,Math.sin(a)*r*.77, .37];
+  const dots = Array.from({ length: 120 }, (_, i) => {
+    const a = 2.4 * i, r = .28 + 1.85 * (i / 120);
+    return [Math.cos(a) * r, Math.sin(a) * r * .72 + .08, .32];
   });
-  motes.setAttribute('position',new THREE.Float32BufferAttribute(dots.flat(),3));
-  const specks = new THREE.PointsMaterial({color:'#fff8c6',size:2,sizeAttenuation:false,transparent:true});
-  burst.add(new THREE.Points(motes,specks));
+  motes.setAttribute('position', new THREE.Float32BufferAttribute(dots.flat(), 3));
+  const specks = new THREE.PointsMaterial({
+    color: '#DFB662',
+    map: dotTex,
+    size: 7.5,
+    sizeAttenuation: false,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.NormalBlending,
+  });
+  burst.add(new THREE.Points(motes, specks));
 
+  // Soft ethereal champagne aura hovering cleanly above the hollow box without clipping geometry
   const pixels = document.createElement('canvas');
   pixels.width = pixels.height = 128;
   const ctx = pixels.getContext('2d')!;
-  const halo = ctx.createRadialGradient(64,64,0,64,64,64);
-  halo.addColorStop(0,'#fff7cd'); halo.addColorStop(.32,'#ffbe69a8'); halo.addColorStop(1,'#ff470000');
+  const halo = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  halo.addColorStop(0, 'rgba(242, 219, 168, .42)');
+  halo.addColorStop(.38, 'rgba(180, 128, 62, .22)');
+  halo.addColorStop(.72, 'rgba(123, 20, 39, .10)');
+  halo.addColorStop(1, 'rgba(9, 9, 11, 0)');
   ctx.fillStyle = halo;
-  ctx.fillRect(0,0,128,128);
+  ctx.fillRect(0, 0, 128, 128);
   const texture = new THREE.CanvasTexture(pixels);
   texture.colorSpace = THREE.SRGBColorSpace;
-  const glow = new THREE.Sprite(new THREE.SpriteMaterial({map:texture, blending:THREE.AdditiveBlending, depthWrite:false}));
+  const glow = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: texture,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      depthTest: false,
+    }),
+  );
   scene.add(glow);
-  glow.position.set(0,-.38,.22);
-  glow.scale.set(4.45,2.75,1);
+  glow.position.set(0, -.12, .12);
+  glow.scale.set(4.1, 2.5, 1);
 
   return {
-    pose(t: number, drift: number, turn: number, snap: number, seconds: number, height: number) {
+    pose(t: number, drift: number, idle: number, hoverLift: number, yawTurn: number, pitchTurn: number, snap: number, seconds: number, height: number) {
       scatter.value = snap;
-      dust?.(seconds,height);
-      parcel.rotation.set(.265, -.46 + turn, -.038,'ZXY');
-      parcel.position.y = .39 * (1 - t) + drift * .035;
-      lid.position.set(-.13 * t,-.19 + (1.34 + .05*drift)*t,-.04 * t);
-      lid.rotation.set(-.055*t,-.08*t,.18*t);
+      dust?.(seconds, height);
+      parcel.rotation.set(.26 + pitchTurn, -.46 + yawTurn, -.035, 'ZXY');
+      parcel.position.y = .36 * (1 - t) + drift * .032 + Math.sin(idle * 1.15) * .025;
+      groundShadow.scale.setScalar(1 - .07 * (1 - t) - drift * .012 - Math.sin(idle * 1.15) * .015);
+      (groundShadow.material as THREE.MeshBasicMaterial).opacity = (.76 - .14 * (1 - t)) * (1 - snap * .6);
+      lid.position.set(
+        -.12 * t + Math.sin(idle * .7) * .018 * t,
+        -.19 + (1.32 + .045 * drift + .065 * hoverLift + .032 * Math.sin(idle * 1.35)) * t,
+        -.035 * t,
+      );
+      lid.rotation.set(
+        (-.052 + .02 * Math.cos(idle * .9)) * t,
+        (-.075 + .035 * Math.sin(idle * .6)) * t,
+        (.165 + .018 * Math.sin(idle * 1.1)) * t,
+      );
       burst.visible = glow.visible = t > .01;
-      glow.material.opacity = t * (1 - snap);
-      specks.opacity = 1 - snap;
+      glow.material.opacity = t * (1 - snap) * (.85 + .15 * Math.sin(idle * 1.8));
+      glow.scale.set(4.1 + .25 * Math.sin(idle * 1.4), 2.5 + .18 * Math.cos(idle * 1.2), 1);
+      specks.opacity = (1 - snap) * .88;
+      crystal.opacity = (1 - snap) * .85;
       burst.scale.setScalar(t);
-      burst.rotation.z = .03 * drift;
-      icons.forEach((icon, i) => {
-        icon.scale.setScalar([.33,.18,.13,.2,.14,.14,.15][i]);
-        icon.rotation.set(.12*Math.cos(i), .42*Math.sin(i+drift), Math.sin(i*4-1)*.33 + drift*.08);
+      burst.rotation.z = .028 * drift + .022 * Math.sin(idle * .85);
+      burst.rotation.y = yawTurn * .28 + Math.sin(idle * .5) * .08;
+      accents.forEach((accent, i) => {
+        const baseScale = [.22, .38, .17, .32, .20, .30, .18][i];
+        accent.scale.setScalar(baseScale * (.94 + .1 * Math.sin(idle * 1.9 + i)));
+        accent.rotation.set(
+          .15 * Math.cos(i + drift * .4 + idle * .65),
+          .48 * Math.sin(i + drift * .5 + idle * .85),
+          Math.sin(i * 3 - 1) * .3 + drift * .09 + idle * .25 * (i % 2 ? 1 : -1),
+        );
       });
     },
     dispose() {
@@ -278,6 +437,8 @@ function createPresent(scene: THREE.Scene, reduced: boolean, small: boolean) {
       geometries.forEach(g => g.dispose());
       materials.forEach(m => m.dispose());
       texture.dispose();
+      dotTex.dispose();
+      shadowTex.dispose();
     },
   };
 }
@@ -296,29 +457,20 @@ export default function GiftBox({ open, reducedMotion, snapKey }: Props) {
   useEffect(() => {
     const host = stage.current!;
     const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl2', {alpha:true, antialias:true, powerPreference:'low-power'});
+    const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' });
     const fallback = host.firstElementChild as SVGSVGElement;
-    if (!gl) {
-      // The SVG also retains its independent opening and closing transition.
-      if (reducedMotion || !fallback.animate) return;
-      let fade = fallback.animate([{opacity:0, filter:'blur(9px)'},{opacity:1, filter:'blur(0)'}], 760);
-      snap.current = () => {
-        fade.cancel();
-        fade = fallback.animate([{opacity:1},{opacity:.25, filter:'blur(6px)'},{opacity:1}], 1150);
-      };
-      return () => { fade.cancel(); snap.current = null; };
-    }
+    if (!gl) return;
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ canvas, context:gl, alpha:true, antialias:true });
-    } catch {
-      return; // Some devices expose a WebGL2 context but cannot initialise Three.
-    }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer = new THREE.WebGLRenderer({ canvas, context: gl, alpha: true, antialias: true });
+    } catch { return; }
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
     const scene = new THREE.Scene();
-    const camera = new THREE.OrthographicCamera(-3,3,3,-3,.1,24);
-    camera.position.z = 10;
-    const present = createPresent(scene,reducedMotion,host.clientWidth < 425);
+    const camera = new THREE.PerspectiveCamera(27, 1, .1, 32);
+    camera.position.set(0, .38, 11.6);
+    camera.lookAt(0, -.06, 0);
+    const present = createPresent(scene, reducedMotion, host.clientWidth < 425);
     canvas.style.cssText = 'width:100%;height:100%;position:absolute;inset:0;pointer-events:none';
     host.appendChild(canvas);
     let frame = 0;
@@ -326,32 +478,36 @@ export default function GiftBox({ open, reducedMotion, snapKey }: Props) {
     let progress = Number(opened.current), target = progress;
     let amount = reducedMotion ? 0 : 1;
     let startAmount = amount, snapStart = previous;
-    let yaw = 0, pointer = 0;
+    let yaw = 0, pointerX = 0;
+    let pitch = 0, pointerY = 0;
+    let hovered = 0, hoverTarget = 0;
     let visible = true;
     const wake = () => {
       if (!frame && visible && !gl.isContextLost()) frame = requestAnimationFrame(draw);
     };
     function draw(now: number) {
       frame = 0;
-      const dt = Math.min((now-previous)/1000, .06);
+      const dt = Math.min((now - previous) / 1000, .06);
       previous = now;
-      progress = reducedMotion ? target : THREE.MathUtils.clamp(progress + Math.sign(target-progress)*dt*1.15,0,1);
-      const t = progress * progress * (3 - 2*progress);
-      const age = (now - started)/1000;
-      const sway = reducedMotion ? 0 : Math.sin(age*2.6) * Math.max(0, 1-age/5);
-      yaw += (pointer-yaw)*(1-Math.exp(-dt*7));
-      // Keep one playhead. A repeat click reverses the current assembly in place.
-      const elapsed = Math.max(0, (now-snapStart)/1000);
+      progress = reducedMotion ? target : THREE.MathUtils.clamp(progress + Math.sign(target - progress) * dt * 1.15, 0, 1);
+      const t = progress * progress * (3 - 2 * progress);
+      const age = (now - started) / 1000;
+      const sway = reducedMotion ? 0 : Math.sin(age * 2.4) * Math.max(0, 1 - age / 5.5);
+      const follow = 1 - Math.exp(-dt * 7.5);
+      yaw += (pointerX - yaw) * follow;
+      pitch += (pointerY - pitch) * follow;
+      hovered += (hoverTarget - hovered) * follow;
+      const elapsed = Math.max(0, (now - snapStart) / 1000);
       const out = (1 - startAmount) * .73;
       if (!reducedMotion) {
         amount = elapsed < out
-          ? startAmount + elapsed/.73
-          : Math.max(0,1 - (elapsed - out)/.91);
+          ? startAmount + elapsed / .73
+          : Math.max(0, 1 - (elapsed - out) / .91);
       }
-      present.pose(t,sway,yaw,amount,now/1000,canvas.height);
-      renderer.render(scene,camera);
+      present.pose(t, sway, reducedMotion ? 0 : now / 1000, hovered, yaw, pitch, amount, now / 1000, canvas.height);
+      renderer.render(scene, camera);
       fallback.style.visibility = 'hidden';
-      if (!reducedMotion && (progress !== target || amount > 0 || age < 5 || Math.abs(yaw-pointer) > .001)) wake();
+      if (!reducedMotion && visible) wake();
     }
     snap.current = () => {
       if (reducedMotion) return;
@@ -363,13 +519,12 @@ export default function GiftBox({ open, reducedMotion, snapKey }: Props) {
     const resize = new ResizeObserver(() => {
       const w = host.clientWidth, h = host.clientHeight;
       if (!w || !h) return;
-      const half = Math.max(2.65, 2.55*h/w);
-      camera.top = half;
-      camera.bottom = -half;
-      camera.right = half*w/h;
-      camera.left = -camera.right;
+      const aspect = w / h;
+      camera.aspect = aspect;
+      // Preserve clean margins regardless of landscape vs portrait container ratio
+      camera.position.z = aspect < 1 ? 11.6 / Math.max(aspect, .68) : 11.6 * Math.max(1, 1.08 / aspect);
       camera.updateProjectionMatrix();
-      renderer.setSize(w,h,false);
+      renderer.setSize(w, h, false);
       wake();
     });
     const visibility = new IntersectionObserver(([entry]) => {
@@ -380,19 +535,21 @@ export default function GiftBox({ open, reducedMotion, snapKey }: Props) {
     const move = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
       const rect = host.getBoundingClientRect();
-      pointer = ((e.clientX-rect.left)/rect.width - .5)*.4;
+      hoverTarget = 1;
+      pointerX = ((e.clientX - rect.left) / rect.width - .5) * .46;
+      pointerY = ((e.clientY - rect.top) / rect.height - .5) * .22;
       wake();
     };
-    const leave = () => { pointer = 0; wake(); };
+    const leave = () => { hoverTarget = 0; pointerX = 0; pointerY = 0; wake(); };
     const lost = () => { cancelAnimationFrame(frame); frame = 0; fallback.style.visibility = ''; };
     const restored = () => wake();
-    canvas.addEventListener('webglcontextlost',lost);
-    canvas.addEventListener('webglcontextrestored',restored);
+    canvas.addEventListener('webglcontextlost', lost);
+    canvas.addEventListener('webglcontextrestored', restored);
     resize.observe(host);
     visibility.observe(host);
     if (!reducedMotion) {
-      host.addEventListener('pointermove',move);
-      host.addEventListener('pointerleave',leave);
+      host.addEventListener('pointermove', move);
+      host.addEventListener('pointerleave', leave);
     }
     return () => {
       animate.current = null;
@@ -400,10 +557,10 @@ export default function GiftBox({ open, reducedMotion, snapKey }: Props) {
       resize.disconnect();
       visibility.disconnect();
       cancelAnimationFrame(frame);
-      host.removeEventListener('pointermove',move);
-      host.removeEventListener('pointerleave',leave);
-      canvas.removeEventListener('webglcontextlost',lost);
-      canvas.removeEventListener('webglcontextrestored',restored);
+      host.removeEventListener('pointermove', move);
+      host.removeEventListener('pointerleave', leave);
+      canvas.removeEventListener('webglcontextlost', lost);
+      canvas.removeEventListener('webglcontextrestored', restored);
       canvas.remove();
       fallback.style.visibility = '';
       present.dispose();
@@ -412,8 +569,8 @@ export default function GiftBox({ open, reducedMotion, snapKey }: Props) {
   }, [reducedMotion]);
 
   return (
-    <div ref={stage} aria-hidden style={{position:'absolute', inset:0}}>
-      <GiftIllustration open={open} reducedMotion={reducedMotion}/>
+    <div ref={stage} aria-hidden style={{ position: 'absolute', inset: 0 }}>
+      <GiftIllustration open={open} reducedMotion={reducedMotion} />
     </div>
   );
 }

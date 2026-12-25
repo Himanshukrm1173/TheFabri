@@ -11,6 +11,7 @@ interface InquiryModalProps {
   isOpen: boolean;
   isDarkMode: boolean;
   initialService?: string;
+  initialDraft?: string;
   onClose: () => void;
 }
 
@@ -22,6 +23,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
   isOpen,
   isDarkMode,
   initialService,
+  initialDraft,
   onClose,
 }) => {
   const cardRef = useRef<HTMLDivElement>(null);
@@ -250,7 +252,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
               </button>
             </div>
 
-            <EnquiryForm kind="studio" initialService={initialService} services={servicesData.map(item => item.title)} />
+            <EnquiryForm kind="studio" initialDraft={initialDraft} initialService={initialService} services={servicesData.map(item => item.title)} />
           </motion.div>
         </motion.div>
       )}

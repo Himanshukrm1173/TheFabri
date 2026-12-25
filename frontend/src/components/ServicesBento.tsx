@@ -4,9 +4,9 @@ import { servicesData } from '../data/services';
 import type { ServiceItem } from '../types';
 import { Monitor, Film, Images, Layout, Palette, Cpu, ArrowUpRight, Minus, Plus } from 'lucide-react';
 import { KineticText } from './KineticText';
-import { StudioWatchers } from './PlayfulElements';
 import { ClipReveal } from './LandoMotion';
 import { CardOrnaments } from './CardDecor';
+import { LusionHoverSweep, MagneticPull, ScrollDepthLayer, ScrollWordReveal, VelocitySkew } from './NoomoMotion';
 
 interface ServicesBentoProps {
   isDarkMode: boolean;
@@ -136,7 +136,7 @@ const ServiceCard: React.FC<ServiceCardProps> = ({
         <div className="relative z-10">
           <div className="flex items-center gap-2.5 min-w-0 mb-6">
             <div
-              className={`max-md:bg-[#83142c] max-md:text-white w-8 h-8 rounded-full border flex items-center justify-center flex-shrink-0 transition-colors ${
+              className={`w-8 h-8 rounded-full border flex items-center justify-center flex-shrink-0 transition-colors ${
                 isDarkMode
                   ? 'border-white/15 bg-white/5 text-[#D4AF6A]'
                   : 'border-black/10 bg-black/[0.03] text-[#7B1427]'
@@ -160,12 +160,26 @@ const ServiceCard: React.FC<ServiceCardProps> = ({
             </span>
           </div>
 
-          <h3
-            id={`${id}-title`}
-            className={`mb-3 text-2xl sm:text-[28px] font-display font-medium tracking-tight leading-tight ${isDarkMode ? 'text-white' : 'text-ink-900'}`}
-          >
-            {service.title}
-          </h3>
+          <div className="flex items-center overflow-hidden mb-3">
+            <span
+              aria-hidden="true"
+              className={`inline-block font-mono font-bold transition-all duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                isHovered ? 'w-5 opacity-100 translate-x-0 mr-1.5' : 'w-0 opacity-0 -translate-x-3 mr-0'
+              } ${isDarkMode ? 'text-[#D92638]' : 'text-[#7B1427]'}`}
+            >
+              →
+            </span>
+            <h3
+              id={`${id}-title`}
+              className={`text-2xl sm:text-[28px] font-display font-medium tracking-tight leading-tight transition-colors duration-300 ${
+                isDarkMode
+                  ? 'text-white group-hover:text-[#D92638]'
+                  : 'text-ink-900 group-hover:text-[#7B1427]'
+              }`}
+            >
+              {service.title}
+            </h3>
+          </div>
           <p className={`text-[15px] leading-relaxed max-w-xl mb-6 ${secondary}`}>
             {service.shortDesc}
           </p>
@@ -212,6 +226,9 @@ const ServiceCard: React.FC<ServiceCardProps> = ({
                   ))}
                 </dl>
               )}
+              <p className="mt-3 text-xs leading-relaxed">{service.timelines
+                ? 'Timelines start once we receive your advance and all required materials.'
+                : 'We’ll confirm the timeline when you enquire.'}</p>
               {service.note && <p className={`mt-4 pt-4 border-t leading-relaxed ${border}`}>{service.note}</p>}
             </div>
           </motion.div>
@@ -219,17 +236,31 @@ const ServiceCard: React.FC<ServiceCardProps> = ({
 
         <div className="relative z-10 mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-4">
           <span className={`text-sm font-medium ${secondary}`}>{service.startingPrice}</span>
-          <button
-            type="button"
-            onClick={onSelect}
-            className={`inline-flex min-h-11 items-center gap-1.5 px-3.5 rounded-full text-sm font-semibold transition-colors ${isDarkMode
-              ? 'bg-[#D4AF6A]/10 text-[#E5C588] hover:bg-[#D4AF6A]/20'
-              : 'bg-[#7B1427]/10 text-[#7B1427] hover:bg-[#7B1427]/15'}`}
-          >
-            Make Inquiry<span className="sr-only"> for {service.title}</span>
-            <ArrowUpRight size={16} aria-hidden="true" />
-          </button>
+          <MagneticPull strength={0.18}>
+            <LusionHoverSweep>
+              <button
+                type="button"
+                onClick={onSelect}
+                className={`inline-flex min-h-11 items-center gap-1.5 px-4 rounded-full text-sm font-semibold transition-colors ${isDarkMode
+                  ? 'bg-[#D4AF6A]/10 text-[#E5C588] hover:bg-[#D4AF6A]/20'
+                  : 'bg-[#7B1427]/10 text-[#7B1427] hover:bg-[#7B1427]/15'}`}
+              >
+                Make Inquiry<span className="sr-only"> for {service.title}</span>
+                <ArrowUpRight size={16} aria-hidden="true" />
+              </button>
+            </LusionHoverSweep>
+          </MagneticPull>
         </div>
+
+        {/* Bottom Lusion Sweeping Laser Hairline */}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none relative z-10 mt-3 h-[1.5px] bg-gradient-to-r transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            isDarkMode
+              ? 'from-[#D92638] via-[#D4AF6A] to-transparent'
+              : 'from-[#7B1427] via-[#9A7B3E] to-transparent'
+          } ${isHovered ? 'w-full opacity-100' : 'w-0 opacity-0'}`}
+        />
       </motion.div>
     </motion.article>
   );
@@ -242,18 +273,18 @@ export const ServicesBento: React.FC<ServicesBentoProps> = ({ isDarkMode, onSele
   return (
     <section id="services" className="py-14 px-5 md:py-24 md:px-12 transition-colors duration-700 bg-transparent">
       <div className="max-w-[1400px] mx-auto">
-        {/* Section Header + Playful Studio Watchers */}
+        {/* Section Header */}
         <motion.div
           initial={reduced ? false : { opacity: 0, y: 28 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.25 }}
           transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
-          className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-16"
+          className="mb-14 sm:mb-16"
         >
           <div className="max-w-3xl">
             <Reveal>
               <h2
-                className={`text-4xl sm:text-5xl md:text-6xl font-display font-medium tracking-tight leading-[1.1] mb-6 transition-colors ${
+                className={`text-4xl sm:text-5xl md:text-6xl font-display font-medium tracking-tight leading-[1.1] mb-5 transition-colors ${
                   isDarkMode ? 'text-white' : 'text-ink-900'
                 }`}
               >
@@ -269,34 +300,34 @@ export const ServicesBento: React.FC<ServicesBentoProps> = ({ isDarkMode, onSele
               </h2>
             </Reveal>
 
-            <p
+            <ScrollWordReveal
+              text="Custom websites, bold motion visuals, and automated systems designed around how your business grows."
               className={`text-base sm:text-lg font-normal leading-relaxed transition-colors ${
-                isDarkMode ? 'text-white/70' : 'text-ink-500'
+                isDarkMode ? 'text-white/75' : 'text-ink-600'
               }`}
-            >
-              What we can create for your brand
-            </p>
+            />
           </div>
-
-          {!reduced && (
-            <div className="self-start lg:self-end">
-              <StudioWatchers isDarkMode={isDarkMode} />
-            </div>
-          )}
         </motion.div>
 
-        {/* Asymmetric Bento Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-5 xl:grid-cols-3 gap-6">
-          {servicesData.map((service, index) => (
-            <ServiceCard
-              key={service.id}
-              service={service}
-              index={index}
-              isDarkMode={isDarkMode}
-              onSelect={() => onSelectService(service.title)}
-            />
-          ))}
-        </div>
+        {/* Asymmetric Bento Grid with Lusion Multi-Plane Parallax */}
+        <VelocitySkew maxSkew={0.9}>
+          <div className="grid grid-cols-1 md:grid-cols-5 xl:grid-cols-3 gap-6">
+            {servicesData.map((service, index) => (
+              <ScrollDepthLayer
+                key={service.id}
+                offset={reduced ? 0 : index % 2 === 0 ? 10 : -10}
+                className={index % 4 === 0 || index % 4 === 3 ? 'md:col-span-3 xl:col-span-2' : 'md:col-span-2 xl:col-span-1'}
+              >
+                <ServiceCard
+                  service={service}
+                  index={index}
+                  isDarkMode={isDarkMode}
+                  onSelect={() => onSelectService(service.title)}
+                />
+              </ScrollDepthLayer>
+            ))}
+          </div>
+        </VelocitySkew>
       </div>
     </section>
   );

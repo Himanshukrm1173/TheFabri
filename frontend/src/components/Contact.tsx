@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, CheckCircle2, MessageCircle } from 'lucide-react';
-import { whatsappDisplay, whatsappLink } from '../data/contact';
+import { whatsappLink } from '../data/contact';
 import './Contact.css';
 
 type EnquiryProps = {
   kind: 'studio';
   initialService?: string;
+  initialDraft?: string;
   services: string[];
 } | {
   kind: 'gift';
@@ -38,6 +39,7 @@ export function EnquiryForm(props: EnquiryProps) {
   const [pending, setPending] = useState(false);
   const [receipt, setReceipt] = useState('');
   const [error, setError] = useState('');
+  const [savingUnavailable, setSavingUnavailable] = useState(false);
   const [draft, setDraft] = useState('');
   const automation = service === 'Business Automation';
   const gift = props.kind === 'gift';
@@ -49,6 +51,21 @@ export function EnquiryForm(props: EnquiryProps) {
   useEffect(() => {
     if (receipt) confirmation.current?.focus();
   }, [receipt]);
+
+  useEffect(() => {
+    if (gift) return;
+    // The health check is advisory. A recovering server can still accept a submission.
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 5000);
+    fetch('/api/health', { cache: 'no-store', signal: controller.signal })
+      .then(response => response.json())
+      .then(data => {
+        if (!controller.signal.aborted) setSavingUnavailable(data.database === 'unavailable');
+      })
+      .catch(() => { /* The submission itself determines whether a receipt exists. */ })
+      .finally(() => window.clearTimeout(timer));
+    return () => { controller.abort(); window.clearTimeout(timer); };
+  }, [gift]);
 
   function edit() {
     if (!error) return;
@@ -100,7 +117,7 @@ export function EnquiryForm(props: EnquiryProps) {
       }
     }
 
-    const selection = gift ? { occasion: props.occasion, packageId: props.packageId } : { service };
+    const selection = gift ? { occasion: props.occasion, packageId: props.packageId, displayedPrice: Number(props.amount.replace(/\D/g, '')) } : { service };
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 15000);
     try {
@@ -111,6 +128,11 @@ export function EnquiryForm(props: EnquiryProps) {
         keepalive: true,
         body: JSON.stringify({ requestId: requestId.current, name, phone, email, message, deliveryDate, ...selection }),
       });
+      if (response.status === 503 && !gift) setSavingUnavailable(true);
+      if (gift && response.status === 409 && (await response.json()).code === 'PRICE_CHANGED') {
+        setError('This price has changed. Your details are still here. Please confirm the current price with us before ordering.')
+        return
+      }
       if (response.status !== 201) throw new Error();
       const result = await response.json();
       const receiptPattern = gift ? /^FG-[A-F0-9]{16}$/ : /^FS-[A-F0-9]{16}$/;
@@ -119,7 +141,9 @@ export function EnquiryForm(props: EnquiryProps) {
       }
       setReceipt(result.receipt);
     } catch {
-      setError('We couldn’t confirm receipt. Your details are still here. Try again or send the draft on WhatsApp.');
+      setError(gift
+        ? 'We couldn’t confirm receipt. Your details are still here. Try again or send the draft on WhatsApp.'
+        : 'We couldn’t confirm your enquiry. Don’t worry, your details are still here. Please try again or send your message directly on WhatsApp.');
     } finally {
       window.clearTimeout(timeout);
       active.current = false;
@@ -132,13 +156,15 @@ export function EnquiryForm(props: EnquiryProps) {
       {receipt ? (
         <div className="fc-success">
           <CheckCircle2 aria-hidden="true" size={32} />
-          <h3 ref={confirmation} tabIndex={-1}>Enquiry received</h3>
+          <h3 ref={confirmation} tabIndex={-1}>{gift ? 'Enquiry received' : 'Thanks for getting in touch!'}</h3>
+          {!gift && <p>We’ve received your enquiry and will get back to you within 24 hours, including weekends. You can also continue the conversation on WhatsApp.</p>}
           <p>Your reference is <strong>{receipt}</strong>.</p>
           {gift && <p>No payment has been taken. We’ll confirm the details with you before work begins.</p>}
-          <p>You can also review and send your draft on WhatsApp.</p>
+          {gift && <p>You can also review and send your draft on WhatsApp.</p>}
         </div>
       ) : (
         <form onSubmit={submit} onChange={edit}>
+          {!gift && props.initialDraft && <p>We’ve filled in your project details from the chat. Review and edit them before sending.</p>}
           <fieldset disabled={pending}>
             {!gift && (
               <label>Service
@@ -165,26 +191,34 @@ export function EnquiryForm(props: EnquiryProps) {
               </label>
             </div>
             <label>{automation ? 'What would you like to automate?' : gift ? 'Gift details' : 'Project details'}
-              <textarea name="message" required rows={3} maxLength={1500}
+              <textarea name="message" defaultValue={gift ? '' : props.initialDraft?.slice(0, 1500)} required rows={3} maxLength={1500}
                 onInput={event => event.currentTarget.setCustomValidity('')}
                 placeholder={automation ? 'Describe your current process and what you’d like us to simplify.'
                   : gift ? 'Who is it for? Share a memory or a message to include.' : 'Tell us what you’d like to create.'} />
             </label>
           </fieldset>
+          {!gift && <p>Need it sooner? Tell us your deadline. We’ll check availability and confirm the cost and delivery date before accepting urgent work.</p>}
           {gift && (
             <p>Pay 50% in advance once we confirm the details. You’ll receive a {isWebsite ? 'temporary website link' : 'watermarked preview'}.
               Approve it and pay the balance before final delivery, or decline it for a full refund of your advance.</p>
           )}
-          <p id="enquiry-disclosure">Submitting shares your details with The Fabri and opens a WhatsApp draft for you to review and send.</p>
-          {error && <p role="alert">{error}</p>}
+          <p id="enquiry-disclosure" role="status">
+            {savingUnavailable
+              ? error ? 'Please review the draft and press Send in WhatsApp to reach us.'
+                : 'Online saving is temporarily unavailable. We’ll still try to save your enquiry. Please send the draft when WhatsApp opens.'
+              : 'Submitting shares your details with The Fabri and opens a WhatsApp draft for you to review and send.'}
+          </p>
+          {error && <p role="alert">{savingUnavailable
+            ? 'We couldn’t confirm your enquiry. Your details are still here.'
+            : error}</p>}
           <button className="go-submit" type="submit" disabled={pending} aria-describedby="enquiry-disclosure">
-            {pending ? 'Sending…' : error ? 'Try again' : 'Send Inquiry'} <ArrowRight size={18} aria-hidden="true" />
+            {pending ? 'Sending…' : error ? (gift ? 'Try again' : 'Try Again') : 'Send Inquiry'} <ArrowRight size={18} aria-hidden="true" />
           </button>
         </form>
       )}
-      <a className="fc-whatsapp" href={whatsappLink(draft || subject)} target="_blank" rel="noopener noreferrer">
+      <a className={draft && !gift ? 'fc-whatsapp fc-draft' : 'fc-whatsapp'} href={whatsappLink(draft || subject)} target="_blank" rel="noopener noreferrer">
         <MessageCircle aria-hidden="true" size={18} />
-        <span>{draft ? 'Open WhatsApp draft' : 'Chat on WhatsApp'} <span>{whatsappDisplay}</span></span>
+        <span>{draft ? (gift ? 'Open WhatsApp draft' : error ? 'Send via WhatsApp' : 'Continue on WhatsApp') : 'WhatsApp'}</span>
       </a>
     </div>
   );

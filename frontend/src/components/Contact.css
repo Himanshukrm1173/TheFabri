@@ -93,3 +93,5 @@
 @media (max-width: 485px) {
   .fabri-contact .fc-pair { grid-template-columns: minmax(0, 1fr); }
 }
+
+.fabri-contact .fc-draft { border: 1px solid var(--fc-accent); border-radius: 26px; margin-top: 10px; padding: 10px; }

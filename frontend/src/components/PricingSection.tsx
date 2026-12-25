@@ -1,7 +1,10 @@
+import { useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
+import { CardOrnaments } from './CardDecor';
 import { KineticText } from './KineticText';
-import { ClipReveal } from './LandoMotion';
+import { ClipReveal, RollingText } from './LandoMotion';
+import { LusionHoverSweep, MagneticPull, ScrollWordReveal, VelocitySkew } from './NoomoMotion';
 import { videoTimeline, websiteTimelines } from '../data/delivery';
 
 interface PricingSectionProps {
@@ -11,6 +14,8 @@ interface PricingSectionProps {
 
 export function PricingSection({ isDarkMode, onMakeInquiry }: PricingSectionProps) {
   const reduced = useReducedMotion();
+  const [cardHovered, setCardHovered] = useState(false);
+  const [pointerPos, setPointerPos] = useState<{ x: number; y: number } | undefined>(undefined);
   return (
     <section id="pricing" className={`py-14 px-5 md:py-24 md:px-12 transition-colors duration-700 bg-transparent ${
       isDarkMode ? 'text-white' : 'text-[#111111]'
@@ -40,20 +45,44 @@ export function PricingSection({ isDarkMode, onMakeInquiry }: PricingSectionProp
               </h2>
             </ClipReveal>
 
-            <p className={`max-w-2xl text-base sm:text-lg font-normal leading-relaxed transition-colors ${
-              isDarkMode ? 'text-white/70' : 'text-ink-500'
-            }`}>
-              Tell us what you need, and we’ll prepare a personalised quote with a clear scope and timeline.
-            </p>
-            <button type="button" onClick={onMakeInquiry} data-card-sound="true"
-              className={`mt-6 inline-flex items-center gap-4 rounded-full px-6 py-3.5 text-sm font-medium transition-colors ${
-                isDarkMode ? 'bg-white text-ink-900 hover:bg-cream-100' : 'bg-ink-900 text-white hover:bg-[#7B1427]'
-              }`}>
-              Make Inquiry <ArrowRight size={17} aria-hidden="true" />
-            </button>
+            <ScrollWordReveal
+              text="Tell us what you have in mind. We’ll prepare a tailored quote detailing what’s included, how much it costs and when it will be delivered."
+              className={`max-w-2xl text-base sm:text-lg font-normal leading-relaxed transition-colors ${
+                isDarkMode ? 'text-white/75' : 'text-ink-600'
+              }`}
+            />
+            <div className="mt-6">
+              <MagneticPull strength={0.22}>
+                <LusionHoverSweep>
+                  <button type="button" onClick={onMakeInquiry} data-card-sound="true"
+                    className={`inline-flex items-center gap-4 rounded-full px-6 py-3.5 text-sm font-medium transition-colors ${
+                      isDarkMode ? 'bg-white text-ink-900 hover:bg-cream-100' : 'bg-ink-900 text-white hover:bg-[#7B1427]'
+                    }`}>
+                    <RollingText text="Make Inquiry" /> <ArrowRight size={17} aria-hidden="true" />
+                  </button>
+                </LusionHoverSweep>
+              </MagneticPull>
+            </div>
           </div>
-          <div className="apple-glass w-full lg:max-w-sm shrink-0 rounded-3xl px-5 py-6 sm:p-8">
-            <h3 className="text-xs font-mono uppercase tracking-wider mb-2">Typical delivery</h3>
+
+          <VelocitySkew maxSkew={1.0} className="w-full lg:max-w-sm shrink-0">
+            <div
+              onMouseEnter={() => setCardHovered(true)}
+              onMouseLeave={() => setCardHovered(false)}
+              onMouseMove={(e) => {
+                if (reduced) return;
+                const rect = e.currentTarget.getBoundingClientRect();
+                setPointerPos({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+              }}
+              className="apple-glass relative overflow-hidden w-full rounded-3xl px-5 py-6 sm:p-8"
+            >
+              <CardOrnaments
+                isDarkMode={isDarkMode}
+                isHovered={cardHovered}
+                accent={isDarkMode ? 'gold' : 'crimson'}
+                pointerPos={pointerPos}
+              />
+              <h3 className="text-xs font-mono uppercase tracking-wider mb-2 relative z-10">Typical delivery</h3>
             <dl className="divide-y divide-black/10 dark:divide-white/15">
               {[videoTimeline, ...websiteTimelines].map(({ label, duration }) => (
                 <div key={label} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2 text-sm">
@@ -63,9 +92,13 @@ export function PricingSection({ isDarkMode, onMakeInquiry }: PricingSectionProp
               ))}
             </dl>
             <p className="mt-4 text-sm leading-relaxed opacity-75">
-              We’ll confirm the timeline for complex projects during enquiry.
+              Timelines start once we receive your advance and all required materials.
             </p>
-          </div>
+              <p className="mt-2 text-sm leading-relaxed opacity-75">
+                For other services and complex projects, we’ll confirm delivery when you enquire.
+              </p>
+            </div>
+          </VelocitySkew>
         </motion.div>
       </div>
     </section>

@@ -7,12 +7,17 @@ with fuzzy typo tolerance, phrase boosting, and industry personalization.
 KNOWLEDGE_ENTRIES = [
     # --- PRICING, PAYMENTS & CONTRACTS ---
     {
-        "id": "custom_pricing",
+        "id": "pricing_confidential",
         "phrases": ["how much", "what is the price", "pricing", "cost", "rate", "rates", "quote", "estimate", "charges", "fee", "fees", "budget", "package"],
         "keywords": ["price", "pricing", "cost", "rate", "rates", "budget", "fee", "fees", "quote", "estimate", "expensive", "afford", "charges"],
         "weight": 3.2,
-        "reply": "Tell us what you need, and we’ll prepare a personalised quote with a clear scope and timeline.",
-        "action": {"label": "Make Inquiry", "serviceName": "Websites & Web Apps"},
+        "reply": (
+            "{name_hi}our rates are **confidential and privately scoped** — even our espresso machine had to sign an NDA.\n"
+            "• **Why no fixed public price?** A 3-page founder site and a 3D WebGL flagship with custom CRM routing have completely different engineering footprints.\n"
+            "• **24-hour proposal:** Share your goals in the Inquiry Form and we send a transparent, itemized quote within 24 hours.\n"
+            "• **Zero hidden fees:** No surprise retainers or recurring SaaS lock-in."
+        ),
+        "action": {"label": "Request Private Proposal", "serviceName": "Websites & Web Apps"},
         "followUps": ["How do payments work?", "What is included in a website?", "Do I own the source code?"],
     },
     {
@@ -20,8 +25,13 @@ KNOWLEDGE_ENTRIES = [
         "phrases": ["payment terms", "how do i pay", "installment", "advance", "milestone payment", "invoice", "gst", "upi", "stripe", "currency", "usd", "inr"],
         "keywords": ["payment", "payments", "pay", "installment", "deposit", "advance", "invoice", "gst", "tax", "upi", "bank", "currency", "usd", "inr"],
         "weight": 3.0,
-        "reply": "We’ll agree on the scope, payment schedule and costs with you before the project starts.",
-        "action": {"label": "Make Inquiry", "serviceName": "Websites & Web Apps"},
+        "reply": (
+            "{name_hi}we keep billing clean and milestone-locked:\n"
+            "• **Milestone Split:** Typically **50% to kick off** (Discover & Design) and **50% upon final approval** before production handover — or 40/30/30 for larger flagship suites.\n"
+            "• **Methods:** Bank transfer / UPI for India, and international wire / Stripe / Wise in **USD, EUR, GBP, or INR**.\n"
+            "• **Formal Invoicing:** Proper GST-compliant invoices and signed scope agreements included."
+        ),
+        "action": {"label": "Request Scope & Invoice Terms", "serviceName": "Websites & Web Apps"},
         "followUps": ["How does your 4-phase process work?", "Do you sign an NDA?"],
     },
     {
@@ -30,9 +40,11 @@ KNOWLEDGE_ENTRIES = [
         "keywords": ["nda", "secret", "stealth", "confidential", "privacy", "protect", "patent", "agreement", "contract"],
         "weight": 3.0,
         "reply": (
-            "{name_hi}you can request a mutual NDA before sharing sensitive project details."
+            "{name_hi}yes — **100%**. Many of our founders are in stealth mode before launch.\n"
+            "• **Mutual NDA:** We happily sign your NDA (or provide ours) before you share sensitive product decks or roadmaps.\n"
+            "• **No forced showcase:** If a project needs to stay private post-launch, we won't publish it in our portfolio without written permission."
         ),
-        "action": {"label": "Make Inquiry", "serviceName": "Websites & Web Apps"},
+        "action": {"label": "Start Confidential Inquiry", "serviceName": "Websites & Web Apps"},
         "followUps": ["Do I own the source code?", "How do payments work?"],
     },
     {
@@ -41,7 +53,10 @@ KNOWLEDGE_ENTRIES = [
         "keywords": ["own", "ownership", "code", "source", "github", "repo", "repository", "rights", "license", "lock-in", "files"],
         "weight": 3.0,
         "reply": (
-            "{name_hi}we confirm ownership, source files, usage rights, and any ongoing costs in your quote."
+            "{name_hi}you own **100% of everything we build** — zero strings attached.\n"
+            "• **Full Codebase:** Clean Git repository (React / TypeScript / Tailwind / WebGL) transferred to your organization.\n"
+            "• **Design & Media:** Editable Figma files, brand vector packs, and 4K/HD film masters.\n"
+            "• **No Rent-a-Website Traps:** Zero monthly platform tax from us."
         ),
         "followUps": ["Do you handle hosting & domain?", "What happens after launch?"],
     },
@@ -52,8 +67,13 @@ KNOWLEDGE_ENTRIES = [
         "phrases": ["build a website", "new website", "business website", "flagship website", "landing page", "web app"],
         "keywords": ["website", "websites", "site", "landing", "flagship", "webapp", "portal", "web"],
         "weight": 2.3,
-        "reply": "We build websites and web apps. Typical delivery is within 1 week for simple websites and 1–2 weeks for custom websites. We’ll confirm the timeline for complex projects during enquiry.",
-        "action": {"label": "Make Inquiry", "serviceName": "Websites & Web Apps"},
+        "reply": (
+            "{name_hi}if your current website feels like a digital brochure from 2016, consider this an intervention.\n"
+            "• **Bespoke Engineering:** Custom React, TypeScript, Tailwind, and 60fps Framer Motion / WebGL — zero templates.\n"
+            "• **Turnaround:** Most Scoped Business Websites launch in **2–3 weeks**.\n"
+            "• **Complete Polish:** Responsive across mobile, tablet & desktop, with full SEO & OpenGraph metadata."
+        ),
+        "action": {"label": "Enquire About a Website", "serviceName": "Websites & Web Apps"},
         "followUps": ["Custom code vs WordPress/Webflow?", "Will my site rank on Google?", "Can you redesign my existing site?"],
     },
     {
@@ -65,9 +85,9 @@ KNOWLEDGE_ENTRIES = [
             "{name_hi}great question — here's the honest difference:\n"
             "• **Templates / Wix / WordPress:** Everyone has the same layout, plugins break every Tuesday, and heavy themes lag on mobile.\n"
             "• **Random Freelancers:** Often disappear mid-project or hand over messy code nobody else can maintain.\n"
-            "• **The Fabri:** Custom React/TypeScript, 3D motion, and clear milestones."
+            "• **The Fabri:** Senior-led custom React/TypeScript + 3D motion running at **60fps**, zero plugin bloat, and milestone-verified delivery so you never chase anyone."
         ),
-        "action": {"label": "Make Inquiry", "serviceName": "Websites & Web Apps"},
+        "action": {"label": "Upgrade From Templates", "serviceName": "Websites & Web Apps"},
         "followUps": ["Can you redesign my existing site?", "Do I own the source code?"],
     },
     {
@@ -78,10 +98,10 @@ KNOWLEDGE_ENTRIES = [
         "reply": (
             "{name_hi}we love a dramatic before-and-after glow-up.\n"
             "• **Full Audit First:** We keep what's working (your domain authority, URLs, and SEO equity) while rebuilding the UX, speed, and visual identity from scratch.\n"
-            "• **Launch:** We build on a private staging link and switch your domain seamlessly once you approve every pixel.\n"
-            "• **Turnaround:** A custom website redesign typically takes **1–2 weeks**."
+            "• **Zero Downtime Cutover:** We build on a private staging link and switch your domain seamlessly once you approve every pixel.\n"
+            "• **Turnaround:** Typically **2–3 weeks**."
         ),
-        "action": {"label": "Make Inquiry", "serviceName": "Websites & Web Apps"},
+        "action": {"label": "Book a Website Glow-Up", "serviceName": "Websites & Web Apps"},
         "followUps": ["Will my site rank on Google?", "How does your 4-phase process work?"],
     },
     {
@@ -95,7 +115,7 @@ KNOWLEDGE_ENTRIES = [
             "• **Manage Content Easily:** Optional headless CMS / admin dashboard so your team can update products, blogs, or case studies without touching code.\n"
             "• **CRM & Webhooks:** Instant sync to Notion, HubSpot, Google Sheets, or email."
         ),
-        "action": {"label": "Make Inquiry", "serviceName": "Websites & Web Apps"},
+        "action": {"label": "Scope Your Store or App", "serviceName": "Websites & Web Apps"},
         "followUps": ["Do you handle hosting & domain?", "Website timelines & scope"],
     },
 
@@ -108,10 +128,10 @@ KNOWLEDGE_ENTRIES = [
         "reply": (
             "{name_hi}a gorgeous site that nobody finds on Google is basically a billboard in a basement.\n"
             "• **Technical SEO Built-In:** Semantic HTML5, structured JSON-LD schema, XML sitemaps, canonical URLs, and OpenGraph social cards.\n"
-            "• **Optimised for Speed:** Code-split bundles, lazy-loaded media, and compressed assets tuned for top **Core Web Vitals**.\n"
+            "• **60fps + Fast Load:** Code-split bundles, lazy-loaded media, and compressed assets tuned for top **Core Web Vitals**.\n"
             "• **Tracking Ready:** Clean GA4 / Plausible / Meta Pixel integration on request."
         ),
-        "action": {"label": "Make Inquiry", "serviceName": "Websites & Web Apps"},
+        "action": {"label": "Enquire With SEO Setup", "serviceName": "Websites & Web Apps"},
         "followUps": ["Do you handle hosting & domain?", "Website timelines & scope"],
     },
     {
@@ -119,7 +139,12 @@ KNOWLEDGE_ENTRIES = [
         "phrases": ["hosting", "domain", "deploy", "deployment", "vercel", "netlify", "cloudflare", "aws", "ssl", "server"],
         "keywords": ["hosting", "host", "domain", "dns", "deploy", "deployment", "vercel", "netlify", "cloudflare", "aws", "ssl", "server"],
         "weight": 2.9,
-        "reply": "We’ll discuss hosting options and any separate domain costs with you during enquiry.",
+        "reply": (
+            "{name_hi}you don't need to wrestle with DNS records at 2 AM — we handle full deployment.\n"
+            "• **Global Edge Hosting:** We deploy on fast, reliable platforms like **Vercel, Cloudflare Pages, or AWS** under *your* own account.\n"
+            "• **Domain & SSL:** Custom domain linking, HTTPS/SSL certificates, and CDN caching configured end-to-end.\n"
+            "• **Zero Lock-In:** Your accounts, your keys, your control."
+        ),
         "followUps": ["What happens after launch?", "Do I own the source code?"],
     },
     {
@@ -127,28 +152,42 @@ KNOWLEDGE_ENTRIES = [
         "phrases": ["after launch", "maintenance", "support", "warranty", "bugs", "updates", "future changes"],
         "keywords": ["maintenance", "support", "warranty", "bug", "bugs", "update", "updates", "care", "post-launch"],
         "weight": 2.9,
-        "reply": "Tell us what you’d like us to maintain after launch. We’ll agree on support and any ongoing costs with you.",
-        "followUps": ["How does your 4-phase process work?", "Start a Project"],
+        "reply": (
+            "{name_hi}we don't launch and vanish into the mist.\n"
+            "• **Post-Launch Warranty:** Every commission includes a dedicated **post-launch warranty window** for bug fixes and polish.\n"
+            "• **On-Demand Upgrades:** Need a new campaign page, 3D section, or feature later? Message us anytime and we'll scope just that add-on."
+        ),
+        "followUps": ["How does your 4-phase process work?", "Start a commission"],
     },
 
-    # --- AI VIDEOS & MOTION ---
+    # --- BRAND FILMS, VIDEO & MOTION ---
     {
         "id": "brand_film",
-        "phrases": ["ai video", "ai videos", "brand film", "promo video", "commercial", "product video", "3d video", "social reel", "teaser", "video production"],
-        "keywords": ["video", "videos", "film", "films", "commercial", "reel", "reels", "motion", "promo", "teaser", "trailer", "3d", "cinematic"],
+        "phrases": ["brand film", "promo video", "commercial", "product video", "3d video", "social reel", "teaser", "video production"],
+        "keywords": ["video", "film", "films", "commercial", "reel", "reels", "motion", "promo", "teaser", "trailer", "3d", "cinematic"],
         "weight": 2.6,
-        "reply": "We create AI videos for product promotions, advertisements, social media and brand campaigns. Typical delivery is within 1 week.",
-        "action": {"label": "Make Inquiry", "serviceName": "AI Videos"},
-        "followUps": ["Do you write the script too?", "Can you pair an AI video with a website?"],
+        "reply": (
+            "{name_hi}we produce **60-second Cinematic Brand Films** that make a product launch feel like an A24 movie trailer.\n"
+            "• **End-to-End Direction:** Script, visual storyboard, studio 3D lighting, color grading, and bespoke sound design.\n"
+            "• **Multi-Format Delivery:** Master **16:9 widescreen** (web/YouTube) + **9:16 vertical** cuts (Reels/Shorts/Ads).\n"
+            "• **Turnaround:** **5–7 days**."
+        ),
+        "action": {"label": "Enquire About Brand Film", "serviceName": "Brand Films & Video"},
+        "followUps": ["Do you write the script too?", "Can you pair a film with a website?"],
     },
     {
         "id": "film_script_audio",
         "phrases": ["write the script", "voiceover", "music", "sound design", "storyboard", "raw footage", "need to shoot"],
         "keywords": ["script", "voiceover", "audio", "sound", "music", "storyboard", "shoot", "camera", "footage"],
         "weight": 2.9,
-        "reply": "Tell us about the script, voice, music or editing you need for your AI video and we’ll confirm the scope in your quote.",
-        "action": {"label": "Make Inquiry", "serviceName": "AI Videos"},
-        "followUps": ["AI video turnaround", "How pricing works"],
+        "reply": (
+            "{name_hi}you don't need a camera crew or a script ready — we handle the creative heavy lifting.\n"
+            "• **Concept & Script:** We write the narrative hook and visual storyboard for your approval first.\n"
+            "• **Studio 3D & Compositing:** Photorealistic 3D product renders & scenes — no physical shoot logistics required.\n"
+            "• **Licensed Audio:** Custom sound design, licensed music bed, and optional studio voiceover."
+        ),
+        "action": {"label": "Commission a Brand Film", "serviceName": "Brand Films & Video"},
+        "followUps": ["Brand film turnaround", "How pricing works"],
     },
 
     # --- UI/UX, BRANDING & STUDIO CONCIERGE ---
@@ -157,8 +196,13 @@ KNOWLEDGE_ENTRIES = [
         "phrases": ["ui ux", "ui/ux", "app design", "figma", "saas dashboard", "mobile app", "user experience", "wireframe"],
         "keywords": ["ui", "ux", "figma", "prototype", "prototypes", "dashboard", "dashboards", "wireframe", "interface", "mobile", "saas"],
         "weight": 2.7,
-        "reply": "We design clean, easy-to-use interfaces for websites and mobile apps.",
-        "action": {"label": "Make Inquiry", "serviceName": "UI/UX & App Design"},
+        "reply": (
+            "{name_hi}great UI/UX means nobody ever squints and asks *'wait, where do I click?'*\n"
+            "• **Scope:** Web & mobile app interfaces, complex SaaS dashboards, interactive Figma prototypes, and scalable component kits.\n"
+            "• **Conversion Focus:** UX audits and frictionless user flows.\n"
+            "• **Turnaround:** **2–3 weeks** fast-track (and yes, we can build the production frontend too)."
+        ),
+        "action": {"label": "Enquire About UI/UX Design", "serviceName": "UI/UX & App Design"},
         "followUps": ["Website timelines & scope", "How does your 4-phase process work?"],
     },
     {
@@ -166,18 +210,28 @@ KNOWLEDGE_ENTRIES = [
         "phrases": ["logo design", "brand identity", "branding", "rebrand", "packaging", "typography", "brand guidelines"],
         "keywords": ["logo", "logos", "brand", "identity", "monogram", "typography", "packaging", "guidelines", "rebrand", "poster"],
         "weight": 2.7,
-        "reply": "We design logos, colour palettes and visual guides to keep your brand consistent.",
-        "action": {"label": "Make Inquiry", "serviceName": "Logo & Brand Identity"},
+        "reply": (
+            "{name_hi}friends don't let friends launch with a generic template logo.\n"
+            "• **Identity Pack:** Custom logo marks & monograms, expressive typography palettes, and complete brand guidelines.\n"
+            "• **Collateral:** Social media creative toolkits, packaging & unboxing concepts, and editorial print.\n"
+            "• **Turnaround:** **2–3 weeks**."
+        ),
+        "action": {"label": "Enquire About Brand Identity", "serviceName": "Logo & Brand Identity"},
         "followUps": ["Can you build our website after branding?", "How pricing works"],
     },
     {
-        "id": "business_automation",
-        "phrases": ["business automation", "booking system", "appointment reminders", "google sheets", "lead capture"],
-        "keywords": ["automation", "automate", "booking", "leads", "reminders", "enquiries"],
+        "id": "launch_suite_concierge",
+        "phrases": ["launch suite", "enquiries suite", "studio desk", "chatbot", "whatsapp integration", "crm sync", "lead capture"],
+        "keywords": ["suite", "bundle", "concierge", "chatbot", "chat", "booking", "crm", "lead", "leads", "whatsapp", "enquiries"],
         "weight": 2.8,
-        "reply": "We can automate bookings, enquiries, reminders, email notifications and Google Sheets updates. What would you like to automate?",
-        "action": {"label": "Make Inquiry", "serviceName": "Business Automation"},
-        "followUps": ["What should I put in my brief?", "How pricing works"],
+        "reply": (
+            "{name_hi}the **Launch + Enquiries Suite** turns your website from a passive page into a 24/7 booking machine.\n"
+            "• **Flagship Website + Studio Desk:** Custom site paired with an in-house Python concierge (like me!) tuned to your brand.\n"
+            "• **Smart Routing:** Instant lead qualification, email alerts, CRM sync, and direct WhatsApp handoff.\n"
+            "• **Zero SaaS Tax:** Delivered in **~3 weeks** with zero monthly chatbot subscription fees."
+        ),
+        "action": {"label": "Enquire About Launch Suite", "serviceName": "Full Launch Suite"},
+        "followUps": ["How does lead routing work?", "How pricing works"],
     },
 
     # --- PROCESS, REVISIONS, TIMELINES & LOGISTICS ---
@@ -186,7 +240,12 @@ KNOWLEDGE_ENTRIES = [
         "phrases": ["how do you work", "your process", "4 phases", "milestones", "scope drift", "how many revisions", "feedback"],
         "keywords": ["process", "workflow", "milestone", "milestones", "phase", "phases", "revision", "revisions", "feedback", "staging", "drift"],
         "weight": 2.8,
-        "reply": "Every project starts with understanding your business. We plan, design, build and refine your experience, keeping you involved at every stage.",
+        "reply": (
+            "{name_hi}we run on 4 disciplined phases — **Discover → Design → Develop → Deliver**:\n"
+            "• **Live Staging Reviews:** You test interactive staging links at each step, not static screenshots.\n"
+            "• **Structured Revisions:** Dedicated review rounds at Design and Staging so feedback stays fast and crystal-clear.\n"
+            "• **Zero Scope Drift:** Every milestone ends with demonstrable deliverables you approve before we advance."
+        ),
         "followUps": ["Website timelines & scope", "How do payments work?"],
     },
     {
@@ -194,35 +253,52 @@ KNOWLEDGE_ENTRIES = [
         "phrases": ["how long", "turnaround", "timeline", "deadline", "delivery time", "how fast", "rush", "urgent"],
         "keywords": ["timeline", "timelines", "turnaround", "long", "fast", "days", "weeks", "deadline", "urgent", "rush", "delivery"],
         "weight": 2.8,
-        "reply": "Typical delivery\n• AI video: Within 1 week\n• Simple website: Within 1 week\n• Custom website: 1–2 weeks\nWe’ll confirm the timeline for complex projects during enquiry.",
-        "action": {"label": "Make Inquiry", "serviceName": "Websites & Web Apps"},
-        "followUps": ["How does your 4-phase process work?", "Start a Project"],
+        "reply": (
+            "{name_hi}here's our studio speed chart:\n"
+            "• **Interactive Studio Desk:** 3–5 days\n"
+            "• **Cinematic Brand Film:** 5–7 days\n"
+            "• **Website / UI/UX / Brand Identity / Launch Suite:** 2–3 weeks\n\n"
+            "Have a tight launch event or investor demo? Mention your date in the brief — we occasionally open **priority fast-track slots**."
+        ),
+        "action": {"label": "Check Fast-Track Availability", "serviceName": "Websites & Web Apps"},
+        "followUps": ["How does your 4-phase process work?", "Start a commission"],
     },
     {
         "id": "location_international",
         "phrases": ["where are you located", "based in", "india", "international", "timezone", "remote", "us", "uk", "dubai", "europe"],
         "keywords": ["where", "located", "location", "india", "remote", "international", "global", "timezone", "usa", "uk", "dubai", "country"],
         "weight": 2.8,
-        "reply": "We’re based in India and work with clients worldwide.",
-        "followUps": ["How do payments work?", "Start a Project"],
+        "reply": (
+            "{name_hi}The Fabri is an independent creative technology studio **born in India, collaborating globally**.\n"
+            "• **Async + Live Calls:** We work seamlessly across IST, GMT, EST, and GST timezones with scheduled director check-ins and live staging links.\n"
+            "• **Global Billing:** Invoices and contracts supported worldwide."
+        ),
+        "followUps": ["How do payments work?", "Start a commission"],
     },
     {
         "id": "portfolio_work",
-        "phrases": ["see your work", "customers do you have", "how many clients", "client count", "your clients", "websites you built", "portfolio", "case studies", "past projects", "examples", "samples", "showreel"],
-        "keywords": ["portfolio", "work", "projects", "examples", "samples", "case", "studies", "showreel", "reel", "clients", "customers"],
+        "phrases": ["see your work", "portfolio", "case studies", "past projects", "examples", "samples", "showreel"],
+        "keywords": ["portfolio", "work", "projects", "examples", "samples", "case", "studies", "showreel", "reel", "clients"],
         "weight": 2.8,
         "reply": (
-            "Visit the websites we built for +2 Shri Krishna High School, Chewara and Peblo in the Our Work Speaks section."
+            "{name_hi}you're actually standing inside our flagship showcase right now!\n"
+            "• **Selected Projects:** Scroll to our Showcase & Archive sections to inspect interactive case studies (with full design breakdowns).\n"
+            "• **Need niche samples?** Tell me your industry in the Inquiry Form and our directors will send relevant private links."
         ),
-        "followUps": ["Give me ideas for my brand", "Start a Project"],
+        "action": {"label": "Request Industry Samples", "serviceName": "Websites & Web Apps"},
+        "followUps": ["Give me ideas for my brand", "Start a commission"],
     },
     {
         "id": "contact_booking",
         "phrases": ["how to start", "book a call", "schedule a meeting", "talk to someone", "contact", "hire you", "whatsapp"],
         "keywords": ["start", "hire", "book", "call", "meeting", "contact", "talk", "commission", "enquiry", "inquiry", "whatsapp", "email"],
         "weight": 2.6,
-        "reply": "Use Make Inquiry to share your brief or message us on WhatsApp. We’ll respond within 24 hours, including weekends.",
-        "action": {"label": "Make Inquiry", "serviceName": "Websites & Web Apps"},
+        "reply": (
+            "{name_hi}starting takes less than 60 seconds:\n"
+            "• **Option 1 (Fastest):** Click below to open our **Project Inquiry Form** — you'll get a private, itemized proposal within **24 hours**.\n"
+            "• **Option 2 (Direct):** Tap **WhatsApp** in the top-right of this chat to message our creative director straight away."
+        ),
+        "action": {"label": "Open Inquiry Form", "serviceName": "Websites & Web Apps"},
         "followUps": ["What should I put in my brief?", "How do payments work?"],
     },
     {
@@ -230,8 +306,14 @@ KNOWLEDGE_ENTRIES = [
         "phrases": ["what should i put in my brief", "what do you need from me", "prepare before starting", "requirements"],
         "keywords": ["brief", "prepare", "requirements", "need from me", "info", "details"],
         "weight": 2.9,
-        "reply": "Share what you’d like us to create, who it’s for and any preferred delivery date. If you need business automation, describe the task you’d like to simplify.",
-        "action": {"label": "Make Inquiry", "serviceName": "Websites & Web Apps"},
+        "reply": (
+            "{name_hi}no 40-page spec document needed! Just 4 quick lines are enough to get started:\n"
+            "1. **What you're building** (website, brand film, UI/UX, or full suite).\n"
+            "2. **Who it's for** (your product, audience, or industry).\n"
+            "3. **2–3 references you love** (websites or vibes you admire).\n"
+            "4. **Target launch date** so we can reserve your studio slot."
+        ),
+        "action": {"label": "Fill 60-Second Brief", "serviceName": "Websites & Web Apps"},
         "followUps": ["Website timelines & scope", "How pricing works"],
     },
     {
@@ -244,7 +326,7 @@ KNOWLEDGE_ENTRIES = [
         "keywords": ["wassup", "howdy"],
         "weight": 2.8,
         "reply": (
-            "{name_hi}surviving on virtual espresso — thanks for asking!\n"
+            "{name_hi}running at a crisp **60fps** and surviving on virtual espresso — thanks for asking!\n"
             "More importantly, how are *you* doing? Tell me what you're building (or just say **'who am I?'** or **'tell me a joke'**) and let's have some fun with it."
         ),
         "followUps": ["Who am I?", "Tell me a studio joke", "Give me ideas for my brand", "How pricing works"],
@@ -258,7 +340,7 @@ KNOWLEDGE_ENTRIES = [
             "{name_hi}anytime! You know where to find us whenever inspiration (or a tight deadline) strikes.\n"
             "Whenever you're ready to turn an idea into something extraordinary, just hit **Let's Talk** or drop back in here."
         ),
-        "action": {"label": "Make Inquiry", "serviceName": "Websites & Web Apps"},
+        "action": {"label": "Open Inquiry Form", "serviceName": "Websites & Web Apps"},
         "followUps": ["Website timelines & scope", "How pricing works"],
     },
     {
@@ -275,7 +357,11 @@ KNOWLEDGE_ENTRIES = [
             "yo", "sup", "gm", "morning", "evening", "greetings", "welcome",
         ],
         "weight": 2.5,
-        "reply": "Welcome to The Fabri. Ask us about websites, AI images, AI videos, design, business automation or personalised gifts.",
+        "reply": (
+            "Hey{name_bold}! Welcome to **The Fabri**.\n"
+            "Tell me a bit about yourself or what you're building — whether it's a 3D flagship website, a cinematic brand film, "
+            "or a question about anything in the world, I've got you covered."
+        ),
         "followUps": ["Who am I?", "Give me ideas for my brand", "Website timelines & scope", "How pricing works"],
     },
 ]

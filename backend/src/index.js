@@ -1,7 +1,6 @@
 import express from 'express';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import cors from 'cors';
 import dotenv from 'dotenv';
 import mongoose from 'mongoose';
 import { giftOrderRouter } from './routes/giftOrders.js';
@@ -14,13 +13,18 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 5050;
 
+// Keep private routes out of the public website's SPA fallback.
+app.use('/studio-admin', (_req, res) => res.sendStatus(404));
+
 // Both private forms use same-origin JSON posts and bounded body parsers.
 app.use('/api/inquiries', inquiryRouter);
 app.use('/api/gift-orders', giftOrderRouter);
 
 // Middlewares
-app.use(cors({ origin: '*' }));
-app.use(express.json());
+app.use(express.json({ limit: '48kb' }));
+app.use((err, req, res, next) => {
+  res.status(err.status === 413 ? 413 : 400).json({ error: 'Check the request format.' });
+});
 
 // Routes
 app.use('/api/portfolio', portfolioRouter);

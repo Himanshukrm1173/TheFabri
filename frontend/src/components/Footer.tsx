@@ -1,5 +1,5 @@
 import { servicesData } from '../data/services';
-import { linkedInUrl, studioAvailability, whatsappDisplay, whatsappLink } from '../data/contact';
+import { instagramUrl, linkedInUrl, studioAvailability, whatsappLink } from '../data/contact';
 import React, { useEffect, useRef } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
@@ -695,14 +695,20 @@ export const Footer: React.FC<FooterProps> = ({ onOpenTalk }) => {
             </h4>
             <ul className="space-y-2.5 text-xs text-white/70 mb-6">
               <li>
-                <a href={whatsappLink()} target="_blank" rel="noopener noreferrer" className="inline-flex flex-col gap-1 hover:text-white transition">
-                  <span className="flex gap-1 items-center">WhatsApp <ArrowUpRight className="w-3 h-3" /></span>
-                  <span className="font-medium text-white whitespace-nowrap">{whatsappDisplay}</span>
+                <a href={whatsappLink()} target="_blank" rel="noopener noreferrer" className="hover:text-white transition flex items-center gap-1">
+                  <RollingText text="WhatsApp" />
+                  <ArrowUpRight className="w-3 h-3 text-white/60" />
                 </a>
               </li>
               <li>
                 <a href={linkedInUrl} target="_blank" rel="noopener noreferrer" className="hover:text-white transition flex items-center gap-1">
                   <RollingText text="LinkedIn" />
+                  <ArrowUpRight className="w-3 h-3 text-white/60" />
+                </a>
+              </li>
+              <li>
+                <a href={instagramUrl} target="_blank" rel="noopener noreferrer" className="hover:text-white transition flex items-center gap-1">
+                  <RollingText text="Instagram" />
                   <ArrowUpRight className="w-3 h-3 text-white/60" />
                 </a>
               </li>
@@ -718,9 +724,9 @@ export const Footer: React.FC<FooterProps> = ({ onOpenTalk }) => {
           {/* Monument Logo + Wordmark */}
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-white/20">
             <div className="flex items-center gap-5 sm:gap-7 select-none">
-              <div className="w-16 h-16 sm:w-24 sm:h-24 rounded-2xl border border-white/25 bg-white/[0.06] backdrop-blur-sm flex items-center justify-center shrink-0">
+              <a href="#home" aria-label="The Fabri home" className="w-16 h-16 sm:w-24 sm:h-24 rounded-2xl border border-white/25 bg-white/[0.06] backdrop-blur-sm flex items-center justify-center shrink-0">
                 <FabriLogo className="w-9 h-9 sm:w-14 sm:h-14 text-white/75" />
-              </div>
+              </a>
 
               <div className="flex items-center">
                 {'The Fabri'.split('').map((char, idx) => (
@@ -742,18 +748,15 @@ export const Footer: React.FC<FooterProps> = ({ onOpenTalk }) => {
             </div>
 
             <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-white/75 md:text-right">
-              THE FABRI STUDIO · ORDINARY IDEAS. EXTRAORDINARY EXPERIENCES.
+              ORDINARY IDEAS. EXTRAORDINARY EXPERIENCES.
             </p>
           </div>
 
           {/* Bottom Copyright & Back to Top */}
           <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs font-mono text-white/75 gap-4">
             <p>
-              © {new Date().getFullYear()} <span className="text-white font-medium">The Fabri</span> (
-              <a href="https://thefabri.com" className="hover:text-white transition underline underline-offset-2">
-                thefabri.com
-              </a>
-              ). All rights reserved.
+              © {new Date().getFullYear()} <span className="text-white font-medium">The Fabri.</span> Crafted in India. Built for the World.
+              <br />All rights reserved. · <a href={linkedInUrl} target="_blank" rel="noopener noreferrer" className="hover:text-white underline underline-offset-2">LinkedIn</a>
             </p>
             <div className="flex items-center gap-6">
               <a href="#services" className="hover:text-white transition inline-block"><RollingText text="Services" /></a>

@@ -115,28 +115,45 @@ export const SectionFlowDivider: React.FC<SectionFlowDividerProps> = ({ isDarkMo
   return (
     <div
       aria-hidden="true"
-      className="relative max-w-[1400px] mx-auto px-6 md:px-12 py-2 flex items-center justify-center pointer-events-none select-none"
+      className="relative max-w-[1400px] mx-auto px-6 md:px-12 py-3 flex items-center justify-center pointer-events-none select-none overflow-hidden"
     >
       <motion.div
         initial={{ scaleX: 0, opacity: 0 }}
         whileInView={{ scaleX: 1, opacity: 1 }}
         viewport={{ once: true, amount: 0.5 }}
         transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
-        className={`w-full h-px origin-center ${
+        className={`relative w-full h-px origin-center ${
           isDarkMode
             ? 'bg-gradient-to-r from-transparent via-white/15 to-transparent'
             : 'bg-gradient-to-r from-transparent via-black/12 to-transparent'
         }`}
-      />
+      >
+        <motion.span
+          initial={{ left: '-12%', opacity: 0 }}
+          whileInView={{ left: '112%', opacity: [0, 1, 0] }}
+          viewport={{ once: true, amount: 0.5 }}
+          transition={{ duration: 1.5, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          className={`absolute top-1/2 -translate-y-1/2 w-24 h-[1.5px] blur-[0.5px] ${
+            isDarkMode
+              ? 'bg-gradient-to-r from-transparent via-[#D4AF6A] to-transparent'
+              : 'bg-gradient-to-r from-transparent via-[#7B1427] to-transparent'
+          }`}
+        />
+      </motion.div>
+
+      {/* Subtle architectural quarter-ticks */}
+      <span className={`absolute left-[25%] text-[9px] font-mono ${isDarkMode ? 'text-white/20' : 'text-black/20'}`}>+</span>
+      <span className={`absolute right-[25%] text-[9px] font-mono ${isDarkMode ? 'text-white/20' : 'text-black/20'}`}>+</span>
+
       <motion.span
         initial={{ scale: 0, rotate: 0, opacity: 0 }}
-        whileInView={{ scale: 1, rotate: 45, opacity: 1 }}
+        whileInView={{ scale: 1, rotate: 225, opacity: 1 }}
         viewport={{ once: true, amount: 0.5 }}
-        transition={{ duration: 0.55, delay: 0.2, type: 'spring', stiffness: 320, damping: 20 }}
-        className={`absolute w-2 h-2 border ${
+        transition={{ duration: 0.7, delay: 0.18, type: 'spring', stiffness: 260, damping: 20 }}
+        className={`absolute w-2.5 h-2.5 border ${
           isDarkMode
-            ? 'bg-[#0B0B0D] border-[#D4AF6A]/70'
-            : 'bg-white border-[#7B1427]/60'
+            ? 'bg-[#0B0B0D] border-[#D4AF6A]/75 shadow-[0_0_12px_rgba(212,175,106,0.35)]'
+            : 'bg-white border-[#7B1427]/65 shadow-[0_0_10px_rgba(123,20,39,0.2)]'
         }`}
       />
     </div>

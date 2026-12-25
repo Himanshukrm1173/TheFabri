@@ -2,20 +2,22 @@ import React, { useRef, useState } from 'react';
 import {
   motion,
   useMotionValue,
+  useScroll,
   useSpring,
   useTransform,
-  useScroll,
+  useReducedMotion,
   useInView,
 } from 'framer-motion';
 import { KineticText } from './KineticText';
 import {
   useTextScramble,
   ClipReveal,
-  SignatureDraw,
-  LiquidBlobRevealCanvas,
+  RollingText,
 } from './LandoMotion';
+import { LusionHoverSweep, MagneticPull, ScrollDepthLayer, ScrollWordReveal, VelocitySkew } from './NoomoMotion';
 import { CardOrnaments } from './CardDecor';
-import { ArrowUpRight } from 'lucide-react';
+import { ShowreelModal } from './ShowreelModal';
+import { ArrowUpRight, Play } from 'lucide-react';
 
 interface AboutProps {
   isDarkMode: boolean;
@@ -101,6 +103,15 @@ const LusionPillarCard: React.FC<{
       <motion.div
         data-card-sound="true"
         onClick={onStartProject}
+        role="button"
+        tabIndex={0}
+        aria-label={pillar.title + ' — start a project'}
+        onKeyDown={event => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            onStartProject();
+          }
+        }}
         onMouseMove={handleMouseMove}
         onMouseEnter={() => {
           setIsHovered(true);
@@ -236,65 +247,72 @@ export const About: React.FC<AboutProps> = ({ isDarkMode, onStartProject }) => {
   const visualCardRef = useRef<HTMLDivElement>(null);
   const headerInView = useInView(sectionRef, { once: true, margin: '-12% 0px' });
   const [visualHovered, setVisualHovered] = useState(false);
-  const [visualGlare, setVisualGlare] = useState({ x: 0, y: 0 });
+  const [visualPointer, setVisualPointer] = useState({ x: 0, y: 0 });
+  const [reelOpen, setReelOpen] = useState(false);
+  const reduced = useReducedMotion();
 
-  // Scroll-driven parallax for the visual canvas image
+  // Scroll-scrubbed Lusion /about choreography: horizontal marquee, drawing SVG path & expanding reel stage
   const { scrollYProgress } = useScroll({
-    target: visualCardRef,
+    target: sectionRef,
     offset: ['start end', 'end start'],
   });
-  const imageParallaxY = useSpring(
-    useTransform(scrollYProgress, [0, 1], [-18, 18]),
-    { stiffness: 140, damping: 24 }
-  );
+  const smoothScroll = useSpring(scrollYProgress, { stiffness: 95, damping: 24, mass: 0.55 });
+  const aboutMarqueeX = useTransform(smoothScroll, [0, 1], ['6%', '-22%']);
+  const pathLength = useTransform(smoothScroll, [0.06, 0.72], [0, 1]);
 
-  // 3D Tilt for Visual Canvas Card
+  const { scrollYProgress: reelScroll } = useScroll({
+    target: visualCardRef,
+    offset: ['start end', 'center center'],
+  });
+  const smoothReelScroll = useSpring(reelScroll, { stiffness: 110, damping: 24, mass: 0.5 });
+  const reelScrollScale = useTransform(smoothReelScroll, [0, 1], [0.91, 1]);
+  const reelScrollRadius = useTransform(smoothReelScroll, [0, 1], [34, 24]);
+
+  // 3D Tilt & Cursor-Following Play Badge for Visual Canvas Card
   const vMouseX = useMotionValue(0);
   const vMouseY = useMotionValue(0);
+  const btnX = useMotionValue(0);
+  const btnY = useMotionValue(0);
   const vSpring = { stiffness: 200, damping: 24, mass: 0.6 };
   const vRotateX = useSpring(useTransform(vMouseY, [-0.5, 0.5], [6, -6]), vSpring);
   const vRotateY = useSpring(useTransform(vMouseX, [-0.5, 0.5], [-6, 6]), vSpring);
   const vScale = useSpring(visualHovered ? 1.02 : 1, vSpring);
+  const reelBtnX = useSpring(btnX, { stiffness: 240, damping: 26, mass: 0.45 });
+  const reelBtnY = useSpring(btnY, { stiffness: 240, damping: 26, mass: 0.45 });
 
   const pillars: PillarData[] = [
     {
-      num: '01',
-      tag: 'DESIGN & CODE',
-      title: 'Design and Code Together',
-      description:
-        'Good brands need more than copy-paste templates. We build every site from scratch so every click feels smooth and clear.',
+      num: '01', tag: 'DESIGN & DEVELOPMENT', title: 'Websites & Interfaces',
+      description: 'We design websites and app interfaces around what your customers need to do, from finding information to making a booking.',
     },
     {
-      num: '02',
-      tag: 'AI VIDEO & 3D MOTION',
-      title: 'AI Images, Videos and 3D Motion',
-      description:
-        'We make 3D visuals, smooth animations, AI images and videos that show off your product in the best light.',
+      num: '02', tag: 'BRANDING & AI', title: 'Images, Videos & Identity',
+      description: 'We bring your brand’s colours, style and message into product images, AI videos and campaign artwork.',
     },
     {
-      num: '03',
-      tag: 'SPEED & QUALITY',
-      title: 'Fast, Reliable Delivery',
-      description:
-        'Great ideas only work when they are built well. We make sure your site loads fast, reads clearly, and works on every screen.',
+      num: '03', tag: 'BUSINESS AUTOMATION', title: 'Everyday Workflows',
+      description: 'We help you organise enquiries, send reminders and keep track of leads without repeating the same tasks by hand.',
     },
   ];
 
-  const handleVisualMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!visualCardRef.current) return;
+  const handleVisualMove = (e: React.MouseEvent<HTMLButtonElement>) => {
+    if (reduced || !visualCardRef.current) return;
     const rect = visualCardRef.current.getBoundingClientRect();
-    vMouseX.set((e.clientX - rect.left) / rect.width - 0.5);
-    vMouseY.set((e.clientY - rect.top) / rect.height - 0.5);
-    setVisualGlare({
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top,
-    });
+    const nx = (e.clientX - rect.left) / rect.width - 0.5;
+    const ny = (e.clientY - rect.top) / rect.height - 0.5;
+    vMouseX.set(nx);
+    vMouseY.set(ny);
+    btnX.set(nx * rect.width * 0.28);
+    btnY.set(ny * rect.height * 0.28);
+    setVisualPointer({ x: e.clientX - rect.left, y: e.clientY - rect.top });
   };
 
   const handleVisualLeave = () => {
     setVisualHovered(false);
     vMouseX.set(0);
     vMouseY.set(0);
+    btnX.set(0);
+    btnY.set(0);
   };
 
   return (
@@ -307,6 +325,24 @@ export const About: React.FC<AboutProps> = ({ isDarkMode, onStartProject }) => {
           : 'text-ink-900'
       }`}
     >
+      {/* Lusion /about Scroll-Drawing Architectural Flow Path */}
+      {!reduced && (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 1200 900"
+          fill="none"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-0 w-full h-full z-0 opacity-40"
+        >
+          <motion.path
+            d="M -60 120 C 320 40, 480 340, 880 260 C 1120 210, 1080 560, 640 620 C 280 670, 180 820, 1260 860"
+            stroke={isDarkMode ? 'rgba(212, 175, 106, 0.22)' : 'rgba(123, 20, 39, 0.14)'}
+            strokeWidth="1.5"
+            style={{ pathLength }}
+          />
+        </svg>
+      )}
+
       {/* Subtle Ambient Accent Glow */}
       <div
         aria-hidden="true"
@@ -315,8 +351,17 @@ export const About: React.FC<AboutProps> = ({ isDarkMode, onStartProject }) => {
         }`}
       />
 
+      {/* Scroll-Scrubbed Studio Typography Ribbon */}
+      <div aria-hidden="true" className="pointer-events-none select-none mb-8 overflow-hidden relative z-0">
+        <motion.div style={{ x: reduced ? 0 : aboutMarqueeX }} className="whitespace-nowrap">
+          <span className="text-[44px] sm:text-[72px] lg:text-[96px] font-serif-italic font-bold tracking-tight leading-[1.2] opacity-[0.045]">
+            Crafted in India · Websites &amp; Interfaces · AI Cinema · Automation · The Fabri ·
+          </span>
+        </motion.div>
+      </div>
+
       <div className="max-w-7xl mx-auto relative z-10">
-        {/* Centered Editorial Heading & Description */}
+        {/* Centered Editorial Heading & Scroll-Scrubbed Narrative */}
         <motion.div
           initial={{ opacity: 0, y: 28 }}
           animate={headerInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 }}
@@ -339,144 +384,88 @@ export const About: React.FC<AboutProps> = ({ isDarkMode, onStartProject }) => {
             </h2>
           </ClipReveal>
 
-          <p
+          <ScrollWordReveal
+            text="An independent creative and engineering studio crafting custom websites, visual direction, and digital automation."
             className={`text-base sm:text-lg md:text-xl font-normal leading-relaxed max-w-2xl mx-auto mb-6 transition-colors ${
-              isDarkMode ? 'text-neutral-300' : 'text-ink-600'
-            }`}
-          >
-            The Fabri is an independent design and tech studio. We work with founders and growing brands to build websites, AI images, videos and identities people actually remember.
-          </p>
-
-          <div
-            className={`w-12 h-[1.5px] mx-auto mb-5 transition-colors ${
-              isDarkMode ? 'bg-[#D92638]/70' : 'bg-[#7B1427]/60'
+              isDarkMode ? 'text-neutral-200' : 'text-ink-700'
             }`}
           />
 
-          <p
-            className={`text-xs sm:text-sm leading-relaxed font-sans font-normal max-w-xl mx-auto transition-colors ${
-              isDarkMode ? 'text-neutral-400' : 'text-ink-500'
+          <div
+            className={`w-12 h-[1.5px] mx-auto transition-colors ${
+              isDarkMode ? 'bg-[#D92638]/70' : 'bg-[#7B1427]/60'
             }`}
-          >
-            &ldquo;We Don&apos;t Just Create. We Make It Matter.&rdquo; — from clear words and clean design to fast, reliable code.
-          </p>
-
-          <SignatureDraw isDarkMode={isDarkMode} className="mt-4" />
+          />
         </motion.div>
 
-        {/* Editorial Showcase: Centered Wide 3D Visual + Symmetrical 3-Column Pillars */}
+        {/* Editorial Showcase: Scroll-Expanding 3D Showreel + Multi-Plane Parallax Pillars */}
         <div className="flex flex-col gap-8 sm:gap-10 mb-20">
-          {/* Centered Wide Visual Canvas Card */}
+          {/* Scroll-Expanding Wide Visual Canvas Card */}
           <motion.div
             ref={visualCardRef}
-            initial={{ opacity: 0, y: 36, scale: 0.96 }}
-            animate={
-              headerInView
-                ? { opacity: 1, y: 0, scale: 1 }
-                : { opacity: 0, y: 36, scale: 0.96 }
-            }
-            transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
-            className="w-full max-w-4xl mx-auto"
-            style={{ perspective: 1200 }}
+            style={{
+              perspective: 1200,
+              scale: reduced ? 1 : reelScrollScale,
+            }}
+            className="w-full max-w-4xl mx-auto will-change-transform"
           >
-            <motion.div
-              data-card-sound="true"
-              onClick={onStartProject}
+            <motion.button
+              type="button"
+              aria-label="Play Our Work. In Motion. — 18-second showreel"
+              aria-haspopup="dialog"
+              onClick={() => setReelOpen(true)}
               onMouseMove={handleVisualMove}
-              onMouseEnter={() => setVisualHovered(true)}
+              onMouseEnter={() => setVisualHovered(!reduced)}
               onMouseLeave={handleVisualLeave}
               style={{
                 rotateX: vRotateX,
                 rotateY: vRotateY,
                 scale: vScale,
+                borderRadius: reduced ? 24 : reelScrollRadius,
                 transformStyle: 'preserve-3d',
               }}
-              className={`group relative rounded-3xl overflow-hidden aspect-[16/9] flex items-center justify-center cursor-pointer select-none transition-colors duration-500 will-change-transform transform-gpu border ${
-                isDarkMode
-                  ? 'bg-[#151518] border-white/15 hover:border-[#D92638]/50 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.85)]'
-                  : 'bg-ink-900 border-black/10 hover:border-[#7B1427]/40 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.22)]'
-              }`}
+              className="group block relative w-full overflow-hidden aspect-video select-none border border-white/15 bg-black shadow-2xl focus-visible:outline-offset-4"
             >
-              {/* Counter-Parallax Studio Visual */}
-              <motion.img
-                src="/assets/film.webp"
-                alt="The Fabri Creative Studio Space"
-                style={{ y: imageParallaxY }}
-                className={`w-full h-[112%] object-cover object-center transition-transform duration-700 ease-out opacity-95 ${
-                  visualHovered ? 'scale-108 saturate-115 contrast-105' : 'scale-102'
-                }`}
+              <img
+                loading="lazy"
+                className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105"
+                src="/studio/reel-cover.jpg"
+                alt=""
               />
-
-              {/* Lando-style Organic Liquid Blob Mask & Topographic Contour Canvas */}
-              <LiquidBlobRevealCanvas
-                isDarkMode={isDarkMode}
-                isHovered={visualHovered}
-                pointer={visualGlare}
-              />
-
-              {/* Cursor-Tracking Specular Glare */}
+              {/* Cursor-reactive subtle studio sheen across the showreel */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 z-20 transition-opacity duration-300"
+                className="pointer-events-none absolute inset-0 transition-opacity duration-300"
                 style={{
-                  opacity: visualHovered ? 0.38 : 0,
-                  background: `radial-gradient(circle 340px at ${visualGlare.x}px ${visualGlare.y}px, rgba(255,255,255,0.32), transparent 75%)`,
+                  opacity: visualHovered ? 0.5 : 0,
+                  background: `radial-gradient(circle 320px at ${visualPointer.x}px ${visualPointer.y}px, rgba(212, 175, 106, 0.22), transparent 72%)`,
                 }}
               />
-
-              {/* Dark Atmospheric Vignette */}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-black/20 pointer-events-none z-10" />
-
-              {/* Decorative Corner Registration Marks & Sheen */}
-              <div className="pointer-events-none absolute inset-0 z-20">
-                <CardOrnaments isDarkMode={true} isHovered={visualHovered} accent="gold" pointerPos={visualGlare} />
-              </div>
-
-              {/* Top Action Arrow */}
-              <div
-                className="absolute top-4 right-4 z-20 flex items-center justify-end"
-                style={{ transform: 'translateZ(20px)' }}
+              <motion.span
+                style={reduced ? undefined : { x: reelBtnX, y: reelBtnY }}
+                className="absolute bottom-[9%] left-[58%] inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-2 sm:px-5 sm:py-3 font-semibold text-xs sm:text-base text-black shadow-lg transition-colors group-hover:bg-[#D92638] group-hover:text-white will-change-transform"
               >
-                <div className="w-9 h-9 rounded-full bg-white/20 backdrop-blur-md border border-white/35 flex items-center justify-center text-white group-hover:bg-white group-hover:text-black group-hover:border-white transition-all duration-300 group-hover:scale-110">
-                  <ArrowUpRight className="w-4 h-4" />
-                </div>
-              </div>
-
-              {/* Bottom Caption with Sliding Arrow */}
-              <div
-                className="absolute bottom-6 left-6 right-6 z-20"
-                style={{ transform: 'translateZ(24px)' }}
-              >
-                <div className="flex items-center overflow-hidden">
-                  <span
-                    className={`inline-block font-mono font-bold text-[#D92638] transition-all duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                      visualHovered
-                        ? 'w-5 opacity-100 translate-x-0 mr-1.5'
-                        : 'w-0 opacity-0 -translate-x-3 mr-0'
-                    }`}
-                  >
-                    →
-                  </span>
-                  <p className="text-base sm:text-lg font-display text-white font-medium leading-snug">
-                    Engineering memorable emotion through code, motion, and form.
-                  </p>
-                </div>
-              </div>
-            </motion.div>
+                <Play size={15} fill="currentColor" /> Play showreel · 0:18
+              </motion.span>
+            </motion.button>
+            <ShowreelModal isOpen={reelOpen} onClose={() => setReelOpen(false)} />
           </motion.div>
 
-          {/* Three Liquid Glass Manifesto Pillars in a Classy 3-Column Row */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
-            {pillars.map((pillar, idx) => (
-              <LusionPillarCard
-                key={pillar.num}
-                pillar={pillar}
-                index={idx}
-                isDarkMode={isDarkMode}
-                onStartProject={onStartProject}
-              />
-            ))}
-          </div>
+          {/* Three Liquid Glass Manifesto Pillars with Multi-Plane Scroll Depth & Velocity Tilt */}
+          <VelocitySkew maxSkew={1.2}>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+              {pillars.map((pillar, idx) => (
+                <ScrollDepthLayer key={pillar.num} offset={reduced ? 0 : idx === 1 ? -14 : 16} className="h-full">
+                  <LusionPillarCard
+                    pillar={pillar}
+                    index={idx}
+                    isDarkMode={isDarkMode}
+                    onStartProject={onStartProject}
+                  />
+                </ScrollDepthLayer>
+              ))}
+            </div>
+          </VelocitySkew>
         </div>
 
         <motion.div
@@ -489,13 +478,19 @@ export const About: React.FC<AboutProps> = ({ isDarkMode, onStartProject }) => {
           <p className="font-display text-2xl sm:text-4xl tracking-tight text-balance">
             Have a project in mind?
           </p>
-          <button
-            type="button"
-            onClick={onStartProject}
-            className="mt-4 inline-flex items-center gap-2 font-medium text-[#7B1427] dark:text-[#ff7986] hover:underline underline-offset-4"
-          >
-            Tell us what you’re building <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-          </button>
+          <div className="mt-5 flex justify-center">
+            <MagneticPull strength={0.22}>
+              <LusionHoverSweep>
+                <button
+                  type="button"
+                  onClick={onStartProject}
+                  className="inline-flex items-center gap-2 rounded-full px-6 py-3 font-medium text-[#7B1427] dark:text-[#ff7986] border border-current/20 hover:bg-[#7B1427] hover:text-white dark:hover:bg-[#D92638] transition-colors"
+                >
+                  <RollingText text="Start a Project" /> <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </LusionHoverSweep>
+            </MagneticPull>
+          </div>
         </motion.div>
       </div>
     </section>

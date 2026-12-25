@@ -10,3 +10,7 @@ __pycache__/
 *.pem
 *.key
 *.log
+
+# Local studio preview, private founder sign-in files and test data
+.studio-local/
+*-access.txt

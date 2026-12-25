@@ -642,6 +642,13 @@ export const DarkModeParticleHero: React.FC = () => {
 
     const scene = new THREE.Scene();
     const baseCamPos = new THREE.Vector3(-1.17, 0, 6);
+    const updateBaseCamPos = (w: number, h: number) => {
+      const aspect = Math.max(w / Math.max(h, 1), 0.1);
+      const offsetX = w >= 1024 ? -1.17 : w >= 768 ? -0.55 : 0;
+      const distZ = aspect < 1 ? Math.min(10.2, Math.max(6.4, 4.25 / Math.max(aspect, 0.42))) : 6;
+      baseCamPos.set(offsetX, 0, distZ);
+    };
+    updateBaseCamPos(width, height);
     const camera = new THREE.PerspectiveCamera(30, width / height, 0.1, 1000);
     camera.position.copy(baseCamPos);
     camera.lookAt(0, 0, 0);
@@ -982,6 +989,7 @@ export const DarkModeParticleHero: React.FC = () => {
       const w = container.clientWidth || window.innerWidth;
       const h = container.clientHeight || window.innerHeight;
       renderer.setSize(w, h);
+      updateBaseCamPos(w, h);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       if (reducedMotion) drawWordmark();

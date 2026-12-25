@@ -1,9 +1,9 @@
 .gift-order {
-  --go-berry: #ac1746;
-  --go-line: #dfcdd1;
-  --go-soft: #685160;
+  --go-berry: #7B1427;
+  --go-line: #E0D5C8;
+  --go-soft: #59504E;
   color-scheme: light;
-  color: #351525;
+  color: #121011;
   background: transparent;
   border: 0;
   padding: 0;
@@ -12,23 +12,24 @@
   max-width: none;
   max-height: none;
   overflow: visible;
-  font: 400 14px/1.5 Inter, sans-serif;
+  font: 400 14px/1.5 "Plus Jakarta Sans", Inter, sans-serif;
 }
 
 .gift-order .go-panel {
-  background: #fffbf6;
+  background: #FAF5EB;
   padding: 22px clamp(20px, 5vw, 36px) 18px;
   border-radius: 26px;
+  border: 1px solid rgba(17, 17, 17, .08);
   max-height: calc(100vh - 28px);
   max-height: calc(100dvh - 28px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  box-shadow: 0 30px 100px #13081752;
+  box-shadow: 0 30px 100px rgba(9, 9, 11, .45);
 }
 
 .gift-order::backdrop {
-  background: #150716bd;
-  backdrop-filter: blur(7px);
+  background: rgba(9, 9, 11, .76);
+  backdrop-filter: blur(8px);
 }
 
 .gift-order :is(button, a) {

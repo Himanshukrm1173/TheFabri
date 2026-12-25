@@ -19,6 +19,7 @@ export const servicesData: ServiceItem[] = [
       'Interactive 3D Websites',
       'Personal & Event Websites',
     ],
+    note: 'Includes 30 days of complimentary technical support for issues within the original website scope after launch. We’ll discuss maintenance and new features separately.',
     timelines: [
       { label: 'Simple Websites', duration: delivery.simpleWebsite },
       { label: 'Custom Websites', duration: delivery.customWebsite },

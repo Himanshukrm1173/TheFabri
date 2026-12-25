@@ -212,7 +212,7 @@ export const FluidBackgroundCanvas: React.FC<{ isDarkMode: boolean }> = ({ isDar
     const container = containerRef.current;
     if (!container) return;
 
-    if (window.matchMedia('(max-width: 767px), (prefers-reduced-motion: reduce)').matches) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     let renderer: THREE.WebGLRenderer;
     try {
@@ -228,7 +228,9 @@ export const FluidBackgroundCanvas: React.FC<{ isDarkMode: boolean }> = ({ isDar
 
     const width = window.innerWidth;
     const height = window.innerHeight;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+    // Keep the same fluid passes on touch devices with smaller render targets.
+    const touch = window.matchMedia('(pointer: coarse)').matches;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, touch ? 0.75 : 1.25));
     renderer.setSize(width, height);
     renderer.setClearColor(0x000000, 0);
     renderer.domElement.style.width = '100%';
@@ -236,8 +238,8 @@ export const FluidBackgroundCanvas: React.FC<{ isDarkMode: boolean }> = ({ isDar
     renderer.domElement.style.display = 'block';
     container.appendChild(renderer.domElement);
 
-    const simRes = 96;
-    const dyeRes = 256;
+    const simRes = touch ? 64 : 96;
+    const dyeRes = touch ? 160 : 256;
     const fluidOpts: THREE.RenderTargetOptions = {
       minFilter: THREE.LinearFilter,
       magFilter: THREE.LinearFilter,
@@ -387,6 +389,15 @@ export const FluidBackgroundCanvas: React.FC<{ isDarkMode: boolean }> = ({ isDar
       }
       mouseX = e.clientX;
       mouseY = e.clientY;
+      wake();
+    };
+
+    const onTouchStart = (e: TouchEvent) => {
+      const point = e.touches[0];
+      if (!point) return;
+      prevX = mouseX = point.clientX;
+      prevY = mouseY = point.clientY;
+      hasPointer = true;
     };
 
     const onTouchMove = (e: TouchEvent) => {
@@ -399,16 +410,18 @@ export const FluidBackgroundCanvas: React.FC<{ isDarkMode: boolean }> = ({ isDar
       }
       mouseX = t.clientX;
       mouseY = t.clientY;
+      wake();
     };
 
     const onResize = () => {
       const w = window.innerWidth;
       const h = window.innerHeight;
-      renderer.setSize(w, h);
+      renderer.setSize(w, h, false);
       splatMat.uniforms.uAspect.value = w / Math.max(h, 1);
     };
 
     window.addEventListener('mousemove', onMouseMove, { passive: true });
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
     window.addEventListener('touchmove', onTouchMove, { passive: true });
     window.addEventListener('resize', onResize);
 
@@ -416,8 +429,12 @@ export const FluidBackgroundCanvas: React.FC<{ isDarkMode: boolean }> = ({ isDar
     let remainingFrames = 0;
     let darkMix = isDarkRef.current ? 1 : 0;
 
+    function wake() {
+      if (!animId && hasPointer && !document.hidden) animId = requestAnimationFrame(animate);
+    }
+
     const animate = () => {
-      animId = requestAnimationFrame(animate);
+      animId = 0;
       if (document.hidden || window.scrollY < window.innerHeight * 0.65) {
         prevX = mouseX;
         prevY = mouseY;
@@ -471,6 +488,7 @@ export const FluidBackgroundCanvas: React.FC<{ isDarkMode: boolean }> = ({ isDar
       prevY = mouseY;
       if (remainingFrames === 0) return;
       remainingFrames--;
+      if (remainingFrames) wake();
 
       // Vorticity & pressure projection
       curlMat.uniforms.uVelocity.value = velocityFBO.read.texture;
@@ -521,11 +539,13 @@ export const FluidBackgroundCanvas: React.FC<{ isDarkMode: boolean }> = ({ isDar
       blit(displayMat, null);
     };
 
-    animId = requestAnimationFrame(animate);
+    window.addEventListener('scroll', wake, { passive: true });
 
     return () => {
+      window.removeEventListener('scroll', wake);
       cancelAnimationFrame(animId);
       window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('resize', onResize);
 

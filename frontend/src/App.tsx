@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { motion, useScroll, useSpring } from 'framer-motion';
+import { usePortfolio } from './data/projects';
 import { GiftPromo } from './components/gifts/GiftPromo';
 import { Navbar } from './components/Navbar';
 import { Hero, heroSlides } from './components/Hero';
@@ -24,13 +25,13 @@ import { ArchitecturalGrid } from './components/ArchitecturalGrid';
 import { SectionFlowDivider } from './components/CardDecor';
 
 export function App() {
-  const [introReady, setIntroReady] = useState(false);
-  const revealIntro = useCallback(() => setIntroReady(true), []);
+  const portfolio = usePortfolio();
   const [heroSlideIndex, setHeroSlideIndex] = useState(0);
   const scene = heroSlides[heroSlideIndex];
   const isDarkMode = scene.mode === 'dark';
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [inquiryOpen, setInquiryOpen] = useState(false);
+  const [enquiryDraft, setEnquiryDraft] = useState('');
   const [prefilledService, setPrefilledService] = useState('Websites & Web Apps');
   const [curtainVisible, setCurtainVisible] = useState(false);
   const [hideHeroText, setHideHeroText] = useState(false);
@@ -119,7 +120,7 @@ export function App() {
       window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 8;
 
     const recordDownwardGesture = () => {
-      if (isLoopingRef.current || assistantOpen) return;
+      if (isLoopingRef.current || assistantOpen || inquiryOpen || document.querySelector('dialog[open]')) return;
       if (!isAtPageBottom()) {
         bottomScrollCountRef.current = 0;
         return;
@@ -176,7 +177,7 @@ export function App() {
       window.removeEventListener('touchend', onTouchEnd);
       window.removeEventListener('scroll', onScroll);
     };
-  }, [heroSlideIndex, assistantOpen]);
+  }, [heroSlideIndex, assistantOpen, inquiryOpen]);
 
   useEffect(() => {
     return () => {
@@ -184,14 +185,15 @@ export function App() {
     };
   }, []);
 
-  const scrollToContact = (service?: string) => {
-    if (service) setPrefilledService(service);
+  const scrollToContact = (service?: string, draft = '') => {
+    setPrefilledService(service || 'Websites & Web Apps');
+    setEnquiryDraft(draft);
     setInquiryOpen(true);
   };
 
   const scrollToWork = () => {
     const elem = document.getElementById('work');
-    if (elem) elem.scrollIntoView({ behavior: 'smooth' });
+    if (elem) elem.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   };
 
   const scrollToServices = (serviceId?: string) => {
@@ -212,8 +214,7 @@ export function App() {
       {/* Architectural Split-Curtain Preloader */}
       <StudioPreloader
         isDarkMode={isDarkMode}
-        tagline={`${heroSlides[0].titleLine1} ${heroSlides[0].highlightWord}`}
-        onReady={revealIntro}
+        tagline="Ideas into Extraordinary"
       />
 
       {/* Editorial Scroll Progress Indicator */}
@@ -244,7 +245,6 @@ export function App() {
       <main className="relative z-10">
         {/* 1. Hero Section */}
         <Hero
-          introReady={introReady}
           slideIndex={heroSlideIndex}
           hideText={hideHeroText}
           onSlideIndexChange={selectScene}
@@ -259,6 +259,7 @@ export function App() {
 
         {/* 3. Website previews */}
         <WorkPreview
+          projects={portfolio.projects}
           isDarkMode={isDarkMode}
           onViewPortfolio={scrollToWork}
         />
@@ -275,8 +276,9 @@ export function App() {
 
         {/* 5. Lusion-Style Interactive Archive & Motion Index */}
         <StudioShowcase
+          portfolio={portfolio}
           isDarkMode={isDarkMode}
-          onDiscussProject={() => scrollToContact('Websites & Web Apps')}
+          onDiscussProject={scrollToContact}
         />
 
         {/* 6. Creative Process */}
@@ -298,7 +300,7 @@ export function App() {
           onMakeInquiry={() => scrollToContact()}
         />
 
-        <GiftPromo />
+        <GiftPromo isDarkMode={isDarkMode} />
       </main>
 
       {/* Luxury Studio Footer */}
@@ -308,14 +310,15 @@ export function App() {
       <StudioAssistant
         isOpen={assistantOpen}
         onClose={() => setAssistantOpen(false)}
-        onSelectService={(srv) => scrollToContact(srv)}
+        onSelectService={scrollToContact}
       />
 
       <InquiryModal
         isOpen={inquiryOpen}
         isDarkMode={isDarkMode}
         initialService={prefilledService}
-        onClose={() => setInquiryOpen(false)}
+        initialDraft={enquiryDraft}
+        onClose={() => { setInquiryOpen(false); setEnquiryDraft(''); }}
       />
 
       {/* Animated Floating Studio Desk Launcher */}
@@ -329,7 +332,7 @@ export function App() {
           whileHover={{ scale: 1.09 }}
           whileTap={{ scale: 0.93 }}
           transition={{ type: 'spring', stiffness: 360, damping: 22 }}
-          className={`fixed bottom-5 right-5 z-40 group w-14 h-14 rounded-full flex items-center justify-center shadow-2xl backdrop-blur-xl border transition-colors duration-300 ${
+          className={`fixed bottom-5 right-5 z-40 group w-14 h-14 rounded-full hidden md:flex items-center justify-center shadow-2xl backdrop-blur-xl border transition-colors duration-300 ${
             isDarkMode
               ? 'bg-[#121216]/90 border-white/15 text-white shadow-black/60'
               : 'bg-white/90 border-black/10 text-[#111111] shadow-black/15'

@@ -17,6 +17,6 @@ public class Project {
     private String tagline;
     private String description;
     private String thumbnail;
-    private String liveUrl;
+    private String year;
     private boolean featured;
 }

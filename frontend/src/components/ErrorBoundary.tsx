@@ -26,7 +26,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       return (
         <div className="min-h-screen bg-[#0B0B0D] text-[#F4F3EF] flex flex-col items-center justify-center p-6 text-center">
           <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#D4AF6A] mb-3">
-            The Fabri Studio
+            The Fabri
           </p>
           <h1 className="text-3xl sm:text-4xl font-display font-medium tracking-tight mb-4">
             Something interrupted the experience.

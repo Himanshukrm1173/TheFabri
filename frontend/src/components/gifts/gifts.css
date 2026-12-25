@@ -1,86 +1,428 @@
 .fg-page, .fg-promo {
-  --fg-shade: #711738;
-  --fg-tint: #ffbda9;
-  --fg-paper: #fff8f1;
-  --fg-ink: #301022;
+  --fg-shade: #7B1427;
+  --fg-tint: #D4AF6A;
+  --fg-gold-hi: #F2DBA8;
+  --fg-paper: #FAF5EB;
+  --fg-ink: #121011;
   --fg-serif: "Instrument Serif", Georgia, serif;
-  background: #190d18;
-  color: var(--fg-paper);
+  --fg-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   text-align: left;
+  font-family: var(--fg-sans);
+}
+.fg-page {
+  background: #09090B;
+  color: var(--fg-paper);
   color-scheme: dark;
 }
-:is(.fg-page, .fg-promo) :focus-visible {outline:3px solid #ef9470;outline-offset:4px}
-.fg-wrap {width: min(88%, 1320px); margin-inline: auto}
-.fg-night, .fg-promo {position: relative; isolation:isolate;overflow:clip; background:linear-gradient(107deg,#180b17 0%,#280e20 51%,#170916 100%)}
-.fg-night::before, .fg-promo::before {
-  content: ""; position:absolute; inset:0 0 auto; height: min(85vw, 1100px); z-index:-1;
-  background:radial-gradient(ellipse 50% 53% at 73% 30%, transparent 0%,#210c1c52 50%,#190d18 100%), var(--fg-shade);
-  transition:background-color .65s ease;
+:is(.fg-page, .fg-promo) :focus-visible { outline: 2px solid #D4AF6A; outline-offset: 4px }
+.fg-wrap { width: min(88%, 1320px); margin-inline: auto }
+
+.fg-night {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: linear-gradient(125deg, #09090B 0%, #14080C 52%, #09090B 100%);
 }
-.fg-promo::before {height: 100%;background:radial-gradient(ellipse at 72% 50%, #781b3b 0%,transparent 57%)}
-.fg-hero {display:grid; grid-template-columns: 51% 49%; align-items:center; position:relative; padding-block:clamp(30px,3vw,60px)}
-.fg-intro {position:relative; z-index:1}
-.fg-eyebrow {display:inline-flex;align-items:center; gap:11px; font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:600;color:var(--fg-tint)}
-.fg-intro :is(h1,h2) {font:400 clamp(42px,6vw,90px)/.96 var(--fg-serif);letter-spacing:-.038em;margin:24px 0 22px}
-.fg-intro em, .fg-page h2 em, .fg-logo em {font:italic 400 1em/1 var(--fg-serif); color:var(--fg-tint);transition:color .45s ease}
-.fg-intro p {color:#f7dfe3d9;line-height:1.65;max-width:26em;font-size:clamp(16px,1.25vw,19px);text-wrap:pretty}
-.fg-actions {display:flex;align-items:center;gap:24px;margin-top:31px}
-.fg-actions span {font-size:14px;color:#f8ded8}
-.fg-actions strong {font-weight:550;color:var(--fg-paper)}
-.fg-button {display:inline-flex; align-items:center; justify-content:center;gap:20px;border-radius:50px;font-size:14px;font-weight:600;
-  background:var(--fg-paper);color:var(--fg-ink);padding:16px 24px;transition:transform .25s, background-color .25s}
-.fg-button:hover {transform:translateY(-3px);background:var(--fg-tint)}
-.fg-stage {position:relative; isolation:isolate; width:100%; aspect-ratio:1.16;display:block; border-radius:48%}
-.fg-stage::before {content:"";position:absolute;inset:6% 2% 0;background:radial-gradient(ellipse, #ff984449 0%, #ef285025 37%,transparent 68%);pointer-events:none}
-.fg-orbit {position:absolute;inset:24% -1%; border:1px solid #ffd59c38; border-radius:50%; transform:rotate(-19deg);mask-image:linear-gradient(115deg,#000 0%, transparent 39%,transparent 65%,#000 94%)}
-.fg-orbit::before {content:"";position:absolute;inset:2% 1% -5%;border:1px solid #ffd99a24;border-radius:inherit;transform:rotate(-5deg)}
-.fg-glints, .fg-flourishes {position:absolute;inset:0;pointer-events:none}
-.fg-glints i {background:#ffe5ad;position:absolute;width:3px;height:3px;border-radius:50%;box-shadow:0 0 6px 1px #fbca6d94;animation:fg-twinkle 3s 3 ease-in-out}
-.fg-glints i:nth-child(3n+1) {width:14px;height:20px;clip-path:polygon(50% 0,58% 40%,100% 50%,58% 60%,50% 100%,42% 60%,0 50%,42% 40%)}
-.fg-glints i:nth-child(4n) {scale:.55}
-.fg-flourishes {animation:fg-arrive .65s both}
-.fg-charm, .fg-photo, .fg-balloon {position:absolute; width:15%; top:20%; left:3%; rotate:-17deg;animation:fg-bob 3s ease-in-out 3}
-.fg-charm:last-child, .fg-photo:nth-child(2), .fg-balloon:nth-child(2) {left:auto;right:2%; top:55%;rotate:18deg;scale:.76;animation-delay:-1.5s}
-.fg-flourishes b, .fg-petal {position:absolute; width:1%;height:2.6%;border-radius:1px; animation:fg-bob 2.6s ease-in-out 3}
-.fg-balloon {width:10%;top:22%;left:5%;aspect-ratio:.81;border-radius:54% 50% 50% 50% / 46% 47% 57% 56%;background:radial-gradient(ellipse 19% 14% at 28% 21%,#fff1ea9c,transparent),radial-gradient(ellipse at 33% 22%,#ff9b88,#ee3658 42%,#821334 83%,#ff5c77);box-shadow:inset 0 0 9px #ffad7380}
-.fg-balloon::after {content:"";position:absolute;left:50%;top:100%;height:100%;width:25%;border-left:1px solid #ffd69d85;border-radius:60%}
-.fg-balloon:nth-child(2) {top:32%;right:5%;filter:hue-rotate(46deg) saturate(.8) brightness(1.42)}
-.fg-petal {width:2.2%;height:3.9%;border-radius:90% 5%;background:linear-gradient(35deg,#b60a36,#ff94a0)}
-.fg-photo {aspect-ratio:.9;background:url(/assets/card-mountain-new.jpg) center/cover;border:4px solid #fff2db;border-bottom-width:12px;box-shadow:0 10px 16px #1e001c50}
-.fg-photo:nth-child(2){background-image:url(/assets/card-sunset-new.jpg)}
-.fg-salute {position:absolute;inset:1% auto auto 8%;width:33%;aspect-ratio:1;background:repeating-conic-gradient(#ffce8d 0 1deg, transparent 1deg 15deg); mask-image:radial-gradient(transparent 12%,black 33%,transparent 65%);animation:fg-pop 2s ease-out 4 both}
-.fg-salute:nth-child(2){left:64%;top:27%;animation-delay:.65s}
-.fg-replay {position:absolute;bottom:4%;right:0;display:flex;align-items:center;gap:7px;font-size:12px;color:#ffe6d7c9;padding:8px}
-.fg-stage:hover .fg-replay {color:white}
-.fg-promo {border-radius:32px;margin:clamp(30px,4vw,70px) auto;width:min(92%,1400px);box-shadow:0 16px 42px #1d000d1a}
-.fg-promo .fg-intro h2 {font-size:clamp(48px,5.2vw,84px)}
-.fg-promo .fg-hero {padding-block:clamp(32px,4vw,64px)}
-.fg-promo .fg-stage {max-width:530px;justify-self:end}
-@keyframes fg-twinkle {50% {opacity:.22; transform:scale(.66)}}
-@keyframes fg-bob {50% {transform:translateY(-10px) rotate(7deg)}}
-@keyframes fg-arrive {from {opacity:0;transform:translateY(15px) scale(.78)}}
-@keyframes fg-pop {0% {opacity:0;transform:scale(.05)} 30% {opacity:1} 100% {opacity:0;transform:scale(1.1)}}
-@media(max-width:850px){
-  .fg-wrap {width:90%}
-  .fg-intro :is(h1,h2) {font-size:6vw}
-  .fg-actions {gap:15px}
-  .fg-intro p {font-size:15px}
+.fg-night::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: min(85vw, 1100px);
+  z-index: -1;
+  background: radial-gradient(ellipse 52% 54% at 73% 32%, transparent 0%, rgba(16, 7, 10, .58) 54%, #09090B 100%), var(--fg-shade);
+  transition: background-color .65s ease;
 }
-@media(max-width:700px){
-  .fg-night::before {height:1020px;background:radial-gradient(ellipse 78% 42% at 50% 48%,transparent,#190d18 100%), var(--fg-shade)}
-  .fg-hero {grid-template-columns:1fr; padding:40px 0 12px; text-align:center;justify-items:center}
-  .fg-eyebrow {font-size:10px;letter-spacing:.14em;gap:8px}
-  .fg-intro :is(h1,h2) {font-size:min(11.8vw,80px); margin:14px 0 16px;line-height:.98}
-  .fg-intro p {max-width:335px;margin:auto;line-height:1.5;font-size:14px}
-  .fg-actions {margin-top:20px;justify-content:center}
-  .fg-button {font-size:13px;padding:14px 20px;gap:15px}
-  .fg-stage {width:min(90%,380px);margin-top:14px}
-  .fg-replay {font-size:11px;right:-6%;bottom:0}
-  .fg-promo {border-radius:24px;width:92%}
-  .fg-promo .fg-intro h2 {font-size:min(10.6vw,60px)}
-  .fg-actions {gap:12px}
-  .fg-actions .fg-button {padding:14px 16px;gap:8px}
-  .fg-actions span {white-space:nowrap;font-size:13px}
-  .fg-promo .fg-stage {justify-self:center;width:min(86%,320px)}
-  .fg-promo::before {background:radial-gradient(ellipse at 50% 78%, #781b3b 0%,transparent 62%)}
+
+/* Homepage Promo Section synced with The Fabri dark/light system */
+.fg-promo {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  border-radius: 32px;
+  margin: clamp(34px, 4.5vw, 76px) auto;
+  width: min(92%, 1400px);
+  transition: background-color .45s ease, border-color .45s ease, box-shadow .45s ease;
+}
+.fg-promo.is-dark {
+  background: linear-gradient(122deg, rgba(14, 12, 14, .95) 0%, rgba(28, 10, 16, .92) 56%, rgba(10, 10, 12, .96) 100%);
+  color: #FAF5EB;
+  border: 1px solid rgba(255, 255, 255, .1);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .07);
+}
+.fg-promo.is-dark::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse 46% 68% at 76% 50%, rgba(123, 20, 39, .55) 0%, transparent 66%),
+    radial-gradient(circle at 22% 18%, rgba(212, 175, 106, .12) 0%, transparent 45%);
+  pointer-events: none;
+}
+.fg-promo.is-light {
+  background: linear-gradient(126deg, rgba(255, 253, 249, .86) 0%, rgba(247, 242, 234, .9) 55%, rgba(242, 234, 224, .88) 100%);
+  color: #111111;
+  border: 1px solid rgba(17, 17, 17, .1);
+  box-shadow: 0 24px 64px rgba(17, 14, 12, .08), inset 0 1px 0 rgba(255, 255, 255, .95);
+  backdrop-filter: blur(22px);
+}
+.fg-promo.is-light::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 18% 20%, rgba(123, 20, 39, .06) 0%, transparent 50%),
+    radial-gradient(circle at 80% 50%, rgba(212, 175, 106, .14) 0%, transparent 55%);
+  pointer-events: none;
+}
+
+.fg-hero {
+  display: grid;
+  grid-template-columns: 50% 50%;
+  gap: clamp(18px, 3vw, 44px);
+  align-items: center;
+  position: relative;
+  padding-block: clamp(32px, 3.8vw, 66px);
+}
+.fg-intro { position: relative; z-index: 2 }
+
+.fg-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 11.5px;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 175, 106, .28);
+  background: rgba(212, 175, 106, .08);
+  color: var(--fg-gold-hi);
+}
+.fg-promo.is-light .fg-eyebrow {
+  background: rgba(123, 20, 39, .07);
+  border-color: rgba(123, 20, 39, .2);
+  color: #7B1427;
+}
+
+.fg-intro :is(h1, h2) {
+  font: 500 clamp(40px, 5.4vw, 80px)/.98 var(--fg-sans);
+  letter-spacing: -.035em;
+  margin: 22px 0 20px;
+}
+.fg-intro em, .fg-page h2 em, .fg-logo em {
+  font: italic 400 1.08em/1 var(--fg-serif);
+  color: var(--fg-tint);
+  transition: color .45s ease;
+}
+.fg-promo.is-light .fg-intro em { color: #7B1427; }
+
+.fg-intro p {
+  color: rgba(250, 245, 235, .78);
+  line-height: 1.65;
+  max-width: 28em;
+  font-size: clamp(15px, 1.2vw, 18px);
+  text-wrap: pretty;
+}
+.fg-promo.is-light .fg-intro p { color: #524B49; }
+
+.fg-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+}
+.fg-pill {
+  font-size: 12px;
+  font-weight: 500;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  background: rgba(255, 255, 255, .04);
+  color: rgba(250, 245, 235, .86);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.fg-promo.is-light .fg-pill {
+  border-color: rgba(17, 17, 17, .1);
+  background: rgba(255, 255, 255, .75);
+  color: #2B2524;
+}
+
+.fg-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 22px; margin-top: 28px }
+.fg-actions > span { font-size: 14px; color: rgba(250, 245, 235, .78) }
+.fg-actions > span strong { font-weight: 600; color: var(--fg-gold-hi) }
+.fg-promo.is-light .fg-actions > span { color: #59504E }
+.fg-promo.is-light .fg-actions > span strong { color: #7B1427 }
+
+.fg-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--fg-paper);
+  color: var(--fg-ink);
+  padding: 15px 26px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .28);
+  transition: transform .28s cubic-bezier(.16, 1, .3, 1), background-color .28s, box-shadow .28s, color .28s;
+}
+.fg-button > *, .fg-button span { color: inherit }
+.fg-button:hover {
+  transform: translateY(-2px);
+  background: var(--fg-gold-hi);
+  color: #121011;
+  box-shadow: 0 14px 32px rgba(212, 175, 106, .3);
+}
+.fg-promo.is-light .fg-button {
+  background: #111111;
+  color: #FAF5EB;
+}
+.fg-promo.is-light .fg-button:hover {
+  background: #7B1427;
+  color: #FAF5EB;
+  box-shadow: 0 14px 30px rgba(123, 20, 39, .24);
+}
+
+/* Transparent stage — lets the 3D gift float naturally on any theme surface with no black card behind it */
+.fg-stage {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  aspect-ratio: 1.14;
+  display: block;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  cursor: pointer;
+}
+.fg-stage::before {
+  content: "";
+  position: absolute;
+  inset: 4% 2% 0;
+  background:
+    radial-gradient(circle 220px at var(--stage-x, 50%) var(--stage-y, 48%), rgba(242, 219, 168, .18), transparent 72%),
+    radial-gradient(ellipse, rgba(212, 175, 106, .22) 0%, rgba(123, 20, 39, .18) 44%, transparent 70%);
+  pointer-events: none;
+  transition: opacity .35s ease;
+}
+.fg-promo.is-light .fg-stage::before {
+  background:
+    radial-gradient(circle 220px at var(--stage-x, 50%) var(--stage-y, 48%), rgba(123, 20, 39, .08), transparent 72%),
+    radial-gradient(ellipse, rgba(212, 175, 106, .22) 0%, rgba(123, 20, 39, .08) 44%, transparent 68%);
+}
+
+.fg-halo {
+  position: absolute;
+  inset: 12% 10%;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0deg, rgba(212, 175, 106, .16) 45deg, transparent 110deg, rgba(217, 38, 56, .14) 200deg, transparent 275deg, rgba(250, 245, 235, .1) 325deg, transparent 360deg);
+  mask-image: radial-gradient(circle, transparent 34%, black 56%, transparent 72%);
+  pointer-events: none;
+  animation: fg-spin 18s linear infinite;
+}
+.fg-promo.is-light .fg-halo {
+  background: conic-gradient(from 0deg, transparent 0deg, rgba(168, 128, 58, .18) 45deg, transparent 110deg, rgba(123, 20, 39, .14) 200deg, transparent 275deg, rgba(168, 128, 58, .1) 325deg, transparent 360deg);
+}
+
+.fg-beams {
+  position: absolute;
+  inset: 8% 18% 36%;
+  pointer-events: none;
+  background: radial-gradient(ellipse 52% 85% at 50% 88%, rgba(242, 219, 168, .22) 0%, rgba(123, 20, 39, .12) 45%, transparent 76%);
+  filter: blur(12px);
+  animation: fg-breathe 3.8s ease-in-out infinite alternate;
+}
+
+.fg-orbit {
+  position: absolute;
+  inset: 22% 4%;
+  border: 1px solid rgba(212, 175, 106, .28);
+  border-radius: 50%;
+  transform: rotate(-17deg);
+  mask-image: linear-gradient(115deg, #000 0%, transparent 38%, transparent 66%, #000 94%);
+  pointer-events: none;
+  animation: fg-orbit-sway 9s ease-in-out infinite alternate;
+}
+.fg-orbit::before {
+  content: "";
+  position: absolute;
+  inset: 2% 1% -5%;
+  border: 1px solid rgba(250, 245, 235, .16);
+  border-radius: inherit;
+  transform: rotate(-5deg);
+}
+.fg-promo.is-light .fg-orbit { border-color: rgba(123, 20, 39, .22) }
+.fg-promo.is-light .fg-orbit::before { border-color: rgba(168, 128, 58, .22) }
+
+.fg-glints, .fg-flourishes { position: absolute; inset: 0; pointer-events: none }
+.fg-glints i {
+  background: #F2DBA8;
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  box-shadow: 0 0 8px 1px rgba(212, 175, 106, .55);
+  animation: fg-twinkle 3.2s infinite ease-in-out;
+}
+.fg-promo.is-light .fg-glints i {
+  background: #B88B3E;
+  box-shadow: 0 0 6px 1px rgba(184, 139, 62, .35);
+}
+.fg-glints i:nth-child(3n+1) {
+  width: 12px;
+  height: 18px;
+  clip-path: polygon(50% 0, 56% 42%, 100% 50%, 56% 58%, 50% 100%, 44% 58%, 0 50%, 44% 42%);
+}
+.fg-glints i:nth-child(4n) { scale: .55 }
+
+.fg-flourishes { animation: fg-arrive .65s both }
+.fg-charm, .fg-photo, .fg-balloon {
+  position: absolute;
+  width: 14%;
+  top: 20%;
+  left: 4%;
+  rotate: -14deg;
+  animation: fg-bob 3.4s ease-in-out infinite alternate;
+}
+.fg-charm:last-child, .fg-photo:nth-child(2), .fg-balloon:nth-child(2) {
+  left: auto;
+  right: 4%;
+  top: 56%;
+  rotate: 16deg;
+  scale: .78;
+  animation-delay: -1.5s;
+}
+.fg-flourishes b, .fg-petal {
+  position: absolute;
+  width: .8%;
+  height: 2.3%;
+  border-radius: 1px;
+  animation: fg-bob 2.8s ease-in-out infinite alternate;
+}
+.fg-balloon {
+  width: 9.5%;
+  top: 20%;
+  left: 6%;
+  aspect-ratio: .82;
+  border-radius: 54% 50% 50% 50% / 46% 47% 57% 56%;
+  background: radial-gradient(ellipse 20% 15% at 28% 21%, rgba(255, 248, 232, .7), transparent),
+              radial-gradient(ellipse at 33% 24%, #C8364C, #7B1427 52%, #29040C 92%);
+  box-shadow: inset 0 0 10px rgba(212, 175, 106, .35);
+}
+.fg-balloon::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  height: 100%;
+  width: 25%;
+  border-left: 1px solid rgba(212, 175, 106, .45);
+  border-radius: 60%;
+}
+.fg-balloon:nth-child(2) {
+  top: 30%;
+  right: 6%;
+  background: radial-gradient(ellipse 20% 15% at 28% 21%, rgba(255, 248, 232, .75), transparent),
+              radial-gradient(ellipse at 33% 24%, #F2DBA8, #B88E45 55%, #4A3310 92%);
+}
+.fg-petal {
+  width: 2%;
+  height: 3.6%;
+  border-radius: 90% 5%;
+  background: linear-gradient(35deg, #6B0E22, #C93A52);
+}
+.fg-photo {
+  aspect-ratio: .9;
+  background: url(/assets/card-mountain-new.jpg) center/cover;
+  border: 3px solid #FAF5EB;
+  border-bottom-width: 11px;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, .45);
+}
+.fg-photo:nth-child(2) { background-image: url(/assets/card-sunset-new.jpg) }
+.fg-salute {
+  position: absolute;
+  inset: 2% auto auto 8%;
+  width: 30%;
+  aspect-ratio: 1;
+  background: repeating-conic-gradient(#D4AF6A 0 1deg, transparent 1deg 15deg);
+  mask-image: radial-gradient(transparent 14%, black 34%, transparent 66%);
+  animation: fg-pop 2.2s ease-out infinite both;
+}
+.fg-salute:nth-child(2) { left: 64%; top: 28%; animation-delay: .8s }
+
+.fg-replay {
+  position: absolute;
+  bottom: 14px;
+  right: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: rgba(250, 245, 235, .82);
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(12, 10, 12, .55);
+  border: 1px solid rgba(255, 255, 255, .14);
+  backdrop-filter: blur(8px);
+  transition: color .2s, border-color .2s, background-color .2s;
+}
+.fg-stage:hover .fg-replay {
+  color: #FAF0D7;
+  border-color: rgba(212, 175, 106, .45);
+  background: rgba(18, 12, 15, .8);
+}
+.fg-promo.is-light .fg-replay {
+  color: #2B2524;
+  background: rgba(255, 255, 255, .75);
+  border-color: rgba(17, 17, 17, .12);
+}
+.fg-promo.is-light .fg-stage:hover .fg-replay {
+  color: #7B1427;
+  border-color: rgba(123, 20, 39, .35);
+  background: rgba(255, 255, 255, .95);
+}
+
+.fg-promo .fg-intro h2 { font-size: clamp(38px, 4.6vw, 68px) }
+.fg-promo .fg-hero { padding-block: clamp(34px, 4.2vw, 64px) }
+.fg-promo .fg-stage { max-width: 540px; justify-self: end }
+
+@keyframes fg-twinkle { 50% { opacity: .24; transform: scale(.68) } }
+@keyframes fg-bob { 50% { transform: translateY(-9px) rotate(6deg) } }
+@keyframes fg-arrive { from { opacity: 0; transform: translateY(15px) scale(.82) } }
+@keyframes fg-pop { 0% { opacity: 0; transform: scale(.08) } 30% { opacity: .9 } 100% { opacity: 0; transform: scale(1.1) } }
+@keyframes fg-spin { to { transform: rotate(360deg) } }
+@keyframes fg-breathe { 0% { opacity: .55; transform: scale(.96) translateY(4px) } 100% { opacity: 1; transform: scale(1.06) translateY(-6px) } }
+@keyframes fg-orbit-sway { 0% { transform: rotate(-19deg) scale(.98) } 100% { transform: rotate(-12deg) scale(1.03) } }
+
+@media(max-width: 900px) {
+  .fg-wrap { width: 90% }
+  .fg-intro :is(h1, h2) { font-size: 6vw }
+  .fg-actions { gap: 15px }
+  .fg-intro p { font-size: 15px }
+}
+@media(max-width: 760px) {
+  .fg-night::before {
+    height: 1020px;
+    background: radial-gradient(ellipse 78% 42% at 50% 48%, transparent, #09090B 100%), var(--fg-shade);
+  }
+  .fg-hero { grid-template-columns: 1fr; padding: 36px 0 24px; text-align: center; justify-items: center }
+  .fg-eyebrow { font-size: 10px; letter-spacing: .14em; gap: 8px }
+  .fg-intro :is(h1, h2) { font-size: min(10.8vw, 62px); margin: 16px 0 14px; line-height: 1 }
+  .fg-intro p { max-width: 350px; margin: auto; line-height: 1.55; font-size: 14px }
+  .fg-pills { justify-content: center }
+  .fg-actions { margin-top: 22px; justify-content: center }
+  .fg-button { font-size: 13px; padding: 13px 20px; gap: 10px }
+  .fg-stage { width: min(94%, 380px); margin-top: 8px }
+  .fg-promo { border-radius: 24px; width: 92% }
+  .fg-promo .fg-intro h2 { font-size: min(10vw, 52px) }
+  .fg-actions { gap: 12px }
+  .fg-actions span { white-space: nowrap; font-size: 13px }
+  .fg-promo .fg-stage { justify-self: center; width: min(92%, 340px) }
 }

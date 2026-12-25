@@ -8,7 +8,7 @@ import { OccasionArt } from './OccasionArt'
 function shimmer(canvas: HTMLCanvasElement, colour: string) {
   const ctx = canvas.getContext('2d')
   if (!ctx) return
-  const palette = [colour, '#ffde94', '#fff5d7', '#ff9168']
+  const palette = [colour, '#D4AF6A', '#FAF5EB', '#B8233C']
   const dust = Array.from({length: 210}, () => {
     const x = (Math.random() - .5) * 58
     const y = (Math.random() - .5) * 46
