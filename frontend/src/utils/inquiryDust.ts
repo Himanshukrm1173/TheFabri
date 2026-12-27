@@ -226,12 +226,14 @@ export interface DissolveOptions {
   sweep?: number;
   duration?: number;
   cornerRadius?: number;
+  dismissOnResize?: boolean;
 }
 
 export function dissolve(card:HTMLElement, layer:HTMLElement, dark:boolean, finish:()=>void, options?:DissolveOptions) {
   const sweep = options?.sweep ?? defaultSweep
   const duration = options?.duration ?? defaultDuration
   const cornerRadius = options?.cornerRadius ?? 24
+  const dismissOnResize = options?.dismissOnResize ?? true
   const box = card.getBoundingClientRect()
   const ratio = Math.min(devicePixelRatio||1,innerWidth<768 ? 1.5 : 2)
   const makeCanvas = () => {
@@ -261,9 +263,9 @@ export function dissolve(card:HTMLElement, layer:HTMLElement, dark:boolean, fini
     frame = requestAnimationFrame(draw)
   }
   frame = requestAnimationFrame(draw)
-  window.addEventListener('resize',finish)
+  if (dismissOnResize) window.addEventListener('resize',finish)
   return () => {
-    window.removeEventListener('resize',finish)
+    if (dismissOnResize) window.removeEventListener('resize',finish)
     cancelAnimationFrame(frame)
     dust.dispose()
     canvas.remove()

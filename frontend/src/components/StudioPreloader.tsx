@@ -24,6 +24,8 @@ export const StudioPreloader: React.FC<StudioPreloaderProps> = ({
 
   const [progress, setProgress] = useState(0);
   const [snapping, setSnapping] = useState(false);
+  const readyRef = useRef(ready);
+  readyRef.current = ready;
 
   const startDissolve = React.useCallback(() => {
     if (snapping) return;
@@ -43,7 +45,7 @@ export const StudioPreloader: React.FC<StudioPreloaderProps> = ({
       layer,
       isDarkMode,
       () => dismiss?.(),
-      { sweep: 1.4, duration: 2.25, cornerRadius: 0 }
+      { sweep: 1.4, duration: 2.25, cornerRadius: 0, dismissOnResize: false }
     );
   }, [snapping, dismiss, isDarkMode]);
 
@@ -57,9 +59,10 @@ export const StudioPreloader: React.FC<StudioPreloaderProps> = ({
     const tick = (now: number) => {
       const t = Math.min(1, (now - start) / duration);
       const eased = 1 - Math.pow(1 - t, 3);
-      const pct = ready ? Math.round(eased * 100) : Math.min(92, Math.round(eased * 92));
+      const isReady = readyRef.current;
+      const pct = isReady ? Math.round(eased * 100) : Math.min(92, Math.round(eased * 92));
       setProgress(pct);
-      if (t < 1 || !ready) {
+      if (t < 1 || !isReady) {
         rafId = requestAnimationFrame(tick);
       } else {
         setProgress(100);
@@ -72,7 +75,7 @@ export const StudioPreloader: React.FC<StudioPreloaderProps> = ({
       cancelAnimationFrame(rafId);
       window.clearTimeout(triggerTimer);
     };
-  }, [ready, snapping, startDissolve]);
+  }, [snapping, startDissolve]);
 
   useEffect(() => {
     return () => {
