@@ -1,9 +1,9 @@
+import { useSectionProgress } from '../utils/sectionProgress'
 import { useStudioMotion } from '../utils/motion'
 import React, { useRef, useState } from 'react';
 import {
   motion,
   useMotionValue,
-  useScroll,
   useSpring,
   useTransform,
   useInView,
@@ -160,7 +160,7 @@ const LusionPillarCard: React.FC<{
               {pillar.num} /
             </span>
             <span
-              className={`text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.18em] font-semibold transition-colors duration-300 ${
+              className={`text-xs font-mono uppercase tracking-[0.16em] font-semibold transition-colors duration-300 ${
                 isDarkMode ? 'text-[#D4AF6A]' : 'text-[#7B1427]'
               }`}
             >
@@ -171,8 +171,8 @@ const LusionPillarCard: React.FC<{
           <div
             className={`w-7 h-7 rounded-full border flex items-center justify-center transition-all duration-300 group-hover:scale-110 ${
               isDarkMode
-                ? 'border-white/15 bg-white/5 text-white/60 group-hover:bg-[#D92638] group-hover:text-white group-hover:border-[#D92638]'
-                : 'border-black/10 bg-black/5 text-ink-600 group-hover:bg-[#7B1427] group-hover:text-white group-hover:border-[#7B1427]'
+                ? 'border-white/25 bg-white/10 text-white/95 group-hover:bg-[#EF4053] group-hover:text-white group-hover:border-[#EF4053]'
+                : 'border-black/20 bg-black/5 text-[#1C1C22] group-hover:bg-[#7B1427] group-hover:text-white group-hover:border-[#7B1427]'
             }`}
           >
             <ArrowUpRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -187,15 +187,15 @@ const LusionPillarCard: React.FC<{
           <span
             className={`inline-block font-mono font-bold transition-all duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] ${
               isHovered ? 'w-5 opacity-100 translate-x-0 mr-1.5' : 'w-0 opacity-0 -translate-x-3 mr-0'
-            } ${isDarkMode ? 'text-[#D92638]' : 'text-[#7B1427]'}`}
+            } ${isDarkMode ? 'text-[#EF4053]' : 'text-[#7B1427]'}`}
           >
             →
           </span>
           <h3
             className={`text-xl font-display font-semibold transition-colors duration-300 tracking-tight ${
               isDarkMode
-                ? 'text-white group-hover:text-[#D92638]'
-                : 'text-ink-900 group-hover:text-[#7B1427]'
+                ? 'text-white group-hover:text-[#EF4053]'
+                : 'text-[#111111] group-hover:text-[#7B1427]'
             }`}
           >
             {pillar.title}
@@ -204,8 +204,8 @@ const LusionPillarCard: React.FC<{
 
         {/* High-Contrast Description */}
         <p
-          className={`relative z-20 text-sm leading-relaxed font-normal ${
-            isDarkMode ? 'text-neutral-300' : 'text-ink-600'
+          className={`relative z-20 text-[15px] leading-relaxed font-normal ${
+            isDarkMode ? 'text-[#F2F0EA]' : 'text-[#1C1C22]'
           }`}
           style={{ transform: 'translateZ(12px)' }}
         >
@@ -240,10 +240,7 @@ export const About: React.FC<AboutProps> = ({ isDarkMode, onStartProject }) => {
   const [reelOpen, setReelOpen] = useState(false);
   const reduced = useStudioMotion();
 
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ['start end', 'end start'],
-  });
+  const scrollYProgress = useSectionProgress(sectionRef);
   const smoothScroll = useSpring(scrollYProgress, { stiffness: 95, damping: 24, mass: 0.55 });
   const aboutMarqueeX = useTransform(smoothScroll, [0, 1], ['6%', '-22%']);
   const pathLength = useTransform(smoothScroll, [0.06, 0.72], [0, 1]);
@@ -331,12 +328,7 @@ export const About: React.FC<AboutProps> = ({ isDarkMode, onStartProject }) => {
 
       <div className="max-w-7xl mx-auto relative z-10">
         {/* Centered Editorial Heading & Scroll-Scrubbed Narrative */}
-        <motion.div
-          initial={{ opacity: 0, y: 28 }}
-          animate={headerInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 }}
-          transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-          className="max-w-3xl mx-auto text-center mb-16 sm:mb-20"
-        >
+        <div className="max-w-3xl mx-auto text-center mb-16 sm:mb-20">
           <ClipReveal>
             <h2
               className={`text-4xl sm:text-5xl md:text-6xl font-display font-medium tracking-tight leading-[1.08] mb-5 transition-colors ${
@@ -346,8 +338,8 @@ export const About: React.FC<AboutProps> = ({ isDarkMode, onStartProject }) => {
               Creativity Meets{' '}
               <KineticText
                 text="Technology."
-                className={`font-serif-italic font-bold transition-colors ${
-                  isDarkMode ? 'text-[#D92638]' : 'text-[#7B1427]'
+                className={`font-serif-italic font-bold text-[1.12em] transition-colors ${
+                  isDarkMode ? 'text-[#EF4053]' : 'text-[#7B1427]'
                 }`}
               />
             </h2>
@@ -356,32 +348,36 @@ export const About: React.FC<AboutProps> = ({ isDarkMode, onStartProject }) => {
           <ScrollWordReveal
             text="An independent creative and engineering studio crafting custom websites, visual direction, and digital automation."
             className={`text-base sm:text-lg md:text-xl font-normal leading-relaxed max-w-2xl mx-auto mb-6 transition-colors ${
-              isDarkMode ? 'text-neutral-200' : 'text-ink-700'
+              isDarkMode ? 'text-[#F2F0EA]' : 'text-[#1C1C22]'
             }`}
           />
 
-          <div
-            className={`w-12 h-[1.5px] mx-auto transition-colors ${
+          <motion.div
+            initial={reduced ? false : { scaleX: 0 }}
+            animate={reduced || headerInView ? { scaleX: 1 } : { scaleX: 0 }}
+            transition={{ duration: reduced ? 0 : 0.72, delay: reduced ? 0 : 0.16, ease: [0.16, 1, 0.3, 1] }}
+            className={`w-12 h-[1.5px] mx-auto origin-center transition-colors ${
               isDarkMode ? 'bg-[#D92638]/70' : 'bg-[#7B1427]/60'
             }`}
           />
-        </motion.div>
+        </div>
 
         {/* Editorial Showcase: Scroll-Expanding 3D Showreel + Multi-Plane Parallax Pillars */}
         <div className="flex flex-col gap-8 sm:gap-10 mb-20">
           {/* Centered Wide Visual Canvas Card */}
-          <motion.div
-            ref={visualCardRef}
-            initial={{ opacity: 0, y: 36, scale: 0.96 }}
-            animate={
-              headerInView
-                ? { opacity: 1, y: 0, scale: 1 }
-                : { opacity: 0, y: 36, scale: 0.96 }
-            }
-            transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
-            className="w-full max-w-4xl mx-auto"
-            style={{ perspective: 1200 }}
-          >
+          <ScrollDepthLayer offset={reduced ? 0 : 12}>
+            <motion.div
+              ref={visualCardRef}
+              initial={reduced ? false : { clipPath: 'inset(12% 8% round 32px)', scale: 0.96 }}
+              animate={
+                reduced || headerInView
+                  ? { clipPath: 'inset(0% 0% round 24px)', scale: 1 }
+                  : { clipPath: 'inset(12% 8% round 32px)', scale: 0.96 }
+              }
+              transition={{ duration: reduced ? 0 : 0.95, ease: [0.19, 1, 0.22, 1] }}
+              className="studio-reel w-full mx-auto"
+              style={{ perspective: 1200 }}
+            >
             <motion.button
               type="button"
               aria-label="Play Our Work. In Motion. — 18-second showreel"
@@ -399,7 +395,8 @@ export const About: React.FC<AboutProps> = ({ isDarkMode, onStartProject }) => {
               </span>
             </motion.button>
             <ShowreelModal isOpen={reelOpen} onClose={() => setReelOpen(false)} />
-          </motion.div>
+            </motion.div>
+          </ScrollDepthLayer>
 
           {/* Three Liquid Glass Manifesto Pillars with Multi-Plane Scroll Depth & Velocity Tilt */}
           <VelocitySkew maxSkew={1.2}>

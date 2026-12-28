@@ -1,7 +1,8 @@
+import { useSectionProgress } from '../utils/sectionProgress'
 import { useStudioMotion, motionReduced } from '../utils/motion'
 import { animateWhileVisible } from '../utils/visibleAnimation';
 import React, { useRef, useState, useEffect } from 'react';
-import { motion, useMotionValue, useScroll, useTransform, useSpring, MotionValue } from 'framer-motion';
+import { motion, useMotionValue, useTransform, useSpring, MotionValue } from 'framer-motion';
 import { KineticText } from './KineticText';
 
 interface WhyChooseUsProps {
@@ -213,52 +214,47 @@ const ScatterCard: React.FC<ScatterCardProps> = ({
 
   // Staggered flight triggers: cards peel off sequentially from the deck
   const startProgress = 0.04 + index * 0.05;
-  const endProgress = Math.min(startProgress + 0.24, 0.62);
+  const flight = useTransform(scrollYProgress, [startProgress, startProgress + .24], [0, 1]);
 
   // Smooth scroll transformations matching Lusion's math
   // X: from 0 (center deck) to targetX (spread across vacant width)
-  const rawX = useTransform(
-    scrollYProgress,
-    [startProgress, endProgress * 0.8, endProgress],
+  const smoothX = useTransform(
+    flight,
+    [0, 0.8, 1],
     [0, targetX * 1.02, targetX]
   );
 
   // Y: from 0 to targetY (alternating arc offsets)
-  const rawY = useTransform(
-    scrollYProgress,
-    [startProgress, endProgress * 0.6, endProgress],
+  const smoothY = useTransform(
+    flight,
+    [0, 0.6, 1],
     [0, targetY - 18, targetY]
   );
 
   // 3D Flip: RotateY from 180deg (face down showing back) to 0deg (face up showing front)
   // with backInOut overshoot (-12deg snap)
-  const rawRotateY = useTransform(
-    scrollYProgress,
-    [startProgress, endProgress * 0.65, endProgress],
+  const smoothRotateY = useTransform(
+    flight,
+    [0, 0.65, 1],
     [180, -12, 0]
   );
 
   // Fan Z-rotation: transitions from initial deck angle to final spread fan angle
-  const rawRotateZ = useTransform(
-    scrollYProgress,
-    [startProgress, endProgress * 0.75, endProgress],
+  const smoothRotateZ = useTransform(
+    flight,
+    [0, 0.75, 1],
     [initialRotateZ, initialRotateZ * 1.25, targetRotateZ]
   );
 
   // Scale from 0.92 to 1.0
-  const rawScale = useTransform(
-    scrollYProgress,
-    [startProgress, endProgress * 0.6, endProgress],
+  const smoothScale = useTransform(
+    flight,
+    [0, 0.6, 1],
     [0.92, 1.02, 1]
   );
 
   // Smooth spring physics
   const springConfig = { damping: 24, stiffness: 200, mass: 0.6 };
-  const smoothX = useSpring(rawX, springConfig);
-  const smoothY = useSpring(rawY, springConfig);
-  const smoothRotateY = useSpring(rawRotateY, springConfig);
-  const smoothRotateZ = useSpring(rawRotateZ, springConfig);
-  const smoothScale = useSpring(rawScale, springConfig);
 
   // Lusion Signature Balloon Floating Wave (Up-and-Down Effect)
   const hover = useSpring(0, springConfig);
@@ -283,19 +279,15 @@ const ScatterCard: React.FC<ScatterCardProps> = ({
     : hoverShiftOverride;
 
   const handleMouseMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!cardRef.current) return;
+    if (!cardRef.current || e.pointerType !== 'mouse') return;
     const rect = cardRef.current.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
     cardRef.current.style.setProperty('--mx', `${x}px`);
     cardRef.current.style.setProperty('--my', `${y}px`);
 
-    if (e.pointerType === 'mouse') {
-      const centerX = rect.width / 2;
-      const centerY = rect.height / 2;
-      rawTiltX.set(-((y - centerY) / centerY) * 12);
-      rawTiltY.set(((x - centerX) / centerX) * 12);
-    }
+    rawTiltX.set((.5 - y/rect.height) * 24);
+    rawTiltY.set((x/rect.width - .5) * 24);
   };
 
   const handleMouseLeave = () => {
@@ -308,9 +300,46 @@ const ScatterCard: React.FC<ScatterCardProps> = ({
   const displayRotateY = useTransform(() => (active ? smoothTiltY.get() : smoothRotateY.get()));
   const displayRotateZ = useTransform(() => (active ? 0 : smoothRotateZ.get()));
 
+  // A phone composites one flat surface per card. Swap the painted face only
+  // while edge-on. The parent still performs the full perspective rotation.
+  const compact = !isDesktop && !isTablet;
+  // The two transforms share a centre. Compose them in the same order on
+  // phones so the face and its shadow travel on one perspective plane.
+  const selection = useSpring(0, { stiffness:280, damping:24, mass:.6 })
+  useEffect(() => { selection.set(active ? 1 : 0) },[selection,active])
+  const phoneTransform = useTransform(() => {
+    if(!compact)return 'none'
+    const zoom=selection.get()
+    return [
+      'perspective(1400px)',
+      'translate3d('+smoothX.get()+'px,'+smoothY.get()+'px,0)',
+      'scale('+smoothScale.get()+')',
+      'rotateX('+displayRotateX.get()+'deg)',
+      'rotateY('+displayRotateY.get()+'deg)',
+      'rotateZ('+displayRotateZ.get()+'deg)',
+      'translate('+hoverShiftX*zoom+'px,'+floatY.get()+'px)',
+      'scale('+(1+(hoverScale-1)*zoom)+')',
+      'rotateZ('+floatRotation.get()+'deg)'
+    ].join(' ')
+  })
+  useEffect(() => {
+    const node = cardRef.current!;
+    if (!compact) return;
+    let previous: boolean | undefined;
+    const face = (angle: number) => {
+      const back = angle > 90;
+      if (previous !== back) node.toggleAttribute('data-back', back);
+      previous = back;
+    };
+    face(displayRotateY.get());
+    const off = displayRotateY.on('change', face);
+    return () => { off(); node.removeAttribute('data-back'); };
+  }, [compact, displayRotateY]);
+
   return (
     <motion.div
       ref={cardRef}
+      data-flat-card={compact || undefined}
       tabIndex={0}
       onClick={(e) => {
         e.stopPropagation();
@@ -332,7 +361,11 @@ const ScatterCard: React.FC<ScatterCardProps> = ({
       onPointerMove={handleMouseMove}
       onPointerEnter={e => { if (e.pointerType === 'mouse') setIsHovered(true); }}
       onPointerLeave={handleMouseLeave}
-      style={{
+      style={compact ? {
+        transform: phoneTransform,
+        zIndex: active ? 100 : 10 + index,
+        transformStyle: 'flat',
+      } : {
         x: smoothX,
         y: smoothY,
         rotateY: displayRotateY,
@@ -341,14 +374,14 @@ const ScatterCard: React.FC<ScatterCardProps> = ({
         scale: smoothScale,
         zIndex: active ? 100 : 10 + index,
         transformPerspective: 1400,
-        transformStyle: 'preserve-3d',
+        transformStyle: compact ? 'flat' : 'preserve-3d',
       }}
       data-card-sound="true"
       className="absolute cursor-pointer will-change-transform transform-gpu select-none"
     >
       {/* Inner motion container: executes Zoom, Inward Edge Shift, and Balloon Wave independently */}
       <motion.div
-        animate={{
+        animate={compact ? undefined : {
           x: active ? hoverShiftX : 0,
           scale: active ? hoverScale : 1,
         }}
@@ -359,11 +392,11 @@ const ScatterCard: React.FC<ScatterCardProps> = ({
           mass: 0.6,
         }}
         style={{
-          y: floatY,
-          rotateZ: floatRotation,
+          y: compact ? undefined : floatY,
+          rotateZ: compact ? undefined : floatRotation,
           width: `${cardWidth}px`,
           height: `${cardHeight}px`,
-          transformStyle: 'preserve-3d',
+          transformStyle: compact ? 'flat' : 'preserve-3d',
           transformOrigin: 'center center',
         }}
         className="relative"
@@ -371,12 +404,12 @@ const ScatterCard: React.FC<ScatterCardProps> = ({
         {/* Dynamic Floor Shadow responding to balloon height & hover expansion */}
         <motion.div
           aria-hidden="true"
-          className="absolute -bottom-3 inset-x-2 h-7 rounded-[22px] bg-black/45 dark:bg-black/95 blur-xl pointer-events-none"
-          style={{ scale: shadowScale, opacity: shadowOpacity, y: shadowY }}
+          className="absolute -bottom-3 inset-x-2 h-7 rounded-[22px] bg-[radial-gradient(ellipse,rgba(0,0,0,.48),transparent_72%)] pointer-events-none"
+          style={{ willChange: compact ? "transform, opacity" : undefined, scale: shadowScale, opacity: shadowOpacity, y: shadowY }}
         />
 
         {/* Slender Playing Card Container */}
-        <div className="w-full h-full [transform-style:preserve-3d]">
+        <div className={`card-faces w-full h-full ${compact ? '' : '[transform-style:preserve-3d]'}`}>
           <PlayingCardBack isDarkMode={isDarkMode} />
           <PlayingCardFront
             pillar={pillar}
@@ -421,11 +454,13 @@ export const WhyChooseUs: React.FC<WhyChooseUsProps> = ({ isDarkMode }) => {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ['start start', 'end end'],
-  });
+  const scrollYProgress = useSectionProgress(containerRef, 0, 1);
 
+
+  // One shared spring keeps the six flips in sync at any refresh rate.
+  const deckProgress = useSpring(scrollYProgress, {
+    stiffness: 260, damping: 26, mass: .55, restDelta: .0001, restSpeed: .001,
+  });
 
   const pillars: PillarItem[] = [
     {
@@ -589,8 +624,9 @@ export const WhyChooseUs: React.FC<WhyChooseUsProps> = ({ isDarkMode }) => {
   return (
     <section 
       ref={containerRef}
+      data-deck=""
       onClick={() => setSelectedCardId(null)}
-      className={`relative h-[195svh] min-h-[1100px] sm:h-[230svh] border-t transition-colors duration-700 overflow-x-clip bg-transparent ${
+      className={`relative h-[168svh] min-h-[960px] sm:h-[180svh] border-t transition-colors duration-700 overflow-x-clip bg-transparent ${
         isDarkMode ? 'border-white/10 text-white' : 'border-black/5 text-ink-900'
       }`}
     >
@@ -624,7 +660,7 @@ export const WhyChooseUs: React.FC<WhyChooseUsProps> = ({ isDarkMode }) => {
                   pillar={pillar}
                   index={index}
                   totalCards={totalCards}
-                  scrollYProgress={scrollYProgress}
+                  scrollYProgress={deckProgress}
                   targetX={targetCoords[index].x}
                   targetY={targetCoords[index].y}
                   targetRotateZ={targetCoords[index].rotateZ}

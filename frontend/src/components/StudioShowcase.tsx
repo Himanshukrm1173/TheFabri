@@ -1,10 +1,10 @@
+import { useSectionProgress } from '../utils/sectionProgress'
 import { useStudioMotion } from '../utils/motion'
 import React, { useRef, useState } from 'react';
 import {
   motion,
   AnimatePresence,
   useMotionValue,
-  useScroll,
   useSpring,
   useTransform,
   useVelocity,
@@ -13,12 +13,15 @@ import { ArrowUpRight, Play } from 'lucide-react';
 import type { usePortfolio, Project } from '../data/projects';
 import { ProjectViewer } from './ProjectViewer';
 import { KineticText } from './KineticText';
-import { MagneticPull, LusionHoverSweep } from './NoomoMotion';
+import { MagneticPull, LusionHoverSweep, ScrollDepthLayer } from './NoomoMotion';
+import { ClipReveal, RollingText } from './LandoMotion';
 import { WebsitePreview, websiteColour } from './WebsitePreview';
 import { CardOrnaments } from './CardDecor';
 import { BentImageCarousel } from './BentImageCarousel';
 
 interface StudioShowcaseProps {
+  selection: Project['category'];
+  setSelection: (category: Project['category']) => void;
   portfolio: ReturnType<typeof usePortfolio>;
   isDarkMode: boolean;
   onDiscussProject: (service?: string) => void;
@@ -55,18 +58,18 @@ function ClientWebsites({
             key={project.id}
             initial={reduced ? false : { opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.65, delay: index * 0.05, ease: [0.16, 1, 0.3, 1] }}
+            viewport={{ once: true, amount: 'some' }}
+            transition={{ duration: reduced ? 0 : 0.65, delay: reduced ? 0 : index * 0.05, ease: [0.16, 1, 0.3, 1] }}
             className="group relative border-b border-black/15 dark:border-white/15"
           >
-            {/* Sweeping Laser Underline */}
+            {/* Sweeping Laser Underline (transform-only GPU scale) */}
             <div
               aria-hidden="true"
-              className={`pointer-events-none absolute bottom-0 left-0 h-[1.5px] transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              className={`pointer-events-none absolute bottom-0 left-0 right-0 h-[1.5px] origin-left transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                 isDarkMode
                   ? 'bg-gradient-to-r from-[#D92638] via-[#D4AF6A] to-transparent'
                   : 'bg-gradient-to-r from-[#7B1427] via-[#9A7B3E] to-transparent'
-              } ${isActive ? 'w-full opacity-100' : 'w-0 opacity-0'}`}
+              } ${isActive ? 'scale-x-100 opacity-100' : 'scale-x-0 opacity-0'}`}
             />
 
             <h3>
@@ -100,11 +103,11 @@ function ClientWebsites({
                   className={`font-mono text-xs sm:text-sm font-semibold transition-colors duration-300 ${
                     isActive
                       ? isDarkMode
-                        ? 'text-[#D4AF6A]'
+                        ? 'text-[#F2D28B]'
                         : 'text-[#7B1427]'
                       : isDarkMode
-                      ? 'text-white/40'
-                      : 'text-ink-400'
+                      ? 'text-[#E5E3DC]'
+                      : 'text-[#27272D]'
                   }`}
                 >
                   {String(index + 1).padStart(2, '0')}
@@ -117,7 +120,7 @@ function ClientWebsites({
                       isActive
                         ? 'w-6 sm:w-8 opacity-100 translate-x-0 mr-2'
                         : 'w-0 opacity-0 -translate-x-4 mr-0'
-                    } ${isDarkMode ? 'text-[#D92638]' : 'text-[#7B1427]'}`}
+                    } ${isDarkMode ? 'text-[#EF4053]' : 'text-[#7B1427]'}`}
                   >
                     →
                   </span>
@@ -128,8 +131,8 @@ function ClientWebsites({
                           ? 'text-white'
                           : 'text-[#7B1427]'
                         : isDarkMode
-                        ? 'text-white/85'
-                        : 'text-ink-900'
+                        ? 'text-white'
+                        : 'text-[#111111]'
                     }`}
                   >
                     {project.name}
@@ -192,7 +195,10 @@ const VideoConceptCard: React.FC<{
   const springConfig = { damping: 22, stiffness: 220, mass: 0.6 };
   const rotateX = useSpring(useTransform(mouseY, [-0.5, 0.5], [6, -6]), springConfig);
   const rotateY = useSpring(useTransform(mouseX, [-0.5, 0.5], [-6, 6]), springConfig);
-  const scale = useSpring(isHovered && !reduced ? 1.025 : 1, springConfig);
+  const scale = useSpring(1, springConfig);
+  React.useEffect(() => {
+    scale.set(isHovered && !reduced ? 1.018 : 1);
+  }, [isHovered, reduced, scale]);
 
   const handleMove = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (!cardRef.current || reduced || e.pointerType !== 'mouse') return;
@@ -206,14 +212,15 @@ const VideoConceptCard: React.FC<{
   };
 
   return (
-    <motion.article
-      initial={reduced ? false : { opacity: 0, y: 28, scale: 0.96 }}
-      whileInView={{ opacity: 1, y: 0, scale: 1 }}
-      viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.65, delay: index * 0.07, ease: [0.16, 1, 0.3, 1] }}
-      className="group min-w-0"
-      style={{ perspective: 1000 }}
-    >
+    <ScrollDepthLayer offset={reduced ? 0 : index % 2 === 0 ? 12 : -12}>
+      <motion.article
+        initial={reduced ? false : { clipPath: 'inset(12% 4% round 22px)', y: 24, scale: 0.97 }}
+        whileInView={{ clipPath: 'inset(-4% -4% round 18px)', y: 0, scale: 1 }}
+        viewport={{ once: true, amount: 0.15 }}
+        transition={{ duration: reduced ? 0 : 0.82, delay: reduced ? 0 : index * 0.075, ease: [0.16, 1, 0.3, 1] }}
+        className="group min-w-0"
+        style={{ perspective: 1000 }}
+      >
       <motion.button
         ref={cardRef}
         type="button"
@@ -223,6 +230,8 @@ const VideoConceptCard: React.FC<{
         aria-haspopup="dialog"
         aria-label={'Play ' + project.name + ' concept project'}
         onPointerMove={handleMove}
+        onFocus={event=>setIsHovered(event.currentTarget.matches(':focus-visible'))}
+        onBlur={()=>setIsHovered(false)}
         onPointerEnter={e => { if (e.pointerType === 'mouse') setIsHovered(true); }}
         onPointerLeave={() => {
           setIsHovered(false);
@@ -262,8 +271,9 @@ const VideoConceptCard: React.FC<{
           {project.name}
         </h3>
       </div>
-      <p className="mt-2 text-sm leading-relaxed opacity-75 max-w-prose">{project.description}</p>
-    </motion.article>
+      <p className="mt-2 text-[15px] leading-relaxed text-ink-700 dark:text-white/88 max-w-prose">{project.description}</p>
+      </motion.article>
+    </ScrollDepthLayer>
   );
 };
 
@@ -296,19 +306,20 @@ function VideoConcepts({
   );
 }
 
-export function StudioShowcase({ isDarkMode, onDiscussProject, portfolio }: StudioShowcaseProps) {
+export function StudioShowcase({ isDarkMode, onDiscussProject, portfolio, selection, setSelection }: StudioShowcaseProps) {
   const section = useRef<HTMLElement>(null);
   const reduced = !!useStudioMotion();
   const { projects, loading, failed, retry } = portfolio;
   const [viewing, setViewing] = useState<Project | null>(null);
   const [hoveredProject, setHoveredProject] = useState<Project | null>(null);
-  const [selection, setSelection] = useState<Project['category']>('websites');
-  const filters = categories.filter((option) => projects.some((item) => item.category === option.id));
+  const filters = categories.filter((option) => projects.some((item) => item.category === option.id)
+    || (option.id === selection && projects.length > 0));
   const active = filters.find((option) => option.id === selection) ?? filters[0];
-  const items = projects.filter((item) => item.category === active?.id);
+  // Keep the WebGL texture cache intact when a dialog or preview opens.
+  const items = React.useMemo(() => projects.filter(item => item.category === active?.id), [projects, active?.id]);
 
   // Scroll-scrubbed kinetic studio typography band
-  const { scrollYProgress } = useScroll({ target: section, offset: ['start end', 'end start'] });
+  const scrollYProgress = useSectionProgress(section);
   const smoothScroll = useSpring(scrollYProgress, { stiffness: 90, damping: 24, mass: 0.6 });
   const marqueeX = useTransform(smoothScroll, [0, 1], ['4%', '-20%']);
 
@@ -323,21 +334,27 @@ export function StudioShowcase({ isDarkMode, onDiscussProject, portfolio }: Stud
   const portalRotateX = useSpring(useTransform(velY, [-900, 900], [12, -12]), { stiffness: 160, damping: 22 });
   const portalSkewZ = useSpring(useTransform(velX, [-900, 900], [-4, 4]), { stiffness: 160, damping: 22 });
 
-  const handlePointerMove = (e: React.MouseEvent<HTMLElement>) => {
-    if (reduced || window.innerWidth < 1024) return;
+  const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (reduced || e.pointerType !== 'mouse' || window.innerWidth < 1024) return;
     const right = e.clientX + 28;
     pointerX.set(right + 356 <= window.innerWidth ? right : e.clientX - 368);
     pointerY.set(Math.max(84, Math.min(window.innerHeight - 232, e.clientY - 106)));
   };
 
-  const isImagesView = active?.id === 'images';
+  const restoreFilter = useRef(false);
+  const isImagesView = active?.id === 'images' && items.length > 0;
+  React.useLayoutEffect(() => {
+    if (!restoreFilter.current) return;
+    restoreFilter.current = false;
+    section.current?.querySelector<HTMLButtonElement>('.work-filters [aria-pressed=true]')?.focus({preventScroll:true});
+  }, [isImagesView]);
 
   return (
     <section
       ref={section}
       id="work"
       aria-labelledby="work-heading"
-      onMouseMove={handlePointerMove}
+      onPointerMove={handlePointerMove}
       className={
         (isImagesView
           ? `py-10 sm:py-12 transition-colors duration-500 ${isDarkMode ? 'bg-[#0B0B0D] text-white' : 'bg-white text-neutral-900'}`
@@ -363,33 +380,43 @@ export function StudioShowcase({ isDarkMode, onDiscussProject, portfolio }: Stud
             <div className="work-filters justify-center !mb-3 sm:!mb-4" role="group" aria-label="Filter portfolio">
               {filters.map((option) => (
                 <button
-                  key={option.id}
+                  key={option.id} id={`work-${option.id}`}
                   type="button"
+                  data-motion-pill={!reduced || undefined}
                   aria-pressed={option.id === active.id}
                   aria-controls="work-selection"
-                  onClick={() => {
+                  onClick={event => {
+                    restoreFilter.current = event.detail === 0 && (option.id === 'images') !== isImagesView;
                     setHoveredProject(null);
                     setSelection(option.id);
                   }}
                 >
-                  {option.label}
+                  {!reduced && option.id === active.id && (
+                    <motion.span
+                      layoutId="work-filter-pill"
+                      aria-hidden="true"
+                      transition={{ duration: 0.42, ease: [0.87, 0, 0.13, 1] }}
+                      className="work-filter-bg"
+                    />
+                  )}
+                  <span className="relative z-10">{option.label}</span>
                 </button>
               ))}
             </div>
 
             <h2
               id="work-heading"
-              className="text-3xl sm:text-5xl md:text-6xl font-semibold tracking-tight leading-[1.05] max-w-3xl mx-auto"
+              className="text-3xl sm:text-5xl md:text-6xl font-display font-medium tracking-tight leading-[1.05] max-w-3xl mx-auto"
             >
               Our Work{' '}
               {reduced ? (
-                <em className="font-serif-italic text-burgundy dark:text-brand-red">Speaks.</em>
+                <em className="font-serif-italic font-bold text-[1.12em] text-[#7B1427] dark:text-[#EF4053]">Speaks.</em>
               ) : (
-                <KineticText text="Speaks." className="font-serif-italic font-bold text-burgundy dark:text-brand-red" />
+                <KineticText text="Speaks." className="font-serif-italic font-bold text-[1.12em] text-[#7B1427] dark:text-[#EF4053]" />
               )}
             </h2>
 
-            <p className={`mt-2 sm:mt-3 text-sm sm:text-base max-w-xl mx-auto leading-relaxed ${isDarkMode ? 'text-white/75' : 'text-neutral-700'}`}>
+            <p className={`mt-2 sm:mt-3 text-sm sm:text-base max-w-xl mx-auto leading-relaxed ${isDarkMode ? 'text-[#F2F0EA]' : 'text-[#202026]'}`}>
               Visual and campaign imagery crafted for modern brands.
             </p>
           </div>
@@ -403,44 +430,54 @@ export function StudioShowcase({ isDarkMode, onDiscussProject, portfolio }: Stud
         </div>
       ) : (
         <div className="max-w-[1400px] mx-auto px-5 sm:px-8 md:px-12">
-          <motion.div
-            initial={reduced ? false : { opacity: 0, y: 28 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.25 }}
-            transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
-            className="flex flex-col md:flex-row md:items-end justify-between gap-5 md:gap-8 mb-8"
-          >
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 md:gap-8 mb-8">
             <div className="max-w-2xl">
-              <h2
-                id="work-heading"
-                className="text-4xl sm:text-5xl md:text-6xl font-display font-medium tracking-tight leading-[1.08] mb-4"
-              >
-                Our Work{' '}
-                {reduced ? (
-                  <em className="font-serif-italic text-burgundy dark:text-brand-red">Speaks.</em>
-                ) : (
-                  <KineticText text="Speaks." className="font-serif-italic font-bold text-burgundy dark:text-brand-red" />
-                )}
-              </h2>
-              <p className="text-base sm:text-lg leading-relaxed text-ink-600 dark:text-white/75">
-                Client websites alongside our original visual and motion studies.
-              </p>
-            </div>
-            <MagneticPull strength={0.22} className="shrink-0">
-              <LusionHoverSweep>
-                <button
-                  type="button"
-                  onClick={() => onDiscussProject(active?.service)}
-                  className="apple-glass-pill inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-medium"
+              <ClipReveal>
+                <h2
+                  id="work-heading"
+                  className="text-4xl sm:text-5xl md:text-6xl font-display font-medium tracking-tight leading-[1.08] mb-4"
                 >
-                  Discuss a Similar Project <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </LusionHoverSweep>
-            </MagneticPull>
-          </motion.div>
+                  Our Work{' '}
+                  {reduced ? (
+                    <em className="font-serif-italic font-bold text-[1.12em] text-[#7B1427] dark:text-[#EF4053]">Speaks.</em>
+                  ) : (
+                    <KineticText text="Speaks." className="font-serif-italic font-bold text-[1.12em] text-[#7B1427] dark:text-[#EF4053]" />
+                  )}
+                </h2>
+              </ClipReveal>
+              <motion.p
+                initial={reduced ? false : { opacity: 0, y: 14 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.72, delay: 0.1, ease: [0.19, 1, 0.22, 1] }}
+                className="text-base sm:text-lg leading-relaxed text-[#202026] dark:text-[#F2F0EA]"
+              >
+                Client websites alongside our original visual and motion studies.
+              </motion.p>
+            </div>
+            <motion.div
+              initial={reduced ? false : { opacity: 0, y: 14 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.68, delay: 0.16, ease: [0.16, 1, 0.3, 1] }}
+              className="shrink-0"
+            >
+              <MagneticPull strength={0.22}>
+                <LusionHoverSweep>
+                  <button
+                    type="button"
+                    onClick={() => onDiscussProject(active?.service)}
+                    className="group apple-glass-pill inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-medium"
+                  >
+                    <RollingText text="Discuss a Similar Project" /> <ArrowUpRight className="h-4 w-4 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
+                  </button>
+                </LusionHoverSweep>
+              </MagneticPull>
+            </motion.div>
+          </div>
 
           {!active && (
-            <div className="border-t border-black/15 dark:border-white/15 py-6">
+            <div id="work-status" tabIndex={-1} className="scroll-mt-28 border-t border-black/15 dark:border-white/15 py-6">
               <p role="status">
                 {loading
                   ? 'Loading projects…'
@@ -461,16 +498,26 @@ export function StudioShowcase({ isDarkMode, onDiscussProject, portfolio }: Stud
               <div className="work-filters" role="group" aria-label="Filter portfolio">
                 {filters.map((option) => (
                   <button
-                    key={option.id}
+                    key={option.id} id={`work-${option.id}`}
                     type="button"
+                    data-motion-pill={!reduced || undefined}
                     aria-pressed={option.id === active.id}
                     aria-controls="work-selection"
-                    onClick={() => {
+                    onClick={event => {
+                      restoreFilter.current = event.detail === 0 && option.id === 'images';
                       setHoveredProject(null);
                       setSelection(option.id);
                     }}
                   >
-                    {option.label}
+                    {!reduced && option.id === active.id && (
+                      <motion.span
+                        layoutId="work-filter-pill"
+                        aria-hidden="true"
+                        transition={{ duration: 0.42, ease: [0.87, 0, 0.13, 1] }}
+                        className="work-filter-bg"
+                      />
+                    )}
+                    <span className="relative z-10">{option.label}</span>
                   </button>
                 ))}
               </div>
@@ -482,10 +529,12 @@ export function StudioShowcase({ isDarkMode, onDiscussProject, portfolio }: Stud
                   initial={reduced ? false : { opacity: 0, y: 14 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={reduced ? undefined : { opacity: 0, y: -10 }}
-                  transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
+                  transition={{ duration: reduced ? 0 : 0.34, ease: [0.16, 1, 0.3, 1] }}
                   className="border-t border-black/15 dark:border-white/15"
                 >
-                  {active.id === 'websites' ? (
+                  {!items.length ? (
+                    <p role="status" className="py-6">No projects are currently available in {active.label}.</p>
+                  ) : active.id === 'websites' ? (
                     <ClientWebsites
                       items={items}
                       isDarkMode={isDarkMode}
@@ -533,15 +582,15 @@ export function StudioShowcase({ isDarkMode, onDiscussProject, portfolio }: Stud
               rotateZ: portalSkewZ,
               transformPerspective: 900,
             }}
-            className="studio-scene hidden lg:flex fixed top-0 left-0 z-40 pointer-events-none w-[340px] aspect-[16/10] rounded-2xl overflow-hidden shadow-[0_30px_70px_rgba(0,0,0,0.5)] border border-white/25 flex-col justify-center p-4"
+            className="studio-scene studio-hover-portal hidden lg:flex fixed top-0 left-0 z-40 pointer-events-none w-[365px] aspect-[16/10] rounded-2xl overflow-hidden shadow-[0_30px_70px_rgba(0,0,0,0.5)] border border-white/25 flex-col justify-center p-2.5 pb-8"
           >
             <WebsitePreview project={hoveredProject} />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
-            <div className="absolute bottom-3 left-3.5 right-3.5 flex items-center justify-between text-white">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-white/85">
+            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+            <div className="absolute bottom-2 left-3.5 right-3.5 flex items-center justify-between text-white">
+              <span className="text-xs font-mono uppercase tracking-wider text-white/95">
                 {hoveredProject.categoryLabel}
               </span>
-              <span className="text-[11px] font-mono text-[#D4AF6A]">View Case →</span>
+              <span className="text-xs font-mono text-[#D4AF6A]">View Case →</span>
             </div>
           </motion.div>
         )}

@@ -88,8 +88,14 @@ function finish(satin: boolean, scatter: THREE.IUniform<number>, interior = fals
       varying vec3 P;
       varying vec3 model;
       void main() {
-        N = normalMatrix * normal;
-        vec4 view = modelViewMatrix * vec4(position, 1.);
+        vec4 localPosition = vec4(position, 1.);
+        vec3 localNormal = normal;
+        #ifdef USE_INSTANCING
+          localPosition = instanceMatrix * localPosition;
+          localNormal = mat3(instanceMatrix) * normal;
+        #endif
+        N = normalMatrix * localNormal;
+        vec4 view = modelViewMatrix * localPosition;
         model = position;
         P = view.xyz;
         gl_Position = projectionMatrix * view;
@@ -168,7 +174,7 @@ function finish(satin: boolean, scatter: THREE.IUniform<number>, interior = fals
           col += vec3(.75, .20, .30) * backRim * .12 * wallShadow;
         }
 
-        col = mix(col, vec3(.90, .74, .44), smoothstep(-.046, 0., edge) * .9);
+        col = mix(col, vec3(.90, .74, .44), smoothstep(-.046, 0., edge) * .36);
         float dither = fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584))));
         gl_FragColor = vec4(col + (dither - .5) * .018, 1.);
       }`,
@@ -226,7 +232,7 @@ function atelierSpark(slender = false) {
   });
 }
 
-function createPresent(scene: THREE.Scene, reduced: boolean, small: boolean) {
+export function createPresent(scene: THREE.Scene, reduced: boolean, small: boolean) {
   const scatter = { value: 0 };
   const velvet = finish(false, scatter);
   const silk = finish(true, scatter);
@@ -329,12 +335,21 @@ function createPresent(scene: THREE.Scene, reduced: boolean, small: boolean) {
 
   // Delicate metallic gold-leaf flecks catching studio light
   const fleckGeo = new THREE.PlaneGeometry(.032, .086);
+  // Same two materials and 24 rigid transforms, submitted in two draws.
+  const gold = new THREE.InstancedMesh(fleckGeo, silk, 18);
+  const red = new THREE.InstancedMesh(fleckGeo, velvet, 6);
+  const fleck = new THREE.Object3D();
+  let goldIndex = 0, redIndex = 0;
   for (let i = 0; i < 24; i++) {
     const angle = 2.4 * i;
     const radius = 1.68 + .38 * Math.sin(angle * 3.7);
-    const fleck = add(burst, fleckGeo, i % 4 ? silk : velvet, Math.cos(angle) * radius, Math.sin(angle) * radius * .72, .12);
+    fleck.position.set(Math.cos(angle) * radius, Math.sin(angle) * radius * .72, .12);
     fleck.rotation.set(i * .68, i * .34, angle);
+    fleck.updateMatrix();
+    if (i % 4) gold.setMatrixAt(goldIndex++, fleck.matrix);
+    else red.setMatrixAt(redIndex++, fleck.matrix);
   }
+  burst.add(gold, red);
 
   const dotCanvas = document.createElement('canvas');
   dotCanvas.width = dotCanvas.height = 32;
@@ -390,6 +405,7 @@ function createPresent(scene: THREE.Scene, reduced: boolean, small: boolean) {
   glow.scale.set(4.1, 2.5, 1);
 
   return {
+    parcel, lid, burst, glow, accents,
     pose(t: number, drift: number, idle: number, hoverLift: number, yawTurn: number, pitchTurn: number, snap: number, seconds: number, height: number) {
       scatter.value = snap;
       dust?.(seconds, height);
@@ -426,6 +442,8 @@ function createPresent(scene: THREE.Scene, reduced: boolean, small: boolean) {
       });
     },
     dispose() {
+      gold.dispose();
+      red.dispose();
       const geometries = new Set<THREE.BufferGeometry>();
       const materials = new Set<THREE.Material>();
       scene.traverse(obj => {
@@ -498,11 +516,12 @@ export default function GiftBox({ open, reducedMotion, snapKey }: Props) {
       pitch += (pointerY - pitch) * follow;
       hovered += (hoverTarget - hovered) * follow;
       const elapsed = Math.max(0, (now - snapStart) / 1000);
-      const out = (1 - startAmount) * .73;
+      const disperse = 1.85, regroup = 1.65;
+      const out = (1 - startAmount) * disperse;
       if (!reducedMotion) {
         amount = elapsed < out
-          ? startAmount + elapsed / .73
-          : Math.max(0, 1 - (elapsed - out) / .91);
+          ? startAmount + elapsed / disperse
+          : Math.max(0, 1 - (elapsed - out) / regroup);
       }
       present.pose(t, sway, reducedMotion ? 0 : now / 1000, hovered, yaw, pitch, amount, now / 1000, canvas.height);
       renderer.render(scene, camera);

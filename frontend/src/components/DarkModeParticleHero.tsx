@@ -4,7 +4,7 @@ import { isHeroLocked } from '../utils/introGate';
 import React, { useEffect, useRef } from 'react';
 
 import * as THREE from 'three';
-import { createMorphStructureTextures } from '../utils/particleStructures';
+
 
 /**
  * Generates a 64x64 soft spherical matcap texture as a CanvasTexture
@@ -14,7 +14,7 @@ function createMatcapTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
-  const ctx = canvas.getContext('2d')!;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
 
   const grad = ctx.createRadialGradient(
     size * 0.36,
@@ -65,7 +65,7 @@ function createTextTargetTexture(
   const canvas = document.createElement('canvas');
   canvas.width = cw;
   canvas.height = ch;
-  const ctx = canvas.getContext('2d')!;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
 
   ctx.clearRect(0, 0, cw, ch);
   ctx.fillStyle = '#ffffff';
@@ -304,6 +304,7 @@ const PARTICLE_SIM_FRAG = /* glsl */ `
   uniform sampler2D uTexF;
   uniform sampler2D uTexFabri;
   uniform sampler2D uStructTex;
+  uniform bool uFlowActive;
   uniform sampler2D uFluidVel;
   uniform sampler2D uFluidDensity;
   uniform float uTime;
@@ -357,54 +358,37 @@ const PARTICLE_SIM_FRAG = /* glsl */ `
   }
 
   vec3 sdfNormal(vec3 p) {
-    float e = 0.001;
-    vec3 n = vec3(
-      sdfShape(p + vec3(e, 0.0, 0.0)) - sdfShape(p - vec3(e, 0.0, 0.0)),
-      sdfShape(p + vec3(0.0, e, 0.0)) - sdfShape(p - vec3(0.0, e, 0.0)),
-      sdfShape(p + vec3(0.0, 0.0, e)) - sdfShape(p - vec3(0.0, 0.0, e))
-    );
+    // Tetrahedral gradient needs four shape evaluations instead of six.
+    const vec2 k = vec2(1., -1.) * .57735027;
+    const float e = .001;
+    vec3 n = k.xyy * sdfShape(p + e * k.xyy)
+           + k.yyx * sdfShape(p + e * k.yyx)
+           + k.yxy * sdfShape(p + e * k.yxy)
+           + k.xxx * sdfShape(p + e * k.xxx);
     float len = length(n);
     return len > 0.00001 ? n / len : vec3(0.0, 1.0, 0.0);
   }
 
-  // Analytic curl of three sine-sum potentials (Bridson-style)
+  // The common finite-difference factor cancels when the flow is normalized.
   vec3 curlNoise(vec3 p) {
-    float e = 0.01;
-    vec3 dx = vec3(e, 0.0, 0.0);
-    vec3 dy = vec3(0.0, e, 0.0);
-    vec3 dz = vec3(0.0, 0.0, e);
-
-    // Potential fields
-    float p_y1 = sin(p.x + dy.x) + cos(p.y + dy.y) + sin(p.z + dy.z);
-    float p_y0 = sin(p.x - dy.x) + cos(p.y - dy.y) + sin(p.z - dy.z);
-    float p_z1 = cos(p.x + dz.x) + sin(p.y + dz.y) + cos(p.z + dz.z);
-    float p_z0 = cos(p.x - dz.x) + sin(p.y - dz.y) + cos(p.z - dz.z);
-    float p_x1 = sin(p.x + dx.x) * cos(p.y) + sin(p.z);
-    float p_x0 = sin(p.x - dx.x) * cos(p.y) + sin(p.z);
-
-    float dFz_dy = (p_y1 - p_y0) / (2.0 * e);
-    float dFy_dz = (p_z1 - p_z0) / (2.0 * e);
-    float dFx_dz = (p_z1 - p_z0) / (2.0 * e);
-    float dFz_dx = (p_x1 - p_x0) / (2.0 * e);
-    float dFy_dx = (p_x1 - p_x0) / (2.0 * e);
-    float dFx_dy = (p_y1 - p_y0) / (2.0 * e);
-
-    vec3 c = vec3(dFz_dy - dFy_dz, dFx_dz - dFz_dx, dFy_dx - dFx_dy);
-    float len = length(c);
-    return len > 0.00001 ? c / len : vec3(0.0);
+    float a = -sin(p.y);
+    float b = -sin(p.z);
+    float c = cos(p.x) * cos(p.y);
+    vec3 flow = vec3(a - b, b - c, c - a);
+    float len = length(flow);
+    return len > 0.00001 ? flow / len : vec3(0.0);
   }
 
   void main() {
     vec3 pos = texture2D(uPosTex, vUv).xyz;
     vec3 origin = texture2D(uOriginTex, vUv).xyz;
-    vec3 posF = texture2D(uTexF, vUv).xyz;
-    vec3 posFabri = texture2D(uTexFabri, vUv).xyz;
+
 
     // Sample mouse fluid
     float localDensity = 0.0;
     vec3 fluidFlow = vec3(0.0);
     vec4 clipPos = uProjMatrix * uModelMatrix * vec4(pos, 1.0);
-    if (abs(clipPos.w) > 0.0001) {
+    if (uFlowActive && abs(clipPos.w) > 0.0001) {
       vec2 screenUV = (clipPos.xy / clipPos.w) * 0.5 + 0.5;
       if (screenUV.x >= 0.0 && screenUV.x <= 1.0 && screenUV.y >= 0.0 && screenUV.y <= 1.0) {
         vec2 vel = texture2D(uFluidVel, screenUV).xy;
@@ -413,23 +397,27 @@ const PARTICLE_SIM_FRAG = /* glsl */ `
       }
     }
 
-    // Intro sequence:
-    // 0.0 - 2.0s: form "F."
-    // 2.0 - 3.4s: morph "F." -> "The Fabri"
-    // 3.4 - 4.5s: hold "The Fabri"
-    // 4.5 - 6.5s: scatter & settle into sculpted ring shape
-    float morphToFabri = smoothstep(2.0, 3.4, uIntroTime);
-    float scatterBlend = smoothstep(4.5, 6.5, uIntroTime);
+    // Real seconds. Let the name settle before the ring forms and the
+    // headline appears at 4.1s. Smoothstep eases both ends of the morph.
+    float morphToFabri = smoothstep(1.0, 2.35, uIntroTime);
+    float scatterBlend = smoothstep(3.1, 4.0, uIntroTime);
 
     if (scatterBlend < 0.999) {
+      vec3 posF = texture2D(uTexF, vUv).xyz;
+      vec3 posFabri = texture2D(uTexFabri, vUv).xyz;
       vec3 textTarget = mix(posF, posFabri, morphToFabri);
       // Graceful curl swirl during morph & scatter
       float morphArc = sin(morphToFabri * 3.1415926) * 0.015;
       float scatterBurst = sin(scatterBlend * 3.1415926) * 0.024;
-      vec3 cNoise = curlNoise(pos * 1.8 + uTime * 0.4);
+      vec3 cNoise = morphArc + scatterBurst > .00001 ? curlNoise(pos * 1.8 + uTime * 0.4) : vec3(0.);
       vec3 textPos = pos + (textTarget - pos) * min(0.22 * uHZ, 0.45);
       textPos += cNoise * (morphArc + scatterBurst) * uHZ;
 
+      // The ring field cannot affect the result until the wordmark releases.
+      if (scatterBlend == 0.) {
+        gl_FragColor = vec4(textPos + fluidFlow * 0.0001 * uHZ * 0.35 * localDensity, 1.);
+        return;
+      }
       // Blend into SDF shape as scatterBlend approaches 1
       vec3 sdfPos = pos + curlNoise(pos * 0.1 + uTime * 0.05) * 0.0002 * uHZ;
       vec3 gradient = sdfNormal(sdfPos);
@@ -633,7 +621,7 @@ export const DarkModeParticleHero: React.FC = () => {
 
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+    const dpr = Math.min(window.devicePixelRatio || 1, width < 768 ? 1 : 1.25, Math.sqrt(2600000 / (width*height)));
 
     let renderer: THREE.WebGLRenderer;
     try {
@@ -673,9 +661,11 @@ export const DarkModeParticleHero: React.FC = () => {
       gl.getExtension('EXT_color_buffer_float');
     const rtType = hasFloatLinear ? THREE.FloatType : THREE.HalfFloatType;
 
-    // 1. Particle Simulation Setup (102,400 points on desktop, 16,384 on mobile for locked 60fps)
+    // Preserve the wordmark density, scaling the output resolution under load.
     const isMobile = width < 768;
-    const texSize = isMobile ? 128 : 320;
+    const texSize = isMobile ? 128 : 256;
+    // Preserve projected coverage as the desktop simulation grid gets smaller.
+    const pointScale = isMobile ? 1 : 320 / texSize;
     const count = texSize * texSize;
 
     const originData = new Float32Array(count * 4);
@@ -726,8 +716,8 @@ export const DarkModeParticleHero: React.FC = () => {
     renderer.setRenderTarget(null);
 
     // 2. GPU Fluid Simulation Targets
-    const simRes = 128;
-    const dyeRes = 256;
+    const simRes = isMobile ? 80 : 128;
+    const dyeRes = isMobile ? 160 : 256;
     const fluidOpts: THREE.RenderTargetOptions = {
       minFilter: THREE.LinearFilter,
       magFilter: THREE.LinearFilter,
@@ -737,9 +727,14 @@ export const DarkModeParticleHero: React.FC = () => {
       stencilBuffer: false,
     };
 
-    const createDoubleFBO = (w: number, h: number) => ({
-      read: new THREE.WebGLRenderTarget(w, h, fluidOpts),
-      write: new THREE.WebGLRenderTarget(w, h, fluidOpts),
+    // Only velocity.xy and the scalar fields' red channel are sampled.
+    // Preserve half-float precision and the original simulation resolution.
+    const narrow = renderer.extensions.has('EXT_color_buffer_float')
+    const scalar = narrow ? { ...fluidOpts, format: THREE.RedFormat } : fluidOpts
+    const vector = narrow ? { ...fluidOpts, format: THREE.RGFormat } : fluidOpts
+    const createDoubleFBO = (w: number, h: number, options: THREE.RenderTargetOptions = fluidOpts) => ({
+      read: new THREE.WebGLRenderTarget(w, h, options),
+      write: new THREE.WebGLRenderTarget(w, h, options),
       swap() {
         const tmp = this.read;
         this.read = this.write;
@@ -747,11 +742,11 @@ export const DarkModeParticleHero: React.FC = () => {
       },
     });
 
-    const velocityFBO = createDoubleFBO(simRes, simRes);
+    const velocityFBO = createDoubleFBO(simRes, simRes, vector);
     const densityFBO = createDoubleFBO(dyeRes, dyeRes);
-    const pressureFBO = createDoubleFBO(simRes, simRes);
-    const curlRT = new THREE.WebGLRenderTarget(simRes, simRes, fluidOpts);
-    const divergenceRT = new THREE.WebGLRenderTarget(simRes, simRes, fluidOpts);
+    const pressureFBO = createDoubleFBO(simRes, simRes, scalar);
+    const curlRT = new THREE.WebGLRenderTarget(simRes, simRes, scalar);
+    const divergenceRT = new THREE.WebGLRenderTarget(simRes, simRes, scalar);
     let displayRT = new THREE.WebGLRenderTarget(
       Math.max(1, Math.floor(width * 0.5)),
       Math.max(1, Math.floor(height * 0.5)),
@@ -871,7 +866,42 @@ export const DarkModeParticleHero: React.FC = () => {
     const fabriScaleH = isMobile ? 0.95 : 1.25;
     let texF = createTextTargetTexture('F.', 260, texSize, invGroupMatrix, fScaleW, fScaleH, textOffsetX, 0.05, 8);
     let texFabri = createTextTargetTexture('The Fabri', 175, texSize, invGroupMatrix, fabriScaleW, fabriScaleH, textOffsetX, 0.05, 16);
-    const morphStructures = createMorphStructureTextures(texSize, invGroupMatrix, isMobile);
+    let shapes: THREE.DataTexture[] = [];
+    let worker: Worker | undefined;
+    let preparing = false;
+    // The first shape only appears after the 4s intro and 22s free-flow phase.
+    const prepareShapes = () => {
+      preparing = true;
+      const fallback = async () => {
+        worker?.terminate();
+        const {createMorphStructureTextures} = await import('../utils/particleStructures');
+        if (unmounted) return;
+        shapes = createMorphStructureTextures(texSize, invGroupMatrix, isMobile).map(s => s.texture);
+      };
+      if (typeof OffscreenCanvas === 'undefined' || typeof Worker === 'undefined') {
+        void fallback();
+        return;
+      }
+      try {
+        worker = new Worker(new URL('../utils/particleWorker.ts', import.meta.url), {type:'module'});
+        worker.onmessage = ({data}: MessageEvent<Float32Array[]>) => {
+          worker?.terminate();
+          if (unmounted) return;
+          const textures = new Map<Float32Array, THREE.DataTexture>();
+          shapes = data.map(array => {
+            let texture = textures.get(array);
+            if (!texture) {
+              texture = new THREE.DataTexture(array, texSize, texSize, THREE.RGBAFormat, THREE.FloatType);
+              texture.needsUpdate = true;
+              textures.set(array,texture);
+            }
+            return texture;
+          });
+        };
+        worker.onerror = event => { event.preventDefault(); void fallback(); };
+        worker.postMessage({size:texSize, matrix:invGroupMatrix.toArray(), mobile:isMobile});
+      } catch { void fallback(); }
+    };
 
     const simMat = new THREE.ShaderMaterial({
       vertexShader: FULLSCREEN_VERT,
@@ -881,7 +911,8 @@ export const DarkModeParticleHero: React.FC = () => {
         uOriginTex: { value: originTex },
         uTexF: { value: texF },
         uTexFabri: { value: texFabri },
-        uStructTex: { value: morphStructures[0].texture },
+        uStructTex: { value: originTex },
+        uFlowActive: { value: false },
         uFluidVel: { value: velocityFBO.read.texture },
         uFluidDensity: { value: displayRT.texture },
         uTime: { value: 0 },
@@ -899,7 +930,8 @@ export const DarkModeParticleHero: React.FC = () => {
 
     // Ensure Instrument Serif is loaded if fonts finish streaming after mount
     let unmounted = false;
-    document.fonts?.ready?.then(() => {
+    // Avoid rasterizing both wordmarks twice when the font is already cached.
+    if (!document.fonts?.check('italic 700 175px "Instrument Serif"')) document.fonts?.ready?.then(() => {
       if (unmounted) return;
       const nextF = createTextTargetTexture('F.', 260, texSize, invGroupMatrix, fScaleW, fScaleH, textOffsetX, 0.05, 8);
       const nextFabri = createTextTargetTexture('The Fabri', 175, texSize, invGroupMatrix, fabriScaleW, fabriScaleH, textOffsetX, 0.05, 16);
@@ -937,7 +969,7 @@ export const DarkModeParticleHero: React.FC = () => {
       uniforms: {
         uPosTex: { value: posRT1.texture },
         uMatcap: { value: matcapTex },
-        uDpr: { value: dpr },
+        uDpr: { value: dpr * pointScale },
         uTime: { value: 0 },
         uStructBlend: { value: 0 },
       },
@@ -968,6 +1000,7 @@ export const DarkModeParticleHero: React.FC = () => {
     let normMouseY = 0;
 
     const updatePointer = (clientX: number, clientY: number) => {
+      if (window.scrollY > window.innerHeight * 1.15) return;
       const rect = container.getBoundingClientRect();
       const x = clientX - rect.left;
       const y = clientY - rect.top;
@@ -998,9 +1031,12 @@ export const DarkModeParticleHero: React.FC = () => {
     window.addEventListener('touchstart', onTouchStart, { passive: true });
     window.addEventListener('touchmove', onTouchMove, { passive: true });
 
+    let lastWidth = width, lastHeight = height;
     const onResize = () => {
       const w = container.clientWidth || window.innerWidth;
       const h = container.clientHeight || window.innerHeight;
+      if (lastWidth === w && lastHeight === h) return;
+      lastWidth = w; lastHeight = h;
       renderer.setSize(w, h);
       updateBaseCamPos(w, h);
       camera.aspect = w / h;
@@ -1046,14 +1082,15 @@ export const DarkModeParticleHero: React.FC = () => {
     const projMatrix = new THREE.Matrix4();
 
     // Continuous Cycle:
-    // 0-6.5s intro -> [22s irregular -> 4s emerge -> 10s hold -> 5s dissolve] repeat with next structure
-    const INTRO_END = 6.5;
+    // 0-4s intro -> [22s irregular -> 4s emerge -> 10s hold -> 5s dissolve] repeat with next structure
+    const INTRO_END = 4.0;
     const IRREGULAR_SEC = 22.0;
     const EMERGE_SEC = 4.0;
     const HOLD_SEC = 10.0;
     const DISSOLVE_SEC = 5.0;
     const CYCLE_SEC = IRREGULAR_SEC + EMERGE_SEC + HOLD_SEC + DISSOLVE_SEC;
-    let activeStructIdx = 0;
+    let activeStructIdx = -1;
+    let fluidFrames = 0;
     let slowFrames = 0;
     let dprThrottled = false;
 
@@ -1078,17 +1115,17 @@ export const DarkModeParticleHero: React.FC = () => {
       const rawDtMs = now - lastFrameTime;
       if (!dprThrottled && rawDtMs > 24 && rawDtMs < 150) {
         slowFrames++;
-        if (slowFrames > 28) {
+        if (slowFrames > 10) {
           dprThrottled = true;
           renderer.setPixelRatio(Math.min(.85,dpr));
-          pointsMat.uniforms.uDpr.value = Math.min(.85,dpr);
+          pointsMat.uniforms.uDpr.value = Math.min(.85,dpr) * pointScale;
         }
       } else if (slowFrames > 0) {
-        slowFrames = 0;
+        slowFrames--;
       }
       const dt = Math.min(rawDtMs / 1000, 0.05);
       lastFrameTime = now;
-      activeElapsed += dt * (activeElapsed < INTRO_END ? 2.3 : 1);
+      activeElapsed += dt;
       const timeSec = now * 0.001;
       const hz = dt * 60;
 
@@ -1096,14 +1133,17 @@ export const DarkModeParticleHero: React.FC = () => {
       let structBlend = 0;
       let emergeVal = 0;
       let dissolveVal = 0;
-      if (activeElapsed > INTRO_END && targetGravity < 0.01) {
+      // The first structure appears 22s after the intro. Keep worker startup
+      // clear of the headline reveal and skip it when leaving the hero.
+      if (!preparing && activeElapsed > INTRO_END + 3 && window.scrollY < window.innerHeight * .5) prepareShapes();
+      if (shapes.length && activeElapsed > INTRO_END && targetGravity < 0.01) {
         const postIntro = activeElapsed - INTRO_END;
         const cycleIdx = Math.floor(postIntro / CYCLE_SEC);
         const cycleT = postIntro % CYCLE_SEC;
-        const nextStructIdx = cycleIdx % morphStructures.length;
+        const nextStructIdx = cycleIdx % shapes.length;
         if (nextStructIdx !== activeStructIdx) {
           activeStructIdx = nextStructIdx;
-          simMat.uniforms.uStructTex.value = morphStructures[activeStructIdx].texture;
+          simMat.uniforms.uStructTex.value = shapes[activeStructIdx];
         }
 
         if (cycleT >= IRREGULAR_SEC && cycleT < IRREGULAR_SEC + EMERGE_SEC) {
@@ -1135,14 +1175,15 @@ export const DarkModeParticleHero: React.FC = () => {
       particleGroup.rotation.z = THREE.MathUtils.degToRad(4.92) + Math.cos(timeSec * 0.22) * 0.08;
       particleGroup.updateMatrixWorld();
 
-      // Fluid splat from cursor delta
-      const w = container.clientWidth || window.innerWidth;
-      const h = container.clientHeight || window.innerHeight;
+      // Reuse the renderer dimensions without forcing layout after scroll writes.
+      const w = lastWidth;
+      const h = lastHeight;
       const dx = mousePxX - prevPxX;
       const dy = mousePxY - prevPxY;
       const len = Math.hypot(dx, dy);
 
       if (len > 0.01) {
+        fluidFrames = 160;
         if (now - lastSplatTime > 50) {
           prevPxX = mousePxX;
           prevPxY = mousePxY;
@@ -1171,58 +1212,63 @@ export const DarkModeParticleHero: React.FC = () => {
       prevPxX = mousePxX;
       prevPxY = mousePxY;
 
-      // Fluid simulation steps
-      curlMat.uniforms.uVelocity.value = velocityFBO.read.texture;
-      blit(curlMat, curlRT);
+      // Once the dye has faded, skip all eleven fluid passes until new input.
+      if (fluidFrames > 0) {
+        fluidFrames--;
+        // Fluid simulation steps
+        curlMat.uniforms.uVelocity.value = velocityFBO.read.texture;
+        blit(curlMat, curlRT);
 
-      vorticityMat.uniforms.uVelocity.value = velocityFBO.read.texture;
-      vorticityMat.uniforms.uCurl.value = curlRT.texture;
-      blit(vorticityMat, velocityFBO.write);
-      velocityFBO.swap();
+        vorticityMat.uniforms.uVelocity.value = velocityFBO.read.texture;
+        vorticityMat.uniforms.uCurl.value = curlRT.texture;
+        blit(vorticityMat, velocityFBO.write);
+        velocityFBO.swap();
 
-      divergenceMat.uniforms.uVelocity.value = velocityFBO.read.texture;
-      blit(divergenceMat, divergenceRT);
+        divergenceMat.uniforms.uVelocity.value = velocityFBO.read.texture;
+        blit(divergenceMat, divergenceRT);
 
-      clearMat.uniforms.uTexture.value = pressureFBO.read.texture;
-      clearMat.uniforms.uValue.value = 0.95;
-      blit(clearMat, pressureFBO.write);
-      pressureFBO.swap();
-
-      pressureMat.uniforms.uDivergence.value = divergenceRT.texture;
-      for (let i = 0; i < 3; i++) {
-        pressureMat.uniforms.uPressure.value = pressureFBO.read.texture;
-        blit(pressureMat, pressureFBO.write);
+        clearMat.uniforms.uTexture.value = pressureFBO.read.texture;
+        clearMat.uniforms.uValue.value = 0.95;
+        blit(clearMat, pressureFBO.write);
         pressureFBO.swap();
+
+        pressureMat.uniforms.uDivergence.value = divergenceRT.texture;
+        for (let i = 0; i < 3; i++) {
+          pressureMat.uniforms.uPressure.value = pressureFBO.read.texture;
+          blit(pressureMat, pressureFBO.write);
+          pressureFBO.swap();
+        }
+
+        gradientMat.uniforms.uPressure.value = pressureFBO.read.texture;
+        gradientMat.uniforms.uVelocity.value = velocityFBO.read.texture;
+        blit(gradientMat, velocityFBO.write);
+        velocityFBO.swap();
+
+        // Advect velocity
+        advectMat.uniforms.uVelocity.value = velocityFBO.read.texture;
+        advectMat.uniforms.uSource.value = velocityFBO.read.texture;
+        advectMat.uniforms.uTexelSize.value.set(1 / simRes, 1 / simRes);
+        advectMat.uniforms.uDissipation.value = 0.98;
+        blit(advectMat, velocityFBO.write);
+        velocityFBO.swap();
+
+        // Advect density
+        advectMat.uniforms.uVelocity.value = velocityFBO.read.texture;
+        advectMat.uniforms.uSource.value = densityFBO.read.texture;
+        advectMat.uniforms.uTexelSize.value.set(1 / dyeRes, 1 / dyeRes);
+        advectMat.uniforms.uDissipation.value = 0.97;
+        blit(advectMat, densityFBO.write);
+        densityFBO.swap();
+
+        // Display density mask
+        displayMat.uniforms.uTexture.value = densityFBO.read.texture;
+        blit(displayMat, displayRT);
       }
-
-      gradientMat.uniforms.uPressure.value = pressureFBO.read.texture;
-      gradientMat.uniforms.uVelocity.value = velocityFBO.read.texture;
-      blit(gradientMat, velocityFBO.write);
-      velocityFBO.swap();
-
-      // Advect velocity
-      advectMat.uniforms.uVelocity.value = velocityFBO.read.texture;
-      advectMat.uniforms.uSource.value = velocityFBO.read.texture;
-      advectMat.uniforms.uTexelSize.value.set(1 / simRes, 1 / simRes);
-      advectMat.uniforms.uDissipation.value = 0.98;
-      blit(advectMat, velocityFBO.write);
-      velocityFBO.swap();
-
-      // Advect density
-      advectMat.uniforms.uVelocity.value = velocityFBO.read.texture;
-      advectMat.uniforms.uSource.value = densityFBO.read.texture;
-      advectMat.uniforms.uTexelSize.value.set(1 / dyeRes, 1 / dyeRes);
-      advectMat.uniforms.uDissipation.value = 0.97;
-      blit(advectMat, densityFBO.write);
-      densityFBO.swap();
-
-      // Display density mask
-      displayMat.uniforms.uTexture.value = densityFBO.read.texture;
-      blit(displayMat, displayRT);
 
       // Particle ping-pong simulation
       projMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       simMat.uniforms.uPosTex.value = posRT1.texture;
+      simMat.uniforms.uFlowActive.value = fluidFrames > 0;
       simMat.uniforms.uFluidVel.value = velocityFBO.read.texture;
       simMat.uniforms.uFluidDensity.value = displayRT.texture;
       simMat.uniforms.uTime.value = timeSec;
@@ -1252,12 +1298,29 @@ export const DarkModeParticleHero: React.FC = () => {
     };
 
     if (reducedMotion) drawWordmark();
+    // Spread first-touch shader preparation over the intro, one program at a time.
+    let warmFrame = 0;
+    if (isMobile && !reducedMotion && renderer.extensions.has('KHR_parallel_shader_compile')) {
+      const pending = [splatMat, curlMat, vorticityMat, divergenceMat, clearMat,
+        pressureMat, gradientMat, advectMat, displayMat];
+      const warm = () => {
+        const material = pending.shift();
+        if (!material || fluidFrames || unmounted) return;
+        const previous = quadMesh.material;
+        quadMesh.material = material;
+        void renderer.compileAsync(orthoScene, orthoCam).catch(() => {});
+        quadMesh.material = previous;
+        warmFrame = requestAnimationFrame(warm);
+      };
+      warmFrame = requestAnimationFrame(warm);
+    }
     const skip = () => { activeElapsed = Math.max(INTRO_END, activeElapsed); };
     window.addEventListener('fabri-skip', skip);
     const stop = reducedMotion ? undefined : animateWhileVisible(container, animate);
 
     return () => {
       unmounted = true;
+      cancelAnimationFrame(warmFrame);
       window.removeEventListener('fabri-skip', skip);
       stop?.();
       window.removeEventListener('mousemove', onMouseMove);
@@ -1272,7 +1335,8 @@ export const DarkModeParticleHero: React.FC = () => {
       originTex.dispose();
       texF.dispose();
       texFabri.dispose();
-      new Set(morphStructures.map((s) => s.texture)).forEach((t) => t.dispose());
+      worker?.terminate();
+      new Set(shapes).forEach(t => t.dispose());
       matcapTex.dispose();
       velocityFBO.read.dispose();
       velocityFBO.write.dispose();

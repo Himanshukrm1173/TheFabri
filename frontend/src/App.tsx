@@ -1,8 +1,10 @@
+import { manageSectionRendering } from './utils/sectionRendering'
+import { StudioEdit } from './components/StudioEdit'
 import { motionReduced, useStudioMotion } from './utils/motion'
 import React, { useState, useEffect, useLayoutEffect } from 'react';
 import { motion, MotionConfig, useScroll, useSpring } from 'framer-motion';
 import { Reach } from './help/Reach'
-import { usePortfolio } from './data/projects';
+import { usePortfolio, type Project } from './data/projects';
 import { GiftPromo } from './components/gifts/GiftPromo';
 import { Navbar } from './components/Navbar';
 import { Hero, heroSlides } from './components/Hero';
@@ -16,7 +18,8 @@ import { WhyChooseUs } from './components/WhyChooseUs';
 import { PricingSection } from './components/PricingSection';
 import { InquiryModal } from './components/InquiryModal';
 import { Footer } from './components/Footer';
-import { StudioAssistant } from './components/StudioAssistant';
+import { AssistantLauncher } from './components/AssistantLauncher';
+import { StudioAssistant } from './components/DeferredAssistant';
 import { X, Moon, Sun, Sparkles } from 'lucide-react';
 import { initCardSoundListener, playSceneSound } from './utils/audio';
 import { triggerPageGravity, cleanupPageGravity } from './utils/gravity';
@@ -27,6 +30,28 @@ import { SectionFlowDivider } from './components/CardDecor';
 
 export function App() {
   const portfolio = usePortfolio();
+  const [workCategory, setWorkCategory] = useState<Project['category']>('websites');
+
+  const showCategory = (category: Project['category']) => {
+    setWorkCategory(category);
+    // The image gallery mounts a different filter bar after selection.
+    requestAnimationFrame(() => {
+      const filter = document.getElementById(`work-${category}`) ?? document.getElementById('work-status');
+      filter?.focus({ preventScroll: true });
+      filter?.scrollIntoView({ block: 'start', behavior: motionReduced() ? 'instant' : 'smooth' });
+    });
+  };
+  useEffect(() => {
+    const followWorkLink = () => {
+      const category = location.hash.slice('#work-'.length);
+      if (location.hash.startsWith('#work-') && (category === 'websites' || category === 'images' || category === 'videos')) {
+        showCategory(category);
+      }
+    };
+    followWorkLink();
+    window.addEventListener('hashchange', followWorkLink);
+    return () => window.removeEventListener('hashchange', followWorkLink);
+  }, [portfolio.loading]);
   const [heroSlideIndex, setHeroSlideIndex] = useState(0);
   const scene = heroSlides[heroSlideIndex];
   const isDarkMode = scene.mode === 'dark';
@@ -62,6 +87,7 @@ export function App() {
     return cleanup;
   }, []);
 
+  useEffect(manageSectionRendering, []);
   useEffect(() => () => cleanupPageGravity(), []);
 
   const scrollToContact = (service?: string, draft = '') => {
@@ -142,6 +168,7 @@ export function App() {
 
         {/* 4. Services Showcase Bento Grid */}
         <ServicesBento
+          onShowCategory={showCategory}
           isDarkMode={isDarkMode}
           onSelectService={(serviceTitle) => scrollToContact(serviceTitle)}
         />
@@ -150,12 +177,15 @@ export function App() {
 
         {/* 5. Lusion-Style Interactive Archive & Motion Index */}
         <StudioShowcase
+          selection={workCategory}
+          setSelection={setWorkCategory}
           portfolio={portfolio}
           isDarkMode={isDarkMode}
           onDiscussProject={scrollToContact}
         />
 
         {/* 6. Creative Process */}
+        <StudioEdit enquire={scrollToContact} />
         <Process isDarkMode={isDarkMode} />
 
         {/* 7. About The Fabri */}
@@ -174,7 +204,7 @@ export function App() {
           onMakeInquiry={() => scrollToContact()}
         />
 
-        <div className="help-home"><Reach source="Professional services"/></div>
+        <div className="help-home"><Reach compact source="Professional services"/></div>
         <GiftPromo isDarkMode={isDarkMode} />
       </main>
 
@@ -190,83 +220,13 @@ export function App() {
 
       <InquiryModal
         isOpen={inquiryOpen}
-        isDarkMode={isDarkMode}
+        scene={scene.id}
         initialService={prefilledService}
         initialDraft={enquiryDraft}
         onClose={() => { setInquiryOpen(false); setEnquiryDraft(''); }}
       />
 
-      {/* Animated Floating Studio Desk Launcher */}
-      {!assistantOpen && (
-        <motion.button
-          onClick={() => setAssistantOpen(true)}
-          aria-label="Open The Fabri Assistant"
-          title="The Fabri Assistant"
-          initial={{ scale: 0.8, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          whileHover={{ scale: 1.09 }}
-          whileTap={{ scale: 0.93 }}
-          transition={{ type: 'spring', stiffness: 360, damping: 22 }}
-          className={`fixed bottom-5 right-5 z-40 group w-14 h-14 rounded-full hidden md:flex items-center justify-center shadow-2xl backdrop-blur-xl border transition-colors duration-300 ${
-            isDarkMode
-              ? 'bg-[#121216]/90 border-white/15 text-white shadow-black/60'
-              : 'bg-white/90 border-black/10 text-[#111111] shadow-black/15'
-          }`}
-        >
-          {/* Breathing outer aura */}
-          <motion.span
-            aria-hidden="true"
-            animate={reduced ? { opacity: 0 } : { scale: [1, 1.24, 1], opacity: [0.45, 0, 0.45] }}
-            transition={{ duration: 2.8, repeat: Infinity, ease: 'easeInOut' }}
-            className={`absolute inset-0 rounded-full border ${
-              isDarkMode ? 'border-[#D4AF6A]/50' : 'border-[#7B1427]/45'
-            }`}
-          />
-
-          {/* Orbital rotating accent arc */}
-          <motion.span
-            aria-hidden="true"
-            animate={{ rotate: reduced ? 0 : 360 }}
-            transition={{ duration: 8, repeat: Infinity, ease: 'linear' }}
-            className={`absolute inset-1 rounded-full border border-dashed ${
-              isDarkMode ? 'border-[#D4AF6A]/35' : 'border-[#7B1427]/30'
-            }`}
-          />
-
-          {/* Live status beacon */}
-          <span className="absolute top-2.5 right-2.5 flex h-2 w-2">
-            <span
-              className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${
-                isDarkMode ? 'bg-[#D4AF6A]' : 'bg-[#7B1427]'
-              }`}
-            />
-            <span
-              className={`relative inline-flex h-2 w-2 rounded-full ${
-                isDarkMode ? 'bg-[#D4AF6A]' : 'bg-[#7B1427]'
-              }`}
-            />
-          </span>
-
-          {/* Studio Desk Waveform / Chat Mark */}
-          <div className="relative flex items-center gap-[3px]">
-            {[0.55, 1, 0.72].map((h, i) => (
-              <motion.span
-                key={i}
-                animate={{ scaleY: [h, 1, 0.45, h] }}
-                transition={{
-                  duration: 1.4,
-                  repeat: Infinity,
-                  delay: i * 0.18,
-                  ease: 'easeInOut',
-                }}
-                className={`w-[2.5px] h-4 rounded-full origin-center ${
-                  isDarkMode ? 'bg-white group-hover:bg-[#D4AF6A]' : 'bg-[#111111] group-hover:bg-[#7B1427]'
-                } transition-colors`}
-              />
-            ))}
-          </div>
-        </motion.button>
-      )}
+      {!assistantOpen && !inquiryOpen && <AssistantLauncher onOpen={()=>setAssistantOpen(true)} isDarkMode={isDarkMode} reduced={!!reduced}/>}
     </div>
     </MotionConfig>
   );

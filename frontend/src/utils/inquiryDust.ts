@@ -1,7 +1,17 @@
+// The two dark hero scenes use different lighting. Keep the same swatches
+// for WebGL and Canvas so a device fallback preserves the active scene.
+const palettes = {
+  cinema:  { shadow:'#514648', mid:'#a49386', light:'#f7f2eb', accent:'#d92638', highlight:'#d4af6a' },
+  glass:   { shadow:'#34383e', mid:'#929da5', light:'#eaece9', accent:'#7b1427', highlight:'#ffffff' },
+  portrait:{ shadow:'#40414a', mid:'#b4b5bd', light:'#ebe7df', accent:'#d92638', highlight:'#ffffff' },
+} as const
+export type SnapScene = keyof typeof palettes
+type Palette = typeof palettes[SnapScene]
+
 // The clipping edge and the grains share a release time in seconds.
 // Each horizontal slice gets a different contour, from curls down to grit.
-const defaultSweep = 2.35
-const defaultDuration = 4.15
+const defaultSweep = 2.05
+const defaultDuration = 3.55
 const slices = 192
 function edge(y: number) {
   return .09 + .34*y + .034*Math.sin(y*19) + .021*Math.sin(y*43)
@@ -62,6 +72,8 @@ uniform vec4 box;
 uniform vec2 screen, grid;
 uniform float seconds, sweep, ratio, dark, density, cornerRadius;
 uniform sampler2D details;
+uniform bool themed;
+uniform vec3 shadowTone, midTone, lightTone, accentTone, highlightTone;
 out vec4 tint;
 out float turn;
 
@@ -84,7 +96,7 @@ void main(){
   float grain = random(id*7u+2u);
   float age = seconds - sweep*(edge+.56*(1.-uv.x)) + .09*(grain-.4);
   float seed = random(id*7u+3u);
-  float life = .62+1.14*seed;
+  float life = .94+.56*seed;
   vec2 start = uv*box.zw;
   vec2 corner = max(abs(start-box.zw*.5)-box.zw*.5+cornerRadius,vec2(0.));
   gl_Position = vec4(2.,2.,0.,1.);
@@ -96,27 +108,35 @@ void main(){
   float angle = random(id*7u+5u)*6.283185;
   float hue = random(id*7u+6u);
   float t = age/life;
-  float curl = sin(start.y*.038+start.x*.015+age*3.) + .55*cos(start.x*.042-age*4.);
-  vec2 drift = vec2(83.+155.*layer, -38.-112.*seed);
-  vec2 eddy = vec2(cos(angle+age*2.+curl),sin(angle+age*2.+curl));
-  vec2 displacement = drift*age*(.46+.54*age)
-    + age*(vec2(28.*curl,50.*curl) + eddy*(12.+grain*85.))
-    + vec2(0.,age*age*(layer*73.-24.));
+  // Neighbouring grains lift together. Smaller grains separate later as
+  // they catch the current, while heavier flecks settle out underneath.
+  float stream = sin(start.y*.032+start.x*.011+age*2.1)
+               + .52*cos(start.x*.027-start.y*.013-age*2.7);
+  vec2 wind = vec2(78.+68.*layer, -48.-60.*seed);
+  vec2 eddy = vec2(cos(angle+age*2.+stream), sin(angle+age*2.+stream));
+  vec2 displacement = wind*age*(.42+.45*age)
+    + age*(vec2(26.,36.)*stream + eddy*(5.+42.*grain*t))
+    + vec2(0.,age*age*(layer*56.-17.));
   vec2 pos = box.xy+start+displacement*min(1.,box.z/520.);
   gl_Position = vec4(pos/screen*vec2(2.,-2.)+vec2(-1.,1.),0.,1.);
-  float flake = smoothstep(.966,1.,layer);
-  gl_PointSize = max(1.,ratio*(.58+grain*.79+flake*2.65)*(1.-.55*t));
-  turn = angle+age*(1.+seed*5.);
+  float flake = smoothstep(.90,1.,layer);
+  gl_PointSize = max(1.,ratio*(.87+grain*.88+flake*.74)*(1.-.48*t));
+  turn = angle+age*(.8+seed*2.);
 
-  vec3 ash = mix(vec3(.55,.48,.42),vec3(.23,.215,.25),dark);
-  vec3 paper = mix(vec3(.10,.08,.09),vec3(.98,.95,.88),dark);
-  vec3 gold = mix(vec3(.61,.42,.17),vec3(.91,.72,.41),dark);
-  vec3 red = mix(vec3(.47,.04,.13),vec3(.91,.10,.20),dark);
-  vec3 base = mix(ash,paper,ink);
-  vec3 accent = hue<.13 ? red : (hue<.23 ? gold : (hue<.29 ? paper : ash));
-  vec3 color = mix(base,accent,smoothstep(.0,.23,age));
-  float alpha = smoothstep(0.,.045,age)*(1.-smoothstep(.16,1.,t));
-  tint = vec4(color,alpha*min(.98,density*(.42+ink*.5+flake*.28)));
+  vec3 surface = mix(vec3(.96,.94,.89),vec3(.105,.10,.12),dark);
+  vec3 lettering = mix(vec3(.17,.14,.13),vec3(.96,.92,.84),dark);
+  vec3 ash = mix(vec3(.23,.21,.20),vec3(.81,.75,.65),hue);
+  if (themed) {
+    // Keep the printed edges legible as the surface picks up the scene light.
+    lettering = mix(shadowTone,lightTone,dark);
+    ash = hue < .5 ? mix(shadowTone,midTone,hue*2.)
+                   : mix(midTone,lightTone,(hue-.5)*2.);
+    if (layer < .09) ash = accentTone;
+    else if (layer > .86) ash = highlightTone;
+  }
+  vec3 color = mix(mix(surface,lettering,ink),ash,smoothstep(.0,.38,age));
+  float alpha = smoothstep(0.,.035,age)*(1.-smoothstep(.26,1.,t));
+  tint = vec4(color,alpha*min(.98,density*(.67+ink*.25+flake*.14)));
 }`
 
 const fragment = `#version 300 es
@@ -129,12 +149,12 @@ void main() {
   float c = cos(turn), s = sin(turn);
   p = mat2(c,-s,s,c)*p;
   float d = abs(p.x)*.71+abs(p.y);
-  color = vec4(tint.rgb,tint.a*(1.-smoothstep(.27,.58,d)));
+  color = vec4(tint.rgb,tint.a*(1.-smoothstep(.20,.56,d)));
 }`
 
 // Generate positions from the vertex index. There are no per-grain JS
 // objects, simulation buffers or per-frame uploads.
-function gpu(canvas: HTMLCanvasElement, card: HTMLElement, box: DOMRect, dark: boolean, ratio: number, sweep: number, cornerRadius: number) {
+function gpu(canvas: HTMLCanvasElement, card: HTMLElement, box: DOMRect, dark: boolean, ratio: number, sweep: number, cornerRadius: number, palette?: Palette) {
   const gl = canvas.getContext('webgl2',{alpha:true,antialias:false,depth:false})
   if (!gl) return
   const program = gl.createProgram()!
@@ -168,23 +188,25 @@ function gpu(canvas: HTMLCanvasElement, card: HTMLElement, box: DOMRect, dark: b
   gl.uniform1f(uniform('cornerRadius'),cornerRadius)
   gl.uniform1f(uniform('ratio'),ratio)
   gl.uniform1f(uniform('dark'),dark?1:0)
+  gl.uniform1i(uniform('themed'),palette ? 1 : 0)
+  if (palette) {
+    for (const [name,hex] of Object.entries(palette)) {
+      const rgb = parseInt(hex.slice(1),16)
+      gl.uniform3f(uniform(name+'Tone'),(rgb>>16)/255,((rgb>>8)&255)/255,(rgb&255)/255)
+    }
+  }
   const time = uniform('seconds')
   const grid = uniform('grid')
   const density = uniform('density')
   const area = box.width*box.height
-  let count = Math.min(innerWidth<768 ? 240000 : 1048576, Math.ceil(area*3))
-  let last = 0, slow = 0
+  // Keep the grid stable so particles never jump between frames.
+  const count = Math.min(innerWidth<768 ? 190000 : 460000, Math.ceil(area*1.2))
+  const cols = Math.ceil(Math.sqrt(count*box.width/box.height))
+  const rows = Math.max(1,Math.floor(count/cols))
+  gl.uniform2f(grid,cols,rows)
+  gl.uniform1f(density,Math.min(1.65,1.55*area/count))
   return {
     draw(seconds:number) {
-      if (seconds-last>.045 && last>0 && ++slow>=5 && count>125000) {
-        count = Math.floor(count*.6)
-        slow = 0
-      }
-      last = seconds
-      const cols = Math.ceil(Math.sqrt(count*box.width/box.height))
-      const rows = Math.floor(count/cols)
-      gl.uniform2f(grid,cols,rows)
-      gl.uniform1f(density,Math.min(1.85,1.6*area/count))
       gl.uniform1f(time,seconds)
       gl.clear(gl.COLOR_BUFFER_BIT)
       gl.drawArrays(gl.POINTS,0,cols*rows)
@@ -197,15 +219,19 @@ function gpu(canvas: HTMLCanvasElement, card: HTMLElement, box: DOMRect, dark: b
   }
 }
 
-function software(canvas: HTMLCanvasElement, box: DOMRect, dark: boolean, ratio:number, sweep:number) {
+function software(canvas: HTMLCanvasElement, box: DOMRect, dark: boolean, ratio:number, sweep:number, palette?: Palette) {
   const ctx = canvas.getContext('2d')
   if (!ctx) return
   ctx.scale(ratio,ratio)
-  const colors = dark ? ['#39363c','#62585b','#d92638','#d4af6a','#f4f3ef'] : ['#dacfc1','#afa397','#7b1427','#a27a37','#252127']
-  const grains = Array.from({length:18000},()=>{
+  const colors = dark ? ['#645f5b','#84786e','#a49986','#b5a892','#f4f3ef'] : ['#dacfc1','#afa397','#b6a18f','#796d63','#554e49']
+  const tones = palette && [
+    palette.shadow,palette.mid,palette.light,palette.mid,palette.shadow,palette.light,
+    palette.mid,palette.accent,palette.highlight,palette.mid,palette.highlight,palette.light,
+  ]
+  const grains = Array.from({length:innerWidth<768 ? 19500 : 36000},()=>{
     const x=Math.random(), y=Math.random()
     return {x:box.left+x*box.width,y:box.top+y*box.height,born:sweep*(edge(y)+.56*(1-x)),
-      vx:40+Math.random()*210,vy:-155+Math.random()*195,size:1+Math.random()*2,life:.65+Math.random()*1.08}
+      vx:45+Math.random()*84,vy:-104+Math.random()*110,size:.8+Math.random()*1.4,life:.94+Math.random()*.56}
   })
   return {
     draw(seconds:number) {
@@ -213,9 +239,13 @@ function software(canvas: HTMLCanvasElement, box: DOMRect, dark: boolean, ratio:
       grains.forEach((g,i)=>{
         const a=seconds-g.born
         if(a<0 || a>g.life) return
-        ctx.globalAlpha=.86*(1-a/g.life)
-        ctx.fillStyle=colors[i%10<6 ? 0 : i%5]
-        ctx.fillRect(g.x+a*g.vx,g.y+a*(g.vy+32*Math.sin(a*3+g.y*.05)),g.size,g.size)
+        const t=a/g.life
+        ctx.globalAlpha=.9*Math.min(1,a*28)*(1-t*t*(3-2*t))
+        ctx.fillStyle=tones ? tones[i%tones.length] : colors[i%10<6 ? 0 : i%5]
+        const stream = Math.sin(a*2.1+g.y*.032+g.x*.011)
+        const drift = a*(.42+.45*a)
+        const size = g.size*(1-.45*t)
+        ctx.fillRect(g.x+drift*g.vx+a*26*stream,g.y+drift*g.vy+a*36*stream,size,size)
       })
     },
     dispose() { ctx.clearRect(0,0,innerWidth,innerHeight) }
@@ -223,6 +253,7 @@ function software(canvas: HTMLCanvasElement, box: DOMRect, dark: boolean, ratio:
 }
 
 export interface DissolveOptions {
+  scene?: SnapScene;
   sweep?: number;
   duration?: number;
   cornerRadius?: number;
@@ -230,27 +261,30 @@ export interface DissolveOptions {
 }
 
 export function dissolve(card:HTMLElement, layer:HTMLElement, dark:boolean, finish:()=>void, options?:DissolveOptions) {
+  const palette = options?.scene && palettes[options.scene]
   const sweep = options?.sweep ?? defaultSweep
   const duration = options?.duration ?? defaultDuration
   const cornerRadius = options?.cornerRadius ?? 24
   const dismissOnResize = options?.dismissOnResize ?? true
   const box = card.getBoundingClientRect()
+  if (!box.width || !box.height) return
   const ratio = Math.min(devicePixelRatio||1,innerWidth<768 ? 1.5 : 2)
   const makeCanvas = () => {
     const canvas = document.createElement('canvas')
     canvas.width = Math.round(innerWidth*ratio)
     canvas.height = Math.round(innerHeight*ratio)
-    canvas.style.cssText = 'width:100%;height:100%;display:block'
+    canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:50'
+    canvas.setAttribute('aria-hidden','true')
     return canvas
   }
   let canvas = makeCanvas()
   let renderer
-  try { renderer = gpu(canvas,card,box,dark,ratio,sweep,cornerRadius) } catch { /* use canvas fallback */ }
+  try { renderer = gpu(canvas,card,box,dark,ratio,sweep,cornerRadius,palette) } catch { /* use canvas fallback */ }
   if (!renderer) {
     canvas = makeCanvas()
-    renderer = software(canvas,box,dark,ratio,sweep)
+    renderer = software(canvas,box,dark,ratio,sweep,palette)
   }
-  if (!renderer) { finish(); return }
+  if (!renderer) return
   const dust = renderer
   layer.append(canvas)
   let frame = 0

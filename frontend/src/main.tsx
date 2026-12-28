@@ -1,15 +1,15 @@
-import { motionReduced, useStudioMotion } from './utils/motion'
+import { motionReduced } from './utils/motion'
 import React, { lazy, Suspense, useEffect, useState } from 'react'
-import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
+import { MotionConfig, motion } from 'framer-motion'
 import ReactDOM from 'react-dom/client'
 import { ErrorBoundary } from './components/ErrorBoundary'
-import { startSmoothScroll } from './utils/smoothScroll'
 import './index.css'
-import { StudioPreloader } from './components/StudioPreloader'
-import { lockHeroForIntro, releaseHeroAfterDelay, clearHeroLock } from './utils/introGate'
+import './direction.css'
 
-const StudioPage = lazy(() => import('./App'))
-const GiftsPage = lazy(() => import('./components/gifts/GiftsPage'))
+const loadStudio = () => import('./App')
+const StudioPage = lazy(loadStudio)
+const loadGifts = () => import('./components/gifts/GiftsPage')
+const GiftsPage = lazy(loadGifts)
 const HelpPage = lazy(() => import('./help/Help'))
 
 function isGiftsRoute(path: string) {
@@ -18,6 +18,10 @@ function isGiftsRoute(path: string) {
 
 function isStudioRoute(path: string) {
   return path === '/' || path === '/index.html'
+}
+
+function isHelpRoute(path: string) {
+  return /^\/(?:gifts\/)?(?:faq|terms|privacy|support)(?:\/(?:index\.html)?)?$/.test(path)
 }
 
 function applyRouteMeta(gifts: boolean) {
@@ -38,63 +42,80 @@ function applyRouteMeta(gifts: boolean) {
   }
 }
 
-function StudioReady({ notify }: { notify: () => void }) {
-  useEffect(notify, [notify])
-  return null
-}
-
 export function RootRouter() {
-  const [ready, setReady] = useState(false)
-  const notify = React.useCallback(() => setReady(true), [])
-  const [showIntro, setShowIntro] = useState(() => {
-    const active = isStudioRoute(location.pathname) && !location.hash && !motionReduced()
-    if (active) lockHeroForIntro()
-    else clearHeroLock()
-    return active
-  })
-  const dismiss = React.useCallback(() => {
-    setShowIntro(false)
-    releaseHeroAfterDelay(1000)
-  }, [])
-  const [pathname, setPathname] = useState(() => location.pathname)
-  const [transitioning, setTransitioning] = useState(false)
+  const [{ pathname, Page }, setRoute] = useState<{ pathname: string; Page: React.ComponentType }>(() => ({
+    pathname: location.pathname,
+    Page: isHelpRoute(location.pathname) ? HelpPage : isGiftsRoute(location.pathname) ? GiftsPage : StudioPage,
+  }))
+  const [phase, setPhase] = useState<'idle' | 'loading' | 'cover' | 'reveal'>('idle')
   const gifts = isGiftsRoute(pathname)
-  const help = /^\/(?:gifts\/)?(?:faq|terms|privacy|support)(?:\/(?:index\.html)?)?$/.test(pathname)
+  const help = isHelpRoute(pathname)
 
   useEffect(() => {
     if (!help) applyRouteMeta(gifts)
   }, [gifts, help])
 
-  const minimalMotion = useStudioMotion()
+  // Keep wheel and trackpad gestures on the browser's native scroll path.
+  // Programmatic navigation still uses smooth scrolling when motion is enabled.
   useEffect(() => {
-    if (!minimalMotion) return startSmoothScroll()
-  }, [minimalMotion])
-
-  useEffect(() => {
-    let switchTimer = 0
-    let settleTimer = 0
-
-    const navigate = (nextPath: string, push: boolean) => {
-      if (isGiftsRoute(nextPath) === isGiftsRoute(location.pathname) && isStudioRoute(nextPath) === isStudioRoute(location.pathname)) {
-        if (push && nextPath !== location.pathname) history.pushState(null, '', nextPath)
-        setPathname(nextPath)
-        return
-      }
-      const reduced = motionReduced()
+    let current = location.pathname
+    let generation = 0
+    let timer = 0
+    const navigate = async (nextPath: string, push: boolean) => {
+      const request = ++generation
+      window.clearTimeout(timer)
       if (push) history.pushState(null, '', nextPath)
-      if (reduced) {
-        setPathname(nextPath)
-        window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
+      if (isGiftsRoute(nextPath) === isGiftsRoute(current) && isStudioRoute(nextPath) === isStudioRoute(current)) {
+        setPhase('idle')
+        current = nextPath
+        setRoute(route => ({ ...route, pathname: nextPath }))
         return
       }
-      window.clearTimeout(switchTimer)
-      window.clearTimeout(settleTimer)
-      setTransitioning(true)
-      switchTimer = window.setTimeout(() => {
-        setPathname(nextPath)
-        window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
-        settleTimer = window.setTimeout(() => setTransitioning(false), 120)
-      }, 320)
+      if (!isGiftsRoute(nextPath) && !isStudioRoute(nextPath)) {
+        setPhase('idle')
+        current = nextPath
+        setRoute({ pathname: nextPath, Page: isHelpRoute(nextPath) ? HelpPage : StudioPage })
+        return
+      }
+
+      // Keep the current page rendered until both the script and its styles
+      // are available. Back/Forward must invalidate any older download.
+      setPhase('loading')
+      const recover = () => {
+        if (request !== generation) return
+        ++generation
+        window.clearTimeout(timer)
+        setPhase('idle')
+        // Use the destination's own HTML if a stale chunk failed or stalled.
+        location.reload()
+      }
+      timer = window.setTimeout(recover, 10000)
+      let Page: React.ComponentType
+      try {
+        Page = (await (isGiftsRoute(nextPath) ? loadGifts() : loadStudio())).default
+      } catch {
+        recover()
+        return
+      }
+      if (request !== generation) return
+      window.clearTimeout(timer)
+      const reduced = motionReduced()
+      const commit = () => {
+        current = nextPath
+        setRoute({ pathname: nextPath, Page })
+        window.scrollTo({ top: 0, behavior: 'instant' })
+        if (reduced) setPhase('idle')
+        else {
+          setPhase('reveal')
+          // Remove the overlay even if the browser skips animation events.
+          timer = window.setTimeout(() => setPhase('idle'), 520)
+        }
+      }
+      if (reduced) commit()
+      else {
+        setPhase('cover')
+        timer = window.setTimeout(commit, 440)
+      }
     }
 
     const onPopState = () => navigate(location.pathname, false)
@@ -124,57 +145,47 @@ export function RootRouter() {
     window.addEventListener('popstate', onPopState)
     document.addEventListener('click', onClick)
     return () => {
-      window.clearTimeout(switchTimer)
-      window.clearTimeout(settleTimer)
+      ++generation
+      window.clearTimeout(timer)
       window.removeEventListener('popstate', onPopState)
       document.removeEventListener('click', onClick)
     }
   }, [])
 
-  const Page = help ? HelpPage : gifts ? GiftsPage : StudioPage
+  const revealing = phase === 'reveal'
 
   return (
     <ErrorBoundary>
-      {showIntro && !gifts && <StudioPreloader ready={ready} dismiss={dismiss} />}
-      <Suspense fallback={<div className="min-h-screen bg-[#09090B]" />}>
-        <MotionConfig reducedMotion="user">
+      <MotionConfig reducedMotion="user">
+        <Suspense fallback={<div className="min-h-screen bg-[#09090B]" />}>
           <Page />
-          <StudioReady notify={notify} />
-          <AnimatePresence>
-            {transitioning && (
+        </Suspense>
+        {phase === 'loading' && (
+          <div role="status" className="fixed inset-x-0 top-0 z-[220] h-0.5 bg-[#D4AF6A] pointer-events-none">
+            <span className="sr-only">Loading page…</span>
+          </div>
+        )}
+        {(phase === 'cover' || revealing) && (
+          <div aria-hidden="true" className="fixed inset-0 z-[220] pointer-events-none grid grid-cols-5">
+            {[0, 1, 2, 3, 4].map(blade => (
               <motion.div
-                aria-hidden="true"
-                initial={{ opacity: 1 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 1 }}
-                className="fixed inset-0 z-[220] pointer-events-none grid grid-cols-5"
-              >
-                {[0, 1, 2, 3, 4].map((blade) => (
-                  <motion.div
-                    key={blade}
-                    initial={{ scaleY: 0, originY: 1 }}
-                    animate={{ scaleY: 1, originY: 1 }}
-                    exit={{ scaleY: 0, originY: 0 }}
-                    transition={{
-                      duration: 0.36,
-                      delay: blade * 0.032,
-                      ease: [0.76, 0, 0.24, 1],
-                    }}
-                    className="h-full w-full bg-[#09090B] border-r border-white/[0.04] last:border-r-0"
-                  />
-                ))}
-                <motion.div
-                  initial={{ opacity: 0, scaleX: 0 }}
-                  animate={{ opacity: 1, scaleX: 1 }}
-                  exit={{ opacity: 0, scaleX: 0 }}
-                  transition={{ duration: 0.28, delay: 0.08 }}
-                  className="pointer-events-none fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-24 h-[1.5px] bg-gradient-to-r from-transparent via-[#D4AF6A] to-transparent"
-                />
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </MotionConfig>
-      </Suspense>
+                key={blade}
+                initial={{ scaleY: 0 }}
+                style={{ originY: revealing ? 0 : 1 }}
+                animate={{ scaleY: revealing ? 0 : 1 }}
+                transition={{ duration: .36, delay: blade * .032, ease: [.76, 0, .24, 1] }}
+                className="h-full w-full bg-[#09090B] border-r border-white/[0.04] last:border-r-0"
+              />
+            ))}
+            <motion.div
+              initial={{ opacity: 0, scaleX: 0 }}
+              animate={{ opacity: revealing ? 0 : 1, scaleX: revealing ? 0 : 1 }}
+              transition={{ duration: .28, delay: .08 }}
+              className="pointer-events-none fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-24 h-[1.5px] bg-gradient-to-r from-transparent via-[#D4AF6A] to-transparent"
+            />
+          </div>
+        )}
+      </MotionConfig>
     </ErrorBoundary>
   )
 }

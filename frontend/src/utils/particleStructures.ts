@@ -174,7 +174,7 @@ function buildFabriLogoTexture(
   const rand = mulberry32(777);
 
   const canvasSize = 512;
-  const canvas = document.createElement('canvas');
+  const canvas = typeof document === 'undefined' ? new OffscreenCanvas(canvasSize, canvasSize) : document.createElement('canvas');
   canvas.width = canvasSize;
   canvas.height = canvasSize;
   const ctx = canvas.getContext('2d')!;

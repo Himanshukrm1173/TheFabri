@@ -1,4 +1,4 @@
-import { dissolve } from '../utils/inquiryDust'
+import { dissolve, type SnapScene } from '../utils/inquiryDust'
 import { useStudioMotion } from '../utils/motion'
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
@@ -11,7 +11,7 @@ import { FabriLogo } from './FabriLogo';
 
 interface InquiryModalProps {
   isOpen: boolean;
-  isDarkMode: boolean;
+  scene: SnapScene;
   initialService?: string;
   initialDraft?: string;
   onClose: () => void;
@@ -19,7 +19,7 @@ interface InquiryModalProps {
 
 export const InquiryModal: React.FC<InquiryModalProps> = ({
   isOpen,
-  isDarkMode,
+  scene,
   initialService,
   initialDraft,
   onClose,
@@ -42,7 +42,8 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
       return;
     }
     setSnapping(true);
-    disposeDust.current = dissolve(card, layer, isDarkMode, onClose);
+    disposeDust.current = dissolve(card, layer, scene !== 'glass', onClose, { scene });
+    if (!disposeDust.current) onClose();
   };
 
   useEffect(() => {
@@ -103,7 +104,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
           {/* Backdrop */}
           <motion.div
             animate={{ opacity: snapping ? 0 : 1 }}
-            transition={{ duration: reducedMotion ? 0 : snapping ? 2.45 : 0.28, delay: snapping ? .85 : 0, ease: 'easeInOut' }}
+            transition={{ duration: reducedMotion ? 0 : snapping ? 2.48 : 0.28, delay: snapping ? .75 : 0, ease: 'easeInOut' }}
             className="fixed inset-0 bg-black/70 backdrop-blur-md"
             onClick={dismiss}
           />

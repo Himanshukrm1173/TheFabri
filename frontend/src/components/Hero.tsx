@@ -21,7 +21,7 @@ const HERO_VIDEO_URL =
 
 export const heroSlides = [
   {
-    id: 'cinema',
+    id: 'cinema' as const,
     label: 'Cinema',
     icon: Clapperboard,
     mode: 'dark' as const,
@@ -34,7 +34,7 @@ export const heroSlides = [
     bgMobileImage: '/assets/hero-dark-sculpture-exact.jpg',
   },
   {
-    id: 'glass',
+    id: 'glass' as const,
     label: 'Glass',
     icon: Orbit,
     mode: 'light' as const,
@@ -47,7 +47,7 @@ export const heroSlides = [
     bgMobileImage: '/assets/hero-glass-sculpture-mobile.jpg',
   },
   {
-    id: 'portrait',
+    id: 'portrait' as const,
     label: 'Portrait',
     icon: ScanFace,
     mode: 'dark' as const,

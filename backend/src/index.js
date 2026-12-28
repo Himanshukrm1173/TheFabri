@@ -54,6 +54,23 @@ if (existsSync(dist + 'index.html')) {
   app.use('/api', (req, res) => res.sendStatus(404));
   app.get('/studio/:name', bundledMedia);
   app.use(redirectPublicPage);
+  // Only content-hashed bundles can be cached across releases. Leave HTML,
+  // private responses and range requests to the normal handlers.
+  app.get(/^\/assets\/[\w.-]+-[\w-]{8,}\.(js|css)$/, (req, res, next) => {
+    const file = req.path.slice(1);
+    if (!existsSync(dist + file)) return next();
+    res.set('Cache-Control', 'public, max-age=31536000, immutable');
+    res.vary('Accept-Encoding');
+    if (req.headers.range || !req.headers['accept-encoding']) return next();
+    const encoding = req.acceptsEncodings('br', 'gzip', 'identity');
+    if (!encoding) return res.sendStatus(406);
+    if (encoding === 'identity') return next();
+    const compressed = file + (encoding === 'br' ? '.br' : '.gz');
+    if (!existsSync(dist + compressed)) return next();
+    res.type(file.endsWith('.css') ? 'text/css' : 'application/javascript');
+    res.set('Content-Encoding', encoding);
+    res.sendFile(compressed, { root: dist, acceptRanges: false });
+  });
   app.use(express.static(dist));
   app.get('*', (req, res, next) => {
     if (!req.accepts('html') || req.path.includes('.')) return next();

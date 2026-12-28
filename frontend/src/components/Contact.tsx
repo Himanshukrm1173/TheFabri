@@ -1,8 +1,11 @@
+import { requestUuid } from '../utils/requestUuid'
+import {track} from '../utils/events'
+import { History } from '../help/History'
 import {summary as makeSummary} from '../help/summary'
 import { PhoneField } from '../help/PhoneField'
-import { Links } from '../help/Reach'
+import { pathFor } from '../help/content'
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowRight, CheckCircle2, MessageCircle } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, CheckCircle2, MessageCircle, PhoneCall } from 'lucide-react';
 import { whatsappLink } from '../data/contact';
 import './Contact.css';
 
@@ -20,17 +23,6 @@ type EnquiryProps = {
   packageLabel: string;
   amount: string;
 };
-
-function requestUuid() {
-  if (crypto.randomUUID) return crypto.randomUUID();
-  // randomUUID isn't available on HTTP previews opened over a local network.
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6] & 15) | 64;
-  bytes[8] = (bytes[8] & 63) | 128;
-  return Array.from(bytes, (b, i) =>
-    ([4, 6, 8, 10].includes(i) ? '-' : '') + b.toString(16).padStart(2, '0')
-  ).join('');
-}
 
 export function EnquiryForm(props: EnquiryProps) {
   const saved = props.kind === 'studio' ? props.saved.current : {};
@@ -52,8 +44,10 @@ export function EnquiryForm(props: EnquiryProps) {
   const automation = service === 'Business Automation';
   const gift = props.kind === 'gift';
   const isWebsite = gift && ['greeting', 'interactive', 'proposal-site', 'custom-site'].includes(props.packageId);
+  const [tone,setTone] = useState('')
+  const [requested,setRequested] = useState('')
   const subject = gift
-    ? `Hi The Fabri Gifts! I’d like a personalised gift.\nOccasion: ${props.occasionLabel}\nGift: ${props.packageLabel} (${props.amount})`
+    ? `Hi The Fabri Gifts! I’d like a personalised gift.\nOccasion: ${props.occasionLabel}\nGift: ${props.packageLabel} (${props.amount})${tone?'\nStyle: '+tone:''}`
     : `Hi The Fabri! I’d like to discuss ${service}.`;
 
   useEffect(() => {
@@ -92,7 +86,7 @@ export function EnquiryForm(props: EnquiryProps) {
     const name = read('name');
     const phone = read('phone');
     const email = read('email');
-    const message = read('message');
+    const message = read('message') && (tone ? 'Style: '+tone+'\n' : '') + read('message');
     const deliveryDate = read('deliveryDate');
     const phoneDigits = phone.replace(/\D/g, '').length;
     const validPhone = /^\+?[\d ().-]+$/.test(phone) && phoneDigits >= 7 && phoneDigits <= 15;
@@ -110,7 +104,7 @@ export function EnquiryForm(props: EnquiryProps) {
     setError('');
     if (!requestId.current) {
       requestId.current = requestUuid();
-      setDraft(makeSummary([message],subject,deliveryDate));
+      setDraft(makeSummary([read('message')],subject,deliveryDate));
     }
 
     const selection = gift ? { occasion: props.occasion, packageId: props.packageId, displayedPrice: Number(props.amount.replace(/\D/g, '')) } : { service };
@@ -136,6 +130,8 @@ export function EnquiryForm(props: EnquiryProps) {
         throw new Error();
       }
       if (props.kind === 'studio') props.saved.current = {};
+      track('enquiry_saved')
+      setRequested(deliveryDate);
       setReceipt(result.receipt);
     } catch {
       setError(gift
@@ -156,6 +152,7 @@ export function EnquiryForm(props: EnquiryProps) {
           <h3 ref={confirmation} tabIndex={-1}>{gift ? 'Enquiry received' : 'Thanks for getting in touch!'}</h3>
           {!gift && <p>We’ve received your enquiry and will get back to you as soon as possible. You can also continue the conversation on WhatsApp.</p>}
           <p>Your reference is <strong>{receipt}</strong>.</p>
+          <History gift={gift} receipt={receipt} date={requested}/>
           {gift && <p>No payment has been taken. We’ll confirm the details with you before work begins.</p>}
           {gift && <p>You can also review and send your draft on WhatsApp.</p>}
         </div>
@@ -172,7 +169,21 @@ export function EnquiryForm(props: EnquiryProps) {
           }
           edit();
         }}>
-          {!gift && props.initialDraft && <p>We’ve filled in your project details from the chat. Review and edit them before sending.</p>}
+          <a
+            className="fc-callback"
+            href={gift ? '/gifts/support/#callback' : '/support/#callback'}
+            target="_blank"
+            rel="noopener"
+          >
+            <span className="fc-call-icon"><PhoneCall size={18} aria-hidden="true" /></span>
+            <span>
+              <strong>Request a callback</strong>
+              <span className="fc-call-note">Leave your number here.</span>
+              <span className="sr-only">Opens in a new tab</span>
+            </span>
+            <ArrowUpRight size={20} aria-hidden="true" />
+          </a>
+          {!gift && props.initialDraft && <p>We’ve filled in your project details for you. Review and edit them before sending.</p>}
           <fieldset disabled={pending}>
             {!gift && (
               <label>Service
@@ -198,8 +209,14 @@ export function EnquiryForm(props: EnquiryProps) {
                 <input defaultValue={saved.deliveryDate} name="deliveryDate" type="date" max="9999-12-31" />
               </label>
             </div>
+            {gift && <div className="gift-mood">
+              <strong>Choose a style (optional)</strong>
+              <div>{['Romantic','Playful','Minimal','Cinematic'].map(style=>
+                <button key={style} type="button" aria-pressed={tone===style} onClick={()=>{setTone(tone===style?'':style);track('gift_style');edit()}}>{style}</button>)}</div>
+              {tone && <p key={tone} data-tone={tone}>{props.occasionLabel} · {tone}</p>}
+            </div>}
             <label>{automation ? 'What would you like to automate?' : gift ? 'Gift details' : 'Project details'}
-              <textarea name="message" defaultValue={gift ? '' : (props.initialDraft || (saved.origin === props.initialService ? saved.message : ''))?.slice(0, 1500)} required rows={3} maxLength={1500}
+              <textarea name="message" defaultValue={gift ? '' : (props.initialDraft || (saved.origin === props.initialService ? saved.message : ''))?.slice(0, 1500)} required rows={3} maxLength={gift?1460:1500}
                 onInput={event => event.currentTarget.setCustomValidity('')}
                 placeholder={automation ? 'Describe your current process and what you’d like us to simplify.'
                   : gift ? 'Who is it for? Share a memory or a message to include.' : 'Tell us what you’d like to create.'} />
@@ -210,9 +227,10 @@ export function EnquiryForm(props: EnquiryProps) {
             <p>Pay the agreed advance once we confirm the details. You’ll receive a {isWebsite ? 'temporary website link' : 'watermarked preview'}.
               Approve it and pay the balance before final delivery, or decline it for a full refund of your advance.</p>
           )}
-          <Links gift={gift} separate/>
-          <a className="text-sm underline" href={gift?'/gifts/support/#callback':'/support/#callback'} target="_blank" rel="noopener">Just want a callback?</a>
-          <label style={{display:'flex',alignItems:'start',gap:8,fontSize:13}}><input type="checkbox" required name="terms" style={{appearance:'auto',minHeight:16,width:16,height:16,flexShrink:0,padding:0}}/> I agree to the Terms &amp; Conditions and have read the Privacy Policy.</label>
+          <label style={{display:'flex',alignItems:'start',gap:8,fontSize:13}}>
+            <input type="checkbox" required name="terms" style={{appearance:'auto',minHeight:16,width:16,height:16,flexShrink:0,padding:0}}/>
+            <span>I agree to the <a className="underline underline-offset-2" href={pathFor('terms',gift)} target="_blank" rel="noopener">Terms &amp; Conditions</a> and have read the <a className="underline underline-offset-2" href={pathFor('privacy',gift)} target="_blank" rel="noopener">Privacy Policy</a>.</span>
+          </label>
           <details className="my-2 text-xs">
             <summary className="cursor-pointer">Personal photos and AI (optional)</summary>
             <p>We’ll ask separately before sending photos to an AI tool or showing your work publicly.</p>

@@ -1,17 +1,247 @@
-.help-links{display:flex;gap:10px 20px;flex-wrap:wrap;font:500 13px/1.6 Inter,sans-serif}
+.help-links{display:flex;gap:4px 18px;flex-wrap:wrap;font:500 13px/1.6 Inter,sans-serif}
+.help-links a{min-height:44px;min-width:44px;display:inline-flex;align-items:center}
 .help-links a:hover,.reach a:hover{text-decoration:underline;text-underline-offset:4px}
-.reach{--glow:#8a1527;--paper:#fff6ed;display:grid;grid-template-columns:1fr 1fr;gap:32px;padding:clamp(24px,5vw,66px);background:radial-gradient(ellipse at bottom left,var(--glow),transparent 68%),#181014;color:var(--paper);border-radius:24px;scroll-margin-top:90px;align-items:center;text-align:left;color-scheme:dark}
-.reach.is-gift{--glow:#66364f;background-color:#23161f;--paper:#ffe7bb}
-.reach .reach-tag{display:flex;align-items:center;gap:8px;font:500 11px/1.5 monospace;letter-spacing:.1em;text-transform:uppercase}
-.reach h2{font:400 clamp(36px,4.5vw,64px)/1.05 'Instrument Serif',serif;margin:22px 0 10px;letter-spacing:-.025em;color:inherit}
-.reach p{font:400 15px/1.6 Inter,sans-serif;color:#ffede7}
-.reach fieldset,.reach form{display:grid;min-width:0;gap:14px}
-.reach label,.reach legend{font:500 13px/1.5 Inter,sans-serif}
-.reach input:not([type=radio]),.reach textarea{display:block;background:#0e0a0d70;border:1px solid #ffffff48;border-radius:10px;width:100%;margin-top:6px;font:400 16px/1.5 Inter,sans-serif;color:white;padding:11px 14px}
-.reach .reach-options{display:flex;flex-wrap:wrap;gap:6px 16px}
-.reach .reach-options label{display:flex;gap:6px;align-items:center;min-height:38px;cursor:pointer}
-.reach input[type=radio]{accent-color:var(--paper);width:16px;height:16px}
-.reach button{color:#231015;background:var(--paper);border-radius:40px;display:inline-flex;gap:10px;justify-content:center;align-items:center;min-height:47px;font-size:14px;font-weight:600}
-.reach button:hover{background:white}.reach button:disabled{opacity:.6}.reach small{color:#eedfda;font-size:12px}.reach a{text-decoration:underline}.reach [role=alert]{color:#ffb9b0}
+.reach{
+  --glow:#9E172D;
+  --gold:#D4AF6A;
+  --paper:#FAF5EB;
+  position:relative;
+  isolation:isolate;
+  overflow:clip;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);
+  gap:clamp(24px,4vw,52px);
+  padding:clamp(26px,4.8vw,64px);
+  background:
+    radial-gradient(ellipse 68% 72% at 10% 95%,rgba(158,23,45,.46),transparent 68%),
+    radial-gradient(circle 340px at 88% 12%,rgba(212,175,106,.12),transparent 70%),
+    linear-gradient(135deg,#120B0F 0%,#190D13 52%,#0D0B0F 100%);
+  border:1px solid rgba(255,255,255,.12);
+  box-shadow:0 32px 90px rgba(0,0,0,.46),inset 0 1px 0 rgba(255,255,255,.1);
+  color:var(--paper);
+  border-radius:28px;
+  scroll-margin-top:90px;
+  align-items:center;
+  text-align:left;
+  color-scheme:dark;
+}
+.reach.is-gift{
+  --glow:#6E334D;
+  background:
+    radial-gradient(ellipse 68% 72% at 10% 95%,rgba(123,20,39,.52),transparent 68%),
+    radial-gradient(circle 340px at 88% 12%,rgba(212,175,106,.16),transparent 70%),
+    linear-gradient(135deg,#140B11 0%,#23131E 54%,#0F0B10 100%);
+  --paper:#FFE9C2;
+}
+.reach::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  padding:1px;
+  border-radius:inherit;
+  background:radial-gradient(340px circle at var(--rx,-400px) var(--ry,-400px),rgba(212,175,106,.78),rgba(217,38,56,.52) 40%,transparent 74%);
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  mask-composite:exclude;
+  opacity:0;
+  pointer-events:none;
+  z-index:2;
+  transition:opacity .35s ease;
+}
+.reach.is-hovered::before,.reach:focus-within::before{opacity:1}
+.reach::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  background:radial-gradient(420px circle at var(--rx,-400px) var(--ry,-400px),rgba(255,244,228,.075),transparent 70%);
+  opacity:0;
+  pointer-events:none;
+  z-index:0;
+  transition:opacity .35s ease;
+}
+.reach.is-hovered::after{opacity:1}
+
+.reach-aurora{position:absolute;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
+.reach-aurora span{position:absolute;border-radius:50%;will-change:transform}
+.reach-aurora span:first-child{
+  width:380px;height:380px;left:-110px;bottom:-120px;
+  background:radial-gradient(circle,rgba(217,38,56,.34),transparent 68%);
+  animation:reach-float 11s ease-in-out infinite alternate;
+}
+.reach-aurora span:last-child{
+  width:320px;height:320px;right:-80px;top:-110px;
+  background:radial-gradient(circle,rgba(212,175,106,.22),transparent 68%);
+  animation:reach-float 13s ease-in-out -4s infinite alternate-reverse;
+}
+@keyframes reach-float{to{transform:translate3d(28px,-18px,0) scale(1.08)}}
+
+.reach-lead,.reach-pod{position:relative;z-index:3;min-width:0}
+.reach .reach-tag{
+  display:inline-flex;align-items:center;gap:9px;
+  padding:7px 14px;border-radius:999px;
+  border:1px solid rgba(212,175,106,.28);
+  background:rgba(212,175,106,.08);
+  color:#F2DBA8;
+  font:600 11.5px/1.3 Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;
+}
+.reach-beacon{
+  width:7px;height:7px;border-radius:50%;
+  background:#D92638;
+  box-shadow:0 0 0 3px rgba(217,38,56,.26);
+}
+.reach h2{font:600 clamp(38px,4.8vw,66px)/1.02 'Bricolage Grotesque','Inter',sans-serif;margin:20px 0 12px;letter-spacing:-.045em;color:#FFFFFF}
+.reach h2 em{font:italic 700 1.14em/1 'Cormorant Garamond',Georgia,serif;-webkit-text-stroke:.028em currentColor;paint-order:stroke fill;color:#EF4053;letter-spacing:-.02em}
+.reach p{font:400 15.5px/1.6 Inter,sans-serif;color:#FAF8F4;max-width:34ch}
+.reach-meta{display:flex;flex-direction:column;align-items:flex-start;gap:14px;margin-top:20px}
+.reach-mode-btn{
+  color:#FAF5EB;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.22);
+  border-radius:999px;display:inline-flex;gap:10px;justify-content:center;align-items:center;
+  min-height:44px;padding-inline:18px;font-size:13.5px;font-weight:600;
+  transition:background-color .25s ease,border-color .25s ease;
+}
+.reach-mode-btn:hover{background:rgba(212,175,106,.16);border-color:rgba(212,175,106,.58)}
+
+.reach-pod{
+  background:rgba(8,6,9,.56);
+  border:1px solid rgba(255,255,255,.14);
+  border-radius:20px;
+  padding:clamp(18px,2.8vw,28px);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 20px 50px rgba(0,0,0,.38);
+}
+.reach fieldset,.reach form{display:grid;min-width:0;gap:15px}
+.reach label,.reach legend{font:500 13.5px/1.5 Inter,sans-serif;color:#FAF2EE}
+.reach input:not([type=radio]):not([type=checkbox]):not([name=localPhone]),.reach textarea{
+  display:block;background:#0e0a0db0;border:1px solid rgba(255,255,255,.24);
+  border-radius:11px;width:100%;margin-top:6px;font:400 16px/1.5 Inter,sans-serif;
+  color:#fff;padding:11px 14px;transition:border-color .22s ease,box-shadow .22s ease;
+}
+.reach input:not([type=radio]):not([type=checkbox]):not([name=localPhone]):focus,.reach textarea:focus{
+  outline:none;border-color:#D4AF6A;box-shadow:0 0 0 3px rgba(212,175,106,.22);
+}
+
+.reach-pills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:4px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14)}
+.reach-pill{
+  position:relative;display:flex;align-items:center;justify-content:center;min-height:42px;
+  border-radius:999px;cursor:pointer;font-size:13px;font-weight:500;color:#FAF5EB;
+  transition:color .25s ease;text-align:center;padding-inline:8px;
+}
+.reach-pill.is-active{color:#150B0E;font-weight:600}
+.reach-pill:has(.reach-radio:focus-visible){outline:2px solid #D4AF6A;outline-offset:2px}
+.reach-radio{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.reach-pill-bg{
+  position:absolute;inset:0;border-radius:999px;
+  background:linear-gradient(135deg,#FAF5EB 0%,#F2DBA8 100%);
+  box-shadow:0 6px 18px rgba(0,0,0,.35);
+  z-index:0;
+}
+@media(prefers-reduced-motion:reduce){.reach-pill.is-active{background:#FAF5EB}.reach-aurora span{animation:none}}
+html[data-minimal-motion] .reach-pill.is-active{background:#FAF5EB}
+html[data-minimal-motion] .reach-aurora span{animation:none}
+
+.reach-consent{font-size:13px;line-height:1.5;color:#EFE3DF}
+.reach input[type=checkbox][name=automated]{appearance:auto;width:18px;height:18px;padding:0;margin:2px 0 0;accent-color:#D4AF6A;background:transparent;border:0}
+.reach .reach-submit{
+  color:#190B10;background:linear-gradient(135deg,#FAF5EB 0%,#F4DFB4 100%);
+  border-radius:999px;display:inline-flex;gap:10px;justify-content:center;align-items:center;
+  min-height:48px;padding-inline:20px;font-size:14px;font-weight:600;
+  box-shadow:0 12px 28px rgba(0,0,0,.35);transition:filter .25s ease,transform .25s ease;
+}
+.reach .reach-submit:hover{filter:brightness(1.05)}
+.reach .reach-submit:disabled{opacity:.65}
+.reach small{color:#E6D6D1;font-size:12.5px}
+.reach small a{display:inline-flex;align-items:center;min-height:44px;padding-inline:4px;margin-block:-10px}
+.reach a{text-decoration:underline;text-underline-offset:3px}
+.reach [role=alert]{color:#ffb9b0;font-size:13.5px}
+.reach-done{display:grid;gap:10px;justify-items:start;padding:12px 4px}
+.reach-done-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:rgba(212,175,106,.16);color:#F2DBA8;border:1px solid rgba(212,175,106,.45)}
+.reach strong{overflow-wrap:anywhere}
 .help-home{max-width:1180px;margin:auto;padding:48px 5%}.help-home .help-links{margin-top:20px;justify-content:center}
-@media(max-width:720px){.reach{grid-template-columns:1fr;gap:22px}.reach .reach-options{gap:3px 12px}}
+@media(max-width:860px){.reach{grid-template-columns:1fr;gap:24px}}
+@media(max-width:440px){.reach-pills{grid-template-columns:1fr;border-radius:16px}.reach-pill,.reach-pill-bg{border-radius:12px}.reach-pill{min-height:44px}}
+
+/* The studio callback sits between pricing and the gift invitation. */
+.studio-page .help-home {
+  max-width:none;
+  padding:0 var(--frame) clamp(2rem,4vw,4rem);
+}
+.reach.is-compact {
+  overflow:visible;
+  --fc-line:color-mix(in srgb,currentColor 22%,transparent);
+  --fc-accent:var(--thread);
+  --fc-field:color-mix(in srgb,currentColor 4%,transparent);
+  --solid:#111114;
+  --contrast:white;
+  color-scheme:light;
+  color:inherit;
+  background:none;
+  box-shadow:none;
+  border:0;
+  border-top:1px solid var(--fine-rule);
+  border-radius:0;
+  max-width:1400px;
+  margin:auto;
+  padding:clamp(1.5rem,3.2vw,3.25rem) 0 0;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.55fr);
+  gap:clamp(1.5rem,4vw,4rem);
+}
+.dark .reach.is-compact { color-scheme:dark; --solid:#faf9f6; --contrast:#101013 }
+.is-compact.reach::before,.is-compact.reach::after { content:none }
+.is-compact .reach-pod {
+  background:none; border:0; box-shadow:none; padding:0; backdrop-filter:none; -webkit-backdrop-filter:none;
+}
+.is-compact .reach-tag {
+  padding:0; background:none; border:0; color:inherit; font-size:.68rem; gap:.85rem;
+}
+.is-compact .reach-beacon { width:2rem; height:1px; background:var(--thread); box-shadow:none }
+.is-compact .reach-lead h2 {
+  font-size:clamp(2rem,3.65vw,3.75rem); font-weight:600; line-height:1.05;
+  color:inherit; letter-spacing:-.055em; margin:14px 0 10px;
+}
+.is-compact .reach-lead h2 em { font:italic 700 1.14em/1 'Cormorant Garamond',Georgia,serif; -webkit-text-stroke:.028em currentColor; paint-order:stroke fill; color:#7b1427; letter-spacing:-.02em }
+.dark .is-compact .reach-lead h2 em { color:#ef4053 }
+.is-compact .reach-lead p,.is-compact .reach-done p { color:color-mix(in srgb,currentColor 94%,transparent); font-size:.94rem; max-width:none }
+.is-compact .reach-meta { margin-top:12px; gap:6px }
+.is-compact .reach-mode-btn { background:none; color:inherit; border-color:var(--fc-line); font-size:.8rem }
+.is-compact .reach-mode-btn:hover { border-color:var(--thread) }
+.reach.is-compact :is(label,legend,small) { color:inherit }
+.is-compact .reach-pod form { gap:10px }
+.is-compact form>fieldset {
+  grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);
+  align-items:center;
+  gap:10px 16px;
+}
+.is-compact form>fieldset>label:not(.reach-consent) { grid-column:1/-1 }
+.is-compact .reach-options legend { margin-bottom:6px }
+.is-compact .reach-pills {
+  grid-template-columns:1.1fr 1fr .8fr; gap:0; border-radius:12px;
+  background:var(--fc-field); border-color:var(--fc-line); padding:0;
+}
+.is-compact .reach-pill { min-height:44px; border-radius:11px; padding:0 2px; font-size:clamp(.75rem,1vw,.84rem) }
+.is-compact .reach-pill-bg,.is-compact .reach-pill.is-active:not(:has(.reach-pill-bg)) { background:var(--solid); box-shadow:none; border-radius:11px }
+.reach.is-compact .reach-pill.is-active { color:var(--contrast) }
+.is-compact .reach-pod .reach-consent { font-size:.78rem; line-height:1.45; opacity:.88 }
+.is-compact input[type=checkbox][name=automated] { accent-color:var(--thread); width:16px; height:16px }
+.is-compact .reach-submit { min-height:44px; background:var(--solid); color:var(--contrast); box-shadow:none }
+.is-compact .reach-submit:hover { background:#97142b; color:white }
+.is-compact .reach-pod small { opacity:.94; font-size:.75rem }
+.is-compact .reach-pod textarea { color:inherit; background:var(--fc-field); border-color:var(--fc-line) }
+.is-compact .reach-pod [role=alert] { color:var(--thread) }
+.is-compact .reach-pod .fp-number input { color:inherit; font-size:16px }
+.is-compact .fp-number input::placeholder { color:currentColor; opacity:.78 }
+@media(min-width:1060px) {
+  .is-compact form>fieldset>.reach-consent { grid-column:1/-1 }
+
+  .is-compact form>fieldset>div:last-child { grid-column:1/-1; justify-self:start; max-width:180px }
+}
+@media(max-width:1059px) {
+  .is-compact form>fieldset { grid-template-columns:1fr }
+}
+@media(max-width:760px) {
+  .reach.is-compact { grid-template-columns:1fr; gap:18px }
+  .is-compact .reach-meta { margin-top:8px }
+  .is-compact .reach-tag { font-size:.62rem }
+}

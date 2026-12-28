@@ -1,9 +1,11 @@
-import { useEffect, useRef } from 'react'
+import { motionReduced } from '../../utils/motion'
+import { useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { Gift, X } from 'lucide-react'
 import { EnquiryForm } from '../Contact'
 import { giftsAvailability } from '../../data/contact'
 import { dissolveGift } from './orderDust'
+import { KineticText } from '../KineticText'
 import './GiftOrder.css'
 
 interface GiftOrderProps {
@@ -24,14 +26,41 @@ export default function GiftOrder({
   const stopDust = useRef<(() => void) | undefined>(undefined)
   const amount = (packageId === 'custom-site' ? 'From ' : '') + '₹' + price.toLocaleString('en-IN')
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const modal = dialog.current!
     const trigger = document.activeElement
     const root = document.documentElement
     const overflow = root.style.overflow
     root.style.overflow = 'hidden'
     modal.showModal()
+    const card = trigger?.closest('.fg-card')
+    if (card && panel.current && !motionReduced()) {
+      const from = card.getBoundingClientRect()
+      const to = panel.current.getBoundingClientRect()
+      const dx = from.left + from.width/2 - to.left - to.width/2
+      const dy = from.top + from.height/2 - to.top - to.height/2
+      panel.current.animate([
+        { opacity: .4, transform: `translate(${dx}px,${dy}px) scale(${from.width/to.width},${from.height/to.height})` },
+        { opacity: 1, transform: 'none' },
+      ], { duration: 500, easing: 'cubic-bezier(.16,1,.3,1)' })
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Tab" || !panel.current || panel.current.querySelector("dialog[open]")) return
+      const controls = panel.current.querySelectorAll<HTMLElement>(
+        'button:enabled, input:enabled, select:enabled, textarea:enabled, a[href], summary'
+      )
+      const first = controls[0]
+      const last = controls[controls.length - 1]
+      if (!first || !last) return
+      if (!panel.current.contains(document.activeElement) ||
+          (e.shiftKey ? document.activeElement === first : document.activeElement === last)) {
+        e.preventDefault()
+        ;(e.shiftKey ? last : first).focus()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
     return () => {
+      window.removeEventListener('keydown', onKeyDown)
       stopDust.current?.()
       modal.close()
       root.style.overflow = overflow
@@ -41,7 +70,7 @@ export default function GiftOrder({
 
   function dismiss() {
     if (stopDust.current) return
-    if (panel.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (panel.current && !motionReduced()) {
       stopDust.current = dissolveGift(panel.current, onClose)
     }
     if (!stopDust.current) onClose()
@@ -60,7 +89,7 @@ export default function GiftOrder({
           <button type="button" aria-label="Close gift enquiry" onClick={dismiss}><X size={20} /></button>
         </div>
 
-        <h2 id="gift-order-heading">Make it <em>personal.</em></h2>
+        <h2 id="gift-order-heading">Make it <em><KineticText text="personal." /></em></h2>
         <div className="go-summary">
           <div>
             <span>{occasionLabel}</span>

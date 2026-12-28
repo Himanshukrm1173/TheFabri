@@ -654,7 +654,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenTalk }) => {
           ref={labelPillRef}
           data-visible="false"
           data-pressed="false"
-          className="inline-flex items-center gap-2 origin-top-left translate-x-4 translate-y-4 rounded-lg bg-[#FAF5EB] px-2.5 py-1.5 font-mono text-[10px] font-medium tracking-[0.14em] text-[#09090B] uppercase shadow-lg shadow-black/40 transition-all duration-300 ease-out data-[visible=false]:scale-90 data-[visible=false]:opacity-0 data-[visible=true]:scale-100 data-[visible=true]:opacity-100 data-[pressed=true]:bg-[#D4AF6A]"
+          className="inline-flex items-center gap-2 origin-top-left translate-x-4 translate-y-4 rounded-lg bg-[#FAF5EB] px-2.5 py-1.5 font-mono text-[11px] font-medium tracking-[0.12em] text-[#09090B] uppercase shadow-lg shadow-black/40 transition-all duration-300 ease-out data-[visible=false]:scale-90 data-[visible=false]:opacity-0 data-[visible=true]:scale-100 data-[visible=true]:opacity-100 data-[pressed=true]:bg-[#D4AF6A]"
         >
           <span className="w-1.5 h-1.5 rounded-full bg-[#A81730]" />
           Hold to refract
@@ -673,20 +673,20 @@ export const Footer: React.FC<FooterProps> = ({ onOpenTalk }) => {
               </span>
             </a>
 
-            <motion.p className="text-white/90 font-serif-italic text-2xl mb-4"
+            <motion.p className="text-white font-serif-italic text-2xl mb-4"
               initial={reducedMotion ? false : { opacity: 0, y: 10 }}
               whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
-              Your Vision. Our Craft.
+              Your Vision. <span className="text-[#EF4053]">Our Craft.</span>
             </motion.p>
-            <p className="text-sm text-white/70">Based in India · Working Worldwide</p>
+            <p className="text-sm text-[#F2F0EA]">Based in India · Working Worldwide</p>
           </div>
 
           {/* Navigation Links (Span 2) */}
           <div className="lg:col-span-2">
-            <h4 className="text-xs font-mono uppercase tracking-widest text-white/40 mb-4">
+            <h4 className="text-xs font-mono uppercase tracking-widest text-[#F2D28B] mb-4 font-semibold">
               Navigation
             </h4>
-            <ul className="space-y-2.5 text-xs text-white/70">
+            <ul className="space-y-2.5 text-[13px] text-[#F5F4F0]">
               <li><a href="#home" className="lusion-link-line hover:text-white transition inline-block"><RollingText text="Home" /></a></li>
               <li><a href="#services" className="lusion-link-line hover:text-white transition inline-block"><RollingText text="Services" /></a></li>
               <li><a href="#work" className="lusion-link-line hover:text-white transition inline-block"><RollingText text="Our Work" /></a></li>
@@ -699,10 +699,10 @@ export const Footer: React.FC<FooterProps> = ({ onOpenTalk }) => {
 
           {/* Services Links (Span 3) */}
           <div className="lg:col-span-3">
-            <h4 className="text-xs font-mono uppercase tracking-widest text-white/40 mb-4">
+            <h4 className="text-xs font-mono uppercase tracking-widest text-[#F2D28B] mb-4 font-semibold">
               Services
             </h4>
-            <ul className="space-y-2.5 text-xs text-white/70">
+            <ul className="space-y-2.5 text-[13px] text-[#F5F4F0]">
               {servicesData.map(({ id, title }) => (
                 <li key={id}><a href={`#service-${id}`} className="lusion-link-line hover:text-white transition inline-block"><RollingText text={title} /></a></li>
               ))}
@@ -712,26 +712,26 @@ export const Footer: React.FC<FooterProps> = ({ onOpenTalk }) => {
 
           {/* Connect & Social (Span 3) */}
           <div className="lg:col-span-3">
-            <h4 className="text-xs font-mono uppercase tracking-widest text-white/40 mb-4">
+            <h4 className="text-xs font-mono uppercase tracking-widest text-[#F2D28B] mb-4 font-semibold">
               Connect
             </h4>
-            <ul className="space-y-2.5 text-xs text-white/70 mb-6">
+            <ul className="space-y-2.5 text-[13px] text-[#F5F4F0] mb-6">
               <li>
                 <a href={whatsappLink()} target="_blank" rel="noopener noreferrer" className="hover:text-white transition flex items-center gap-1">
                   <RollingText text="WhatsApp" />
-                  <ArrowUpRight className="w-3 h-3 text-white/60" />
+                  <ArrowUpRight className="w-3.5 h-3.5 text-white/95" />
                 </a>
               </li>
               <li>
                 <a href={linkedInUrl} target="_blank" rel="noopener noreferrer" className="hover:text-white transition flex items-center gap-1">
                   <RollingText text="LinkedIn" />
-                  <ArrowUpRight className="w-3 h-3 text-white/60" />
+                  <ArrowUpRight className="w-3.5 h-3.5 text-white/95" />
                 </a>
               </li>
               <li>
                 <a href={instagramUrl} target="_blank" rel="noopener noreferrer" className="hover:text-white transition flex items-center gap-1">
                   <RollingText text="Instagram" />
-                  <ArrowUpRight className="w-3 h-3 text-white/60" />
+                  <ArrowUpRight className="w-3.5 h-3.5 text-white/95" />
                 </a>
               </li>
               <li className="max-w-xs leading-relaxed">{studioAvailability}</li>
@@ -748,7 +748,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenTalk }) => {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-white/20">
             <div className="flex items-center gap-5 sm:gap-7 select-none">
               <a href="#home" aria-label="The Fabri home" className="w-16 h-16 sm:w-24 sm:h-24 rounded-2xl border border-white/25 bg-white/[0.06] backdrop-blur-sm flex items-center justify-center shrink-0">
-                <FabriLogo className="w-9 h-9 sm:w-14 sm:h-14 text-white/75" />
+                <FabriLogo className="w-9 h-9 sm:w-14 sm:h-14 text-white" />
               </a>
 
               <div className="flex items-center">
@@ -760,10 +760,10 @@ export const Footer: React.FC<FooterProps> = ({ onOpenTalk }) => {
                     viewport={{once:true}}
                     whileHover={{
                       y: -8,
-                      color: idx >= 4 ? '#D4AF6A' : '#FFFFFF',
+                      color: idx >= 4 ? '#EF4053' : '#FFFFFF',
                     }}
                     transition={{ type: 'spring', stiffness: 360, damping: 20 }}
-                    className={`font-display font-medium tracking-tight leading-none text-4xl sm:text-6xl lg:text-[78px] cursor-default text-white/60 ${
+                    className={`font-display font-medium tracking-tight leading-none text-4xl sm:text-6xl lg:text-[78px] cursor-default text-white/95 ${
                       char === ' ' ? 'w-3 sm:w-5' : ''
                     }`}
                   >
@@ -773,13 +773,13 @@ export const Footer: React.FC<FooterProps> = ({ onOpenTalk }) => {
               </div>
             </div>
 
-            <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-white/75 md:text-right">
+            <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#F5F4F0] md:text-right">
               ORDINARY IDEAS. EXTRAORDINARY EXPERIENCES.
             </p>
           </div>
 
           {/* Bottom Copyright & Back to Top */}
-          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs font-mono text-white/75 gap-4">
+          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs font-mono text-[#F5F4F0] gap-4">
             <p>
               © {new Date().getFullYear()} <span className="text-white font-medium">The Fabri.</span> Crafted in India. Built for the World.
               <br />All rights reserved. · <a href={linkedInUrl} target="_blank" rel="noopener noreferrer" className="hover:text-white underline underline-offset-2">LinkedIn</a>

@@ -2,7 +2,7 @@ import { useStudioMotion } from '../utils/motion'
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
-import { CardOrnaments } from './CardDecor';
+import { CardOrnaments, moveRim } from './CardDecor';
 import { KineticText } from './KineticText';
 import { ClipReveal, RollingText } from './LandoMotion';
 import { LusionHoverSweep, MagneticPull, ScrollWordReveal, VelocitySkew } from './NoomoMotion';
@@ -16,7 +16,6 @@ interface PricingSectionProps {
 export function PricingSection({ isDarkMode, onMakeInquiry }: PricingSectionProps) {
   const reduced = useStudioMotion();
   const [cardHovered, setCardHovered] = useState(false);
-  const [pointerPos, setPointerPos] = useState<{ x: number; y: number } | undefined>(undefined);
   return (
     <section id="pricing" className={`py-14 px-5 md:py-24 md:px-12 transition-colors duration-700 bg-transparent ${
       isDarkMode ? 'text-white' : 'text-[#111111]'
@@ -73,7 +72,7 @@ export function PricingSection({ isDarkMode, onMakeInquiry }: PricingSectionProp
               onMouseMove={(e) => {
                 if (reduced) return;
                 const rect = e.currentTarget.getBoundingClientRect();
-                setPointerPos({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+                moveRim(e.currentTarget, e.clientX - rect.left, e.clientY - rect.top);
               }}
               className="apple-glass relative overflow-hidden w-full rounded-3xl px-5 py-6 sm:p-8"
             >
@@ -81,7 +80,7 @@ export function PricingSection({ isDarkMode, onMakeInquiry }: PricingSectionProp
                 isDarkMode={isDarkMode}
                 isHovered={cardHovered}
                 accent={isDarkMode ? 'gold' : 'crimson'}
-                pointerPos={pointerPos}
+                trackPointer={!reduced}
               />
               <h3 className="text-xs font-mono uppercase tracking-wider mb-2 relative z-10">Typical delivery</h3>
             <dl className="divide-y divide-black/10 dark:divide-white/15">
@@ -98,7 +97,6 @@ export function PricingSection({ isDarkMode, onMakeInquiry }: PricingSectionProp
               <p className="mt-2 text-sm leading-relaxed opacity-75">
                 For other services and complex projects, we’ll confirm delivery when you enquire.
               </p>
-              <div className="flex flex-wrap gap-4 text-sm mt-3 underline underline-offset-4"><a href="/terms/#payment">Payments</a><a href="/faq/#timeline">Delivery FAQ</a><a href="/terms/#refunds">Refunds</a></div>
             </div>
           </VelocitySkew>
         </motion.div>

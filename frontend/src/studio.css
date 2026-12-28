@@ -65,25 +65,24 @@
   animation: draw-thread .75s var(--ease-out) both;
 }
 @keyframes draw-thread { from { transform: scaleX(0); } }
-.studio-page :is(.studio-preview,#services,#pricing) { padding-block: var(--section-space); }
+.studio-page :is(#services,#pricing) { padding-block: var(--section-space); }
 .studio-preview .studio-scene { border-radius: var(--radius); border-color: #ffffff29; }
 .studio-preview .studio-devices { transition: translate .65s var(--ease-out); }
 .studio-preview .studio-phone { transition: translate .65s var(--ease-out),rotate .65s var(--ease-out); }
 .studio-preview .awwwards-card:focus-visible .studio-scene { border-color: white; }
-.studio-page .awwwards-grid:has(.awwwards-card:hover) .awwwards-card:not(:hover) { filter: none; opacity: .84; }
+.studio-page .awwwards-grid:has(.awwwards-card:hover) .awwwards-card:not(:hover) { filter: saturate(0.8); opacity: .72; transition: opacity .35s var(--ease-out), filter .35s; }
 @media (hover:hover) and (pointer:fine) {
-  html:not([data-minimal-motion]) .studio-preview a:hover .studio-phone { translate: 6% -4%; rotate: 2deg; }
-  html:not([data-minimal-motion]) .studio-preview a:hover .studio-devices { translate: 0 -3%; }
-}
-@media (min-width: 1024px) {
-  .studio-preview .awwwards-grid > :nth-child(2) { position: relative; top: -1.5rem; }
-  .studio-preview .awwwards-grid > :nth-child(3) { position: relative; top: 1.5rem; }
+  html:not([data-minimal-motion]) .studio-preview a:hover .studio-phone { translate: 6% -5%; rotate: 2.2deg; scale: 1.03; }
+  html:not([data-minimal-motion]) .studio-preview a:hover .studio-devices { translate: 0 -2.5%; scale: 1.02; }
 }
 @media (max-width: 700px) {
   .studio-page :is(input,textarea,select) { font-size: 16px; }
   .silk-hero { height: 7rem; mask-image: linear-gradient(90deg,black,transparent 22% 78%,black); }
-  .studio-motion { left: 5px; bottom: calc(4px + env(safe-area-inset-bottom)); scale: .83; }
-  .studio-page footer { padding-bottom: calc(3rem + env(safe-area-inset-bottom)); }
+  .studio-motion { left: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); }
+  .studio-page footer { padding-bottom: calc(3.25rem + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 960px), (pointer: coarse) {
+  .studio-page footer :is(a, button) { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; }
 }
 @media (max-height: 530px) { .silk-hero { display: none; } }
 html[data-minimal-motion] { scroll-behavior: auto !important; }
@@ -107,12 +106,17 @@ html[data-minimal-motion] .studio-monitor img { transform: none !important; }
   filter: hue-rotate(258deg);
 }
 .studio-page header > a > svg { flex-shrink: 0; }
-.studio-page .scene-switch button { min-width: 26px; min-height: 36px; }
-.studio-page .scene-switch button:not([aria-pressed]) { width: 36px; }
+.studio-page .scene-switch button { min-width: 30px; min-height: 44px; }
+.studio-page .scene-switch button:not([aria-pressed]) { width: 44px; height: 44px; }
 .studio-page .scene-switch button svg { width: 15px; height: 15px; }
-@media (pointer:coarse) {
-  .studio-page .scene-switch button { min-height: 44px; }
-  .studio-page .scene-switch button:not([aria-pressed]) { width: 44px; }
+@media (max-width: 900px), (pointer: coarse) {
+  .studio-page .scene-switch button { min-width: 44px; min-height: 44px; }
+  .studio-page .scene-switch button:not([aria-pressed]) { width: 44px; height: 44px; }
+}
+@media (max-height: 460px) and (max-width: 920px) {
+  #home #spade-hero { padding-top: 3.75rem; padding-bottom: .5rem; }
+  #home .hero-copy h1 { font-size: clamp(2rem, 8.2svh, 3rem) !important; margin-bottom: .35rem !important; }
+  #home .hero-subtitle { font-size: .92rem !important; margin-bottom: .75rem !important; }
 }
 @media (max-width: 767px) {
   .cinema-still { background-position: center 16%; background-size: 90% auto; }
@@ -369,12 +373,12 @@ html:not([data-minimal-motion]) #contact a[aria-label="The Fabri home"]:is(:hove
   background:var(--menu-accent); transform:scaleX(0); transform-origin:left;
   transition:transform .42s var(--ease-out);
 }
-.nav-number { font:500 12px/1 ui-monospace,monospace; opacity:.58; }
+.nav-number { font:500 12px/1 'Inter',sans-serif; font-variant-numeric:tabular-nums; opacity:.92; }
 .nav-name {
   font-size:clamp(1.8rem,min(4vw,5.6dvh),4.25rem); font-weight:500; letter-spacing:-.055em;
   line-height:1.1; transition:translate .38s var(--ease-out),color .2s;
 }
-.nav-arrow { display:grid; place-items:center; width:clamp(32px,5.2dvh,52px); aspect-ratio:1; border-radius:50%; opacity:.42; transition:background .25s,color .25s,opacity .25s; }
+.nav-arrow { display:grid; place-items:center; width:clamp(32px,5.2dvh,52px); aspect-ratio:1; border-radius:50%; opacity:.88; transition:background .25s,color .25s,opacity .25s; }
 .nav-arrow svg {width:54%;height:54%;transition:rotate .35s var(--ease-out);}
 .nav-row[data-selected] .nav-name {color:var(--menu-accent);translate:.18em 0;}
 .nav-row[data-selected] .nav-number {opacity:1;color:var(--menu-accent);}
@@ -411,4 +415,21 @@ html:not([data-minimal-motion]) #contact a[aria-label="The Fabri home"]:is(:hove
   .nav-bottom button {padding-inline:clamp(10px,3vw,18px);font-size:clamp(12px,3.5vw,14px);}
   .nav-bottom p {font-size:11px;text-align:center;}
   #studio-navigation {--menu-inset:clamp(16px,5vw,28px);}
+}
+
+/* A flat back is mirrored a second time by the parent's 3D flip. */
+[data-flat-card] .card-faces > :first-child { transform: scaleX(-1) !important; }
+[data-flat-card] .card-faces > :last-child { transform: none !important; }
+[data-flat-card][data-back] .card-faces > :last-child,
+[data-flat-card]:not([data-back]) .card-faces > :first-child { visibility: hidden; }
+/* Switch the face precisely at the edge of the flip. Only the hover
+   colours and ring should transition, never visibility. */
+[data-flat-card] .card-faces > :last-child {
+  transition-property: background-color, color, border-color, box-shadow;
+}
+
+/* Rasterize shadowed copy in independent rows. Keep the moving shadow
+   underneath each card independent of the illustrated face. */
+@media (max-width: 900px) {
+  .process-copy > div, [data-flat-card] .card-faces { will-change: transform; }
 }

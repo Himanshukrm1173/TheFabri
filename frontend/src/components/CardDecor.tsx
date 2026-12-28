@@ -2,11 +2,18 @@ import { Silk } from './Silk'
 import React from 'react';
 import { motion } from 'framer-motion';
 
+// Write to the rim alone, without rerendering the entire card for each event.
+export function moveRim(card: HTMLElement, x: number, y: number) {
+  const rim = card.querySelector<HTMLElement>('[data-card-rim]');
+  rim?.style.setProperty('--rim-x', x+'px');
+  rim?.style.setProperty('--rim-y', y+'px');
+}
+
 interface CardOrnamentsProps {
   isDarkMode: boolean;
   isHovered?: boolean;
   accent?: 'crimson' | 'gold';
-  pointerPos?: { x: number; y: number };
+  trackPointer?: boolean;
 }
 
 /**
@@ -17,7 +24,7 @@ export const CardOrnaments: React.FC<CardOrnamentsProps> = ({
   isDarkMode,
   isHovered = false,
   accent = 'crimson',
-  pointerPos,
+  trackPointer,
 }) => {
   const cornerColor =
     accent === 'gold'
@@ -34,15 +41,15 @@ export const CardOrnaments: React.FC<CardOrnamentsProps> = ({
   return (
     <>
       {/* Lusion Cursor-Tracking Chromatic Border Glow */}
-      {pointerPos && (
-        <div
+      {trackPointer && (
+        <div data-card-rim
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-20 rounded-[inherit] p-[1.5px] transition-opacity duration-300"
           style={{
             opacity: isHovered ? 1 : 0,
             background: isDarkMode
-              ? `radial-gradient(260px circle at ${pointerPos.x}px ${pointerPos.y}px, rgba(212, 175, 106, 0.85), rgba(217, 38, 56, 0.55) 45%, transparent 75%)`
-              : `radial-gradient(260px circle at ${pointerPos.x}px ${pointerPos.y}px, rgba(123, 20, 39, 0.72), rgba(154, 123, 62, 0.45) 45%, transparent 75%)`,
+              ? `radial-gradient(260px circle at var(--rim-x, -300px) var(--rim-y, -300px), rgba(212, 175, 106, 0.85), rgba(217, 38, 56, 0.55) 45%, transparent 75%)`
+              : `radial-gradient(260px circle at var(--rim-x, -300px) var(--rim-y, -300px), rgba(123, 20, 39, 0.72), rgba(154, 123, 62, 0.45) 45%, transparent 75%)`,
             WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
             WebkitMaskComposite: 'xor',
             mask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',

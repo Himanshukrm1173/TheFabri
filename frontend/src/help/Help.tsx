@@ -2,6 +2,7 @@ import { useKnowledge } from '../utils/assistantKnowledge'
 import { useEffect, useState } from 'react'
 import { ArrowUpRight, ArrowRight, ArrowLeft, Search, Sparkles, Gift, Link2, Minus, Plus, Mail, MessageCircle, Phone, X, Check } from 'lucide-react'
 import { FabriLogo } from '../components/FabriLogo'
+import { KineticText } from '../components/KineticText'
 import { StudioAssistant } from '../components/StudioAssistant'
 import { InquiryModal } from '../components/InquiryModal'
 import { whatsappLink } from '../data/contact'
@@ -14,7 +15,7 @@ function ThreadArt({gift}:{gift:boolean}){
     <defs><linearGradient id="strand" x1="0%" y1="40%" x2="100%" y2="60%">{(gift?['#5b273f','#ef947b','#ffe5aa','#bd536f','#ffda89']:['#360515','#ff4850','#f7a693','#ba0926','#ff4156']).map((color,i)=><stop key={i} offset={i/4} stopColor={color}/>)}</linearGradient></defs>
     <g stroke="url(#strand)" strokeWidth=".8">{Array.from({length:80},(_,i)=>{
       const n=i/79
-      return <path key={i} opacity={.43+n*.45} d={'M-50 '+(350-n*52)+' C'+(190+n*110)+' '+(450-n*155)+' '+(152+n*50)+' '+(-120+n*325)+' '+(385+n*100)+' '+(105+n*155)+' S'+(595-n*240)+' '+(420-n*265)+' 314 '+(262-n*190)+' S650 '+(50+n*345)+' 740 '+(20+n*93)}/>
+      return <path key={i} className="help-strand" pathLength={1} style={{'--delay':n*.28+'s'} as React.CSSProperties} opacity={.43+n*.45} d={'M-50 '+(350-n*52)+' C'+(190+n*110)+' '+(450-n*155)+' '+(152+n*50)+' '+(-120+n*325)+' '+(385+n*100)+' '+(105+n*155)+' S'+(595-n*240)+' '+(420-n*265)+' 314 '+(262-n*190)+' S650 '+(50+n*345)+' 740 '+(20+n*93)}/>
     })}</g>
   </svg>
 }
@@ -38,7 +39,7 @@ export default function Help(){
     document.title=pages[page]+' | '+name
     const sync=()=>{
       setSearch('');setCategory('All')
-      const hash=location.hash.slice(1)
+      const hash=location.hash.slice(1).replace(/^request-F[GS]-[A-F0-9]{16}$/,'request')
       setOpen(hash)
       if(hash) requestAnimationFrame(()=>document.getElementById(hash)?.scrollIntoView({block:'start'}))
     }
@@ -65,7 +66,7 @@ export default function Help(){
       <div className="hc-hero">
         <ThreadArt gift={gift}/>
         <div className="hc-switch" aria-label="Choose a brand">{[false,true].map(g=><a key={String(g)} aria-current={g===gift?'true':undefined} href={pathFor(page,g)+(list.some(i=>i[0]===open)&&articles(page,g).some(i=>i[0]===open)?'#'+open:'')}>{g?<Gift size={15}/>:<FabriLogo/>}{brand(g)}</a>)}</div>
-        <h1>{titles[page][0]} <em>{titles[page][1]}</em></h1>
+        <h1>{titles[page][0]} <em><KineticText text={titles[page][1]} /></em></h1>
         <div className="hc-search"><Search size={21}/><input type="search" aria-label={'Search '+pages[page]} placeholder={page==='faq'?'Search questions, services, refunds…':'Search '+pages[page].toLowerCase()+'…'} value={search} onChange={e=>{setSearch(e.target.value);setCategory('All');mark('')}}/>
           {search&&<button aria-label="Clear search" onClick={()=>setSearch('')}><X size={18}/></button>}</div>
       </div>
@@ -110,6 +111,6 @@ export default function Help(){
     </main>
     <footer className="hc-wrap"><Links gift={gift}/><p>{name} · Noida, Uttar Pradesh, Delhi NCR, India</p><a href={'mailto:'+email}>{email}</a></footer>
     <StudioAssistant isOpen={chat} onClose={()=>setChat(false)} onSelectService={(service,draft)=>gift?start():setInquiry({service,draft})}/>
-    <InquiryModal isDarkMode isOpen={!!inquiry} initialService={inquiry?.service} initialDraft={inquiry?.draft} onClose={()=>setInquiry(undefined)}/>
+    <InquiryModal scene="cinema" isOpen={!!inquiry} initialService={inquiry?.service} initialDraft={inquiry?.draft} onClose={()=>setInquiry(undefined)}/>
   </div>
 }

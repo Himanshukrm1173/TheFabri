@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { gunzipSync, brotliDecompressSync } from 'node:zlib';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { after, test } from 'node:test';
@@ -270,12 +272,12 @@ test('a destination alone cannot enable SMTP, and incomplete credentials still a
   assert.equal(transport.mock.callCount(), 0);
 });
 
-test('callbacks and support preserve brand and method without terms, email once',async t=>{
+test('callbacks, quick enquiries and support preserve brand and method without terms, email once',async t=>{
   const sent=[]
   mockMail(t, async mail=>{sent.push(mail);return {accepted:[mail.to]}})
   for(const [path,model,label] of [[gifts,GiftOrder,'The Fabri Gifts'],[studio,Inquiry,'The Fabri Studio']]){
     const saved=mockStore(t,model)
-    for(const kind of ['Callback','Support']){
+    for(const kind of ['Callback','Support','Enquiry']){
       const data={...contact,requestId:crypto.randomUUID(),kind,method:'Phone call',acceptedTerms:undefined}
       const r=await post(path,data)
       assert.equal(r.status,201)
@@ -286,7 +288,7 @@ test('callbacks and support preserve brand and method without terms, email once'
       assert.equal((await (await post(path,data)).json()).receipt,body.receipt)
     }
   }
-  assert.equal(sent.length,4)
+  assert.equal(sent.length,6)
 })
 
 test('excessive valid submissions are throttled before reaching the database', async t => {
@@ -299,4 +301,34 @@ test('excessive valid submissions are throttled before reaching the database', a
     assert.equal(result.status, 201);
   }
   assert.equal(result.status, 429);
+});
+
+test('immutable bundles negotiate Brotli or Gzip while HTML stays revalidatable', async () => {
+  const page = await request('/');
+  assert.doesNotMatch(page.headers.get('cache-control') || '', /immutable/);
+  const src = (await page.text()).match(/src="(\/assets\/vendor-react-[^"]+\.js)"/)[1];
+  const plain = await request(src, {headers:{'Accept-Encoding':'identity'}});
+  assert.equal(plain.headers.get('content-encoding'), null);
+  const original = await plain.text();
+  for (const encoding of ['br', 'gzip']) {
+    const asset = await request(src, {headers:{'Accept-Encoding':encoding}});
+    assert.equal(asset.headers.get('content-encoding'), encoding);
+    assert.match(asset.headers.get('cache-control'), /immutable/);
+    assert.match(asset.headers.get('vary'), /Accept-Encoding/i);
+    assert.equal(await asset.text(), original);
+  }
+});
+
+test('every compressed JS and CSS asset matches the final build byte for byte', () => {
+  const assets = new URL('../../frontend/dist/assets/', import.meta.url);
+  const variants = readdirSync(assets).filter(name => /\.(js|css)\.(br|gz)$/.test(name));
+  for (const type of ['br', 'gz']) {
+    assert.ok(variants.some(name => name.startsWith('main-') && name.endsWith('.js.' + type)));
+  }
+  for (const name of variants) {
+    const decode = name.endsWith('.br') ? brotliDecompressSync : gunzipSync;
+    const actual = decode(readFileSync(new URL(name, assets)));
+    const original = readFileSync(new URL(name.slice(0, -3), assets));
+    assert.ok(actual.equals(original), name);
+  }
 });

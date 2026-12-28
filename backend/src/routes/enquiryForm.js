@@ -43,7 +43,7 @@ export function enquiryForm(Model, prefix, parseSelection, priceFields = () => (
     res.set('Cache-Control', 'no-store');
     const input = req.body ?? {};
     const contact = parseContact(input);
-    const quick = ['Callback','Support'].includes(input.kind);
+    const quick = ['Callback','Support','Enquiry'].includes(input.kind);
     const brand = prefix === 'FG' ? 'The Fabri Gifts' : 'The Fabri';
     if (quick && typeof input.method !== 'string') return res.status(400).json({success:false});
     const selection = quick ? { kind:input.kind, method:input.method,

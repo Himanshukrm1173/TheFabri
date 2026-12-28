@@ -1,4 +1,6 @@
-import { readFileSync } from 'node:fs'
+import { brotliCompressSync, constants, gzipSync } from 'node:zlib'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { helpPages, publicOrigin } from '../backend/src/publicSite.js'
@@ -19,6 +21,25 @@ ${helpPages.map(path => '  <url><loc>'+origin+path+'</loc></url>').join('\n')}
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), {
+    // Generate variants once. Static hosts can still use the original files.
+    name: 'compressed-static-assets',
+    enforce: 'post',
+    // Invalidate immutable JS that was served without Vite's preload map.
+    augmentChunkHash: () => 'finalized-assets-v2',
+    // Vite can still rewrite dynamic imports during generateBundle. Compress
+    // exactly the bytes written to disk, after those rewrites have finished.
+    writeBundle({ dir }, bundle) {
+      if (!dir) return
+      for (const { fileName } of Object.values(bundle)) {
+        if (!/\.(js|css)$/.test(fileName)) continue
+        const path = join(dir, fileName)
+        const data = readFileSync(path)
+        if (data.length < 1024) continue
+        writeFileSync(path + '.br', brotliCompressSync(data, {params:{[constants.BROTLI_PARAM_QUALITY]:5}}))
+        writeFileSync(path + '.gz', gzipSync(data))
+      }
+    },
+  }, {
     name: 'studio-sharing',
     enforce: 'post',
     transformIndexHtml: {

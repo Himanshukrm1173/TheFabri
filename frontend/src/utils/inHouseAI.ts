@@ -3,6 +3,7 @@ import {
   type ConversationTurn, type Guidance, type Knowledge,
 } from '../../../backend/src/studioGuide.js';
 
+import { helpLinkFor } from '../help/chatLinks';
 import { whatsappLink } from '../data/contact';
 import { servicesData } from '../data/services';
 
@@ -57,7 +58,12 @@ export function saveConversation(messages: Message[] | null) {
 export async function answerQuestion(text: string, history: Message[], id: string, signal: AbortSignal, knowledge?: Knowledge): Promise<Message> {
   const context = history.filter(m => m.sender === 'user').slice(-12)
     .map(({ text, sender }) => ({ text, sender }));
-  const result = guide(text, context, knowledge, location.pathname.startsWith('/gifts'));
+  const gift = location.pathname.startsWith('/gifts');
+  const result = guide(text, context, knowledge, gift);
+  const link = helpLinkFor(text, gift);
+  if (link && result.lang === 0 && (result.needsReview || link.direct)) {
+    return { id, sender: 'studio', text: link.intro, lang: result.lang };
+  }
   // The customer gets verified facts even when the Mac is offline. Only a
   // creative brief needs the local planner, and never the visitor's profile.
   if (result.creative) {

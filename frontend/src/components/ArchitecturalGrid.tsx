@@ -25,17 +25,24 @@ export const ArchitecturalGrid: React.FC<ArchitecturalGridProps> = ({ isDarkMode
   const [coords, setCoords] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
-    const updateVisibility = () => setNearTop(scrollY.get() < innerHeight*.25);
+    let shown = true;
+    const updateVisibility = () => {
+      const next = scrollY.get() < innerHeight*.25;
+      if (next !== shown) setNearTop(shown = next);
+    };
     updateVisibility();
     const unsubY = scrollY.on('change',updateVisibility);
     const unsub = scrollYProgress.on('change', (v) => {
-      setPct(Math.round(v * 100));
+      if (shown && window.innerWidth >= 1024) setPct(Math.round(v * 100));
     });
     const unsubVel = scrollVel.on('change', (v) => {
-      if (scrollY.get() < innerHeight*.25 && window.innerWidth >= 1280) setVel(Math.min(999, Math.round(Math.abs(v) * 0.12)));
+      if (shown && window.innerWidth >= 1280) setVel(Math.min(999, Math.round(Math.abs(v) * 0.12)));
     });
+    let lastReadout = -Infinity;
     const onMove = (e: MouseEvent) => {
-      if (scrollY.get() < innerHeight*.25 && window.innerWidth >= 1280) setCoords({ x: Math.round(e.clientX), y: Math.round(e.clientY) });
+      if (e.timeStamp-lastReadout < 50) return;
+      lastReadout = e.timeStamp;
+      if (shown && window.innerWidth >= 1280) setCoords({ x: Math.round(e.clientX), y: Math.round(e.clientY) });
     };
     window.addEventListener('mousemove', onMove, { passive: true });
     return () => {
@@ -77,7 +84,7 @@ export const ArchitecturalGrid: React.FC<ArchitecturalGridProps> = ({ isDarkMode
 
       {/* Scroll-Drawn Living Accent Line on Left Margin */}
       <motion.div
-        style={{ scaleY: smoothProgress, transformOrigin: 'top' }}
+        style={{ willChange: "transform", scaleY: smoothProgress, transformOrigin: 'top' }}
         className={`absolute top-0 left-2 lg:left-8 w-[1.5px] h-full ${
           isDarkMode
             ? 'bg-gradient-to-b from-[#D92638] via-[#D4AF6A] to-[#D92638]/40'
@@ -89,13 +96,13 @@ export const ArchitecturalGrid: React.FC<ArchitecturalGridProps> = ({ isDarkMode
       {[28, 52, 76].map((topPct) => (
         <React.Fragment key={topPct}>
           <motion.span
-            style={{ top: `${topPct}%`, rotate: crossRotate }}
+            style={{ top: `${topPct}%`, willChange: "transform", rotate: crossRotate }}
             className={`absolute left-[4px] lg:left-[27px] -translate-y-1/2 font-mono text-[11px] leading-none transition-colors ${crossClass}`}
           >
             +
           </motion.span>
           <motion.span
-            style={{ top: `${topPct}%`, rotate: crossRotate }}
+            style={{ top: `${topPct}%`, willChange: "transform", rotate: crossRotate }}
             className={`absolute right-[4px] lg:right-[27px] -translate-y-1/2 font-mono text-[11px] leading-none transition-colors ${crossClass}`}
           >
             +

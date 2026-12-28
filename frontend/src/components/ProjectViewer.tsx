@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Monitor, Smartphone, Layers, ScrollText, X } from 'lucide-react';
 import type { Project } from '../data/projects';
+import { AdaptiveCloth } from './AdaptiveCloth';
 
 interface ProjectViewerProps {
   projects: Project[];
@@ -20,6 +21,24 @@ const PALETTES: Record<string, string[]> = {
   yeahchutti: ['#0F172A', '#E85D04', '#F4F3EF'],
   'shri-krishna-high-school': ['#132A4A', '#D4AF6A', '#FAF8F5'],
   peblo: ['#2D1E6B', '#F97316', '#38BDF8'],
+  fragrance: ['#7B1427', '#E6B263', '#16080C'],
+  eyewear: ['#E84E0F', '#FFAA52', '#170A05'],
+  pizza: ['#B81D24', '#F4BE4A', '#170708'],
+  running: ['#1846E8', '#FF783D', '#070B19'],
+  coffee: ['#0CA8C4', '#8CE8F5', '#061519'],
+  whale: ['#226BB0', '#F0885B', '#08121B'],
+};
+
+const STAGE_THEME: Record<string, { glow: string; deep: string }> = {
+  yeahchutti: { glow: '#C2592B', deep: '#120B08' },
+  'shri-krishna-high-school': { glow: '#1E407A', deep: '#070D1A' },
+  peblo: { glow: '#4B2FA3', deep: '#0D081C' },
+  fragrance: { glow: '#7B1427', deep: '#14060A' },
+  eyewear: { glow: '#D9480F', deep: '#150904' },
+  pizza: { glow: '#B81D24', deep: '#150607' },
+  running: { glow: '#1846E8', deep: '#060A18' },
+  coffee: { glow: '#0CA8C4', deep: '#051317' },
+  whale: { glow: '#226BB0', deep: '#07111A' },
 };
 
 function formatHost(url?: string) {
@@ -38,6 +57,7 @@ export function ProjectViewer({ projects, selected, close, discuss }: ProjectVie
   const [current, setCurrent] = useState(selected);
   const [viewMode, setViewMode] = useState<ViewMode>(selected.phone ? 'split' : 'desktop');
   const [touring, setTouring] = useState(false);
+  const [draggingCloth, setDraggingCloth] = useState(false);
   const websites = current.category === 'websites';
   const hasPhone = Boolean(websites && current.phone);
   const hasScroll = Boolean(websites && current.scroll);
@@ -45,6 +65,7 @@ export function ProjectViewer({ projects, selected, close, discuss }: ProjectVie
   const index = projects.indexOf(current);
   const host = formatHost(current.liveUrl);
   const palette = PALETTES[current.id] ?? ['#D92638', '#D4AF6A', '#141318'];
+  const stage = STAGE_THEME[current.id] ?? { glow: '#D92638', deep: '#100C10' };
 
   useEffect(() => {
     const viewer = dialog.current!;
@@ -68,7 +89,9 @@ export function ProjectViewer({ projects, selected, close, discuss }: ProjectVie
     };
   }, []);
 
+  const [direction, setDirection] = useState(1);
   const move = (by: number) => {
+    setDirection(Math.sign(by));
     const next = projects[(index + by + projects.length) % projects.length];
     setCurrent(next);
     setTouring(false);
@@ -79,8 +102,12 @@ export function ProjectViewer({ projects, selected, close, discuss }: ProjectVie
   return createPortal(
     <dialog
       ref={dialog}
-      className="studio-viewer"
+      className="studio-viewer transition-[border-color,box-shadow] duration-500"
       data-website={websites || undefined}
+      style={{
+        borderColor: `${palette[0]}55`,
+        boxShadow: `0 28px 110px rgba(0, 0, 0, 0.88), 0 0 72px -18px ${palette[0]}55`,
+      }}
       aria-labelledby="studio-viewer-title"
       aria-describedby="studio-viewer-description"
       onCancel={event => { event.preventDefault(); close(); }}
@@ -92,14 +119,20 @@ export function ProjectViewer({ projects, selected, close, discuss }: ProjectVie
       }}
     >
       <div className="studio-viewer-inner">
-        <div className="studio-viewer-header">
+        <div
+          className="studio-viewer-header transition-colors duration-500"
+          style={{ borderBottomColor: `${palette[0]}38` }}
+        >
           <div className="flex items-center gap-3 min-w-0">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#D92638] shrink-0" />
+            <span
+              className="w-1.5 h-1.5 rounded-full shrink-0 transition-colors duration-500"
+              style={{ backgroundColor: palette[1] }}
+            />
             <span className="font-mono text-[10px] sm:text-xs uppercase tracking-[.12em] truncate">
               {websites ? 'Case Study' : 'Concept Study'} · {String(index + 1).padStart(2, '0')} / {String(projects.length).padStart(2, '0')}
             </span>
             {host && (
-              <span className="hidden md:inline-block font-mono text-[10px] text-white/45 tracking-wider">
+              <span className="hidden md:inline-block font-mono text-[10px] text-white/75 tracking-wider">
                 · {host}
               </span>
             )}
@@ -115,15 +148,20 @@ export function ProjectViewer({ projects, selected, close, discuss }: ProjectVie
 
         <div className="studio-viewer-content">
           {/* Animated Media Stage */}
-          <div className="studio-viewer-media relative overflow-hidden p-3 sm:p-5"
-            style={{ background: `radial-gradient(ellipse at 65% 25%, ${palette[0]}55, #08080a 78%)` }}
+          <div
+            className={`studio-viewer-media relative overflow-hidden transition-[background] duration-500 ${current.category === 'images' ? 'p-1 sm:p-2' : 'p-3 sm:p-5'}`}
+            style={{
+              background: `radial-gradient(ellipse 80% 75% at 50% 42%, ${stage.glow}42 0%, ${stage.deep} 70%, #07070A 100%)`,
+            }}
             onTouchStart={event => {
+              if (draggingCloth || current.category === 'images') { swipe.current = null; return; }
               const touch = event.touches[0];
               swipe.current = !current.video && event.touches.length === 1
                 ? { x: touch.clientX, y: touch.clientY } : null;
             }}
             onTouchCancel={() => { swipe.current = null; }}
             onTouchEnd={event => {
+              if (draggingCloth || current.category === 'images') { swipe.current = null; return; }
               const start = swipe.current;
               swipe.current = null;
               const touch = event.changedTouches[0];
@@ -133,13 +171,18 @@ export function ProjectViewer({ projects, selected, close, discuss }: ProjectVie
               if (Math.abs(dx) > 68 && Math.abs(dx) > 2 * Math.abs(dy)) move(dx > 0 ? -1 : 1);
             }}
           >
-            <AnimatePresence mode="wait">
+            <AnimatePresence mode="wait" custom={direction}>
               <motion.div
                 key={`${current.id}-${activeMode}`}
-                initial={reduced ? false : { opacity: 0, y: 12, scale: 0.985 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={reduced ? undefined : { opacity: 0, y: -10, scale: 0.985 }}
-                transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
+                custom={direction}
+                variants={{
+                  arrive: (sign:number) => ({ x: sign * 42, scale: 1.06, clipPath: sign > 0 ? 'inset(0 0 0 96%)' : 'inset(0 96% 0 0)' }),
+                  leave: (sign:number) => ({ x: -sign * 32, scale: .97, opacity: 0, transition:{duration:.18, ease:[.87,0,.13,1]} }),
+                }}
+                initial={reduced ? false : 'arrive'}
+                animate={{ opacity: 1, x: 0, scale: 1, clipPath:'inset(0 0% 0 0%)' }}
+                exit={reduced ? undefined : 'leave'}
+                transition={{ duration: reduced ? 0 : .58, ease: [.87, 0, .13, 1] }}
                 className="w-full flex items-center justify-center"
               >
                 {current.video ? (
@@ -156,7 +199,7 @@ export function ProjectViewer({ projects, selected, close, discuss }: ProjectVie
                         <span className="w-2 h-2 rounded-full bg-white/30" />
                         <span className="w-2 h-2 rounded-full bg-white/20" />
                         <span className="w-2 h-2 rounded-full bg-white/20" />
-                        {host && <span className="ml-2 font-mono text-[9px] text-white/45 truncate">{host}</span>}
+                        {host && <span className="ml-2 font-mono text-[11px] text-white/85 truncate">{host}</span>}
                       </div>
                       <div className="aspect-[16/10] overflow-hidden bg-[#0b0b0e]">
                         <img
@@ -176,6 +219,15 @@ export function ProjectViewer({ projects, selected, close, discuss }: ProjectVie
                       />
                     </div>
                   </div>
+                ) : current.category === 'images' ? (
+                  <AdaptiveCloth
+                    project={current}
+                    index={Math.max(0, index)}
+                    reduced={Boolean(reduced)}
+                    aspect={1}
+                    className="w-full h-[56dvh] sm:h-[68dvh] max-h-[76dvh]"
+                    onDraggingChange={setDraggingCloth}
+                  />
                 ) : (
                   <img
                     src={
@@ -194,26 +246,55 @@ export function ProjectViewer({ projects, selected, close, discuss }: ProjectVie
           </div>
 
           {/* Case Study Narrative & Controls */}
-          <div className="studio-viewer-details">
+          <div
+            className="studio-viewer-details transition-[background] duration-500"
+            style={{
+              background: `linear-gradient(165deg, ${stage.glow}1a 0%, #101014 45%, ${stage.deep} 100%)`,
+            }}
+          >
             <AnimatePresence mode="wait">
               <motion.div
                 key={current.id}
-                initial={reduced ? false : { opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={reduced ? undefined : { opacity: 0, y: -8 }}
-                transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                initial={reduced ? false : 'hidden'}
+                animate="show"
+                exit={reduced ? undefined : { opacity: 0, y: -8, transition: { duration: 0.16 } }}
+                variants={{
+                  hidden: {},
+                  show: { transition: { staggerChildren: reduced ? 0 : 0.045 } },
+                }}
                 aria-live="polite"
                 aria-atomic="true"
               >
-                <p className="font-mono text-[11px] text-[#D4AF6A] uppercase tracking-[0.18em] font-semibold">
+                <motion.p
+                  variants={{
+                    hidden: { opacity: 0, y: 10 },
+                    show: { opacity: 1, y: 0, transition: { duration: 0.45, ease: [0.16, 1, 0.3, 1] } },
+                  }}
+                  className="font-mono text-xs uppercase tracking-[0.16em] font-semibold transition-colors duration-500"
+                  style={{ color: palette[1] }}
+                >
                   {current.categoryLabel}
-                </p>
-                <h3 id="studio-viewer-title" aria-live="polite" className="mt-2.5 font-display text-2xl sm:text-3xl font-semibold tracking-tight leading-tight">
+                </motion.p>
+                <motion.h3
+                  id="studio-viewer-title"
+                  aria-live="polite"
+                  variants={{
+                    hidden: { clipPath: 'inset(0% 0% 100% 0%)', y: 18 },
+                    show: { clipPath: 'inset(-8% 0% -12% 0%)', y: 0, transition: { duration: 0.56, ease: [0.16, 1, 0.3, 1] } },
+                  }}
+                  className="mt-2.5 font-display text-2xl sm:text-3xl font-semibold tracking-tight leading-tight"
+                >
                   {current.name}
-                </h3>
+                </motion.h3>
 
                 {/* Craft Tags + Palette Specimens */}
-                <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
+                <motion.div
+                  variants={{
+                    hidden: { opacity: 0, y: 10 },
+                    show: { opacity: 1, y: 0, transition: { duration: 0.45, ease: [0.16, 1, 0.3, 1] } },
+                  }}
+                  className="mt-3.5 flex flex-wrap items-center gap-1.5"
+                >
                   {(websites
                     ? ['Custom Code', 'Responsive Layout', 'Interactive UI']
                     : current.video
@@ -222,19 +303,27 @@ export function ProjectViewer({ projects, selected, close, discuss }: ProjectVie
                   ).map(tag => (
                     <span
                       key={tag}
-                      className="px-2.5 py-1 rounded-md border border-white/12 bg-white/[0.04] font-mono text-[10px] uppercase tracking-wider text-white/70"
+                      className="px-2.5 py-1 rounded-md border font-mono text-[11px] uppercase tracking-wider text-white/90 transition-colors duration-500"
+                      style={{
+                        borderColor: `${palette[0]}45`,
+                        backgroundColor: `${palette[0]}18`,
+                      }}
                     >
                       {tag}
                     </span>
                   ))}
-                  {websites && (
-                    <span className="inline-flex items-center gap-1 ml-1 px-2 py-1 rounded-md border border-white/12 bg-white/[0.03]" title="Signature palette">
+                  {(websites || current.category === 'images') && (
+                    <span
+                      className="inline-flex items-center gap-1 ml-1 px-2 py-1 rounded-md border bg-white/[0.03]"
+                      style={{ borderColor: `${palette[0]}35` }}
+                      title="Signature palette"
+                    >
                       {palette.map(hex => (
                         <span key={hex} className="w-2.5 h-2.5 rounded-full border border-white/25" style={{ backgroundColor: hex }} />
                       ))}
                     </span>
                   )}
-                </div>
+                </motion.div>
 
                 {websites ? (
                   <dl id="studio-viewer-description" className="mt-5 grid gap-4 border-t border-white/10 pt-4">
@@ -243,16 +332,29 @@ export function ProjectViewer({ projects, selected, close, discuss }: ProjectVie
                       ['Our Approach', current.approach],
                       ['Outcome & Build', current.description],
                     ].map(([title, text]) => text && (
-                      <div key={title}>
-                        <dt className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#D4AF6A]">{title}</dt>
-                        <dd className="mt-1 text-sm leading-relaxed text-white/80">{text}</dd>
-                      </div>
+                      <motion.div
+                        key={title}
+                        variants={{
+                          hidden: { opacity: 0, y: 12 },
+                          show: { opacity: 1, y: 0, transition: { duration: 0.48, ease: [0.16, 1, 0.3, 1] } },
+                        }}
+                      >
+                        <dt className="font-mono text-[11px] font-semibold uppercase tracking-[0.15em] text-[#D4AF6A]">{title}</dt>
+                        <dd className="mt-1 text-sm leading-relaxed text-white/90">{text}</dd>
+                      </motion.div>
                     ))}
                   </dl>
                 ) : (
-                  <p id="studio-viewer-description" className="mt-4 border-t border-white/10 pt-4 text-sm leading-relaxed text-white/75">
+                  <motion.p
+                    id="studio-viewer-description"
+                    variants={{
+                      hidden: { opacity: 0, y: 12 },
+                      show: { opacity: 1, y: 0, transition: { duration: 0.48, ease: [0.16, 1, 0.3, 1] } },
+                    }}
+                    className="mt-4 border-t border-white/10 pt-4 text-sm leading-relaxed text-white/88"
+                  >
                     {current.description}
-                  </p>
+                  </motion.p>
                 )}
               </motion.div>
             </AnimatePresence>

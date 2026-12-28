@@ -1,8 +1,7 @@
 import { motionReduced, useStudioMotion, toggleMotion, systemReduced } from '../utils/motion'
-import { Links } from '../help/Reach'
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Pause, Play, X, ArrowUpRight, Gift, MessageCircle } from 'lucide-react';
+import { Pause, Play, X, ArrowUpRight, Gift } from 'lucide-react';
 import { FabriLogo } from './FabriLogo';
 import { RollingText } from './LandoMotion';
 import { MagneticPull } from './NoomoMotion';
@@ -47,24 +46,32 @@ export const Navbar: React.FC<NavbarProps> = ({
   }, []);
 
   useEffect(() => {
+    const processEl = document.getElementById('process');
+    let top = Infinity, bottom = -Infinity;
+    let scrolled = false, over = false;
     const checkSection = () => {
-      setScrolled(window.scrollY > 40);
-      const processEl = document.getElementById('process');
-      if (!processEl) {
-        setOverProcess(false);
-        return;
-      }
-      const rect = processEl.getBoundingClientRect();
-      // Active over the dark train/landscape portion of Process; switch back to dark ink before the bright cloud outro reaches the navbar
-      setOverProcess(rect.top <= 48 && rect.bottom >= Math.max(window.innerHeight * 0.55, 220));
+      const y = window.scrollY;
+      const nextOver = y >= top && y <= bottom;
+      if (over !== nextOver) setOverProcess(over = nextOver);
+      if (scrolled !== (y > 40)) setScrolled(scrolled = y > 40);
     };
-
-    checkSection();
+    const measure = () => {
+      if (!processEl) return;
+      const rect = processEl.getBoundingClientRect();
+      top = window.scrollY + rect.top - 48;
+      bottom = window.scrollY + rect.bottom - Math.max(window.innerHeight * .55, 220);
+      checkSection();
+    };
+    const sizes = new ResizeObserver(measure);
+    sizes.observe(document.body);
+    if (processEl) sizes.observe(processEl);
+    measure();
     window.addEventListener('scroll', checkSection, { passive: true });
-    window.addEventListener('resize', checkSection, { passive: true });
+    window.addEventListener('resize', measure, { passive: true });
     return () => {
       window.removeEventListener('scroll', checkSection);
-      window.removeEventListener('resize', checkSection);
+      window.removeEventListener('resize', measure);
+      sizes.disconnect();
     };
   }, []);
 
@@ -118,7 +125,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           className="studio-motion">
           {reduced ? <Play size={14} /> : <Pause size={14} />}
         </button>}
-      <header data-menu-open={menuOpen || undefined}
+      <header data-light-ink={useLightNav || undefined} data-scrolled={scrolled || undefined} data-menu-open={menuOpen || undefined}
         className={`fixed top-0 left-0 right-0 z-50 transition-[background-color,border-color,box-shadow] duration-500 pb-3.5 pt-[calc(0.875rem+env(safe-area-inset-top))] px-4 max-[399px]:px-3 max-[359px]:!px-2 sm:px-6 md:px-12 flex justify-between items-center ${
           scrolled && !overProcess && !menuOpen
             ? isDarkMode
@@ -160,14 +167,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Right: "Let's Talk →" + Three-Strip Menu Button */}
         <div className="flex items-center gap-1 sm:gap-3">
-          {onOpenAssistant && (
-            <button type="button" aria-label="Open The Fabri Assistant" title="The Fabri Assistant"
-              onClick={() => { setMenuOpen(false); onOpenAssistant(); }}
-              className={`md:hidden inline-flex items-center justify-center w-11 h-11 rounded-full ${useLightNav ? 'text-white' : 'text-[#7B1427]'}`}>
-              <MessageCircle size={19} aria-hidden="true" />
-            </button>
-          )}
-          <a href="/gifts/" data-card-sound="true" aria-label="The Fabri Gifts" className={`inline-flex items-center justify-center gap-1.5 min-w-10 min-h-10 sm:px-3 text-[13px] font-medium rounded-full transition-colors ${useLightNav ? 'text-white hover:bg-white/10' : 'text-[#7B1427] hover:bg-black/5'}`}>
+          <a href="/gifts/" data-card-sound="true" aria-label="The Fabri Gifts" className={`inline-flex items-center justify-center gap-1.5 min-w-11 min-h-11 sm:px-3 text-[13px] font-medium rounded-full transition-colors ${useLightNav ? 'text-white hover:bg-white/10' : 'text-[#7B1427] hover:bg-black/5'}`}>
             <Gift size={17} strokeWidth={1.8} /><span className="hidden sm:inline">Gifts</span>
           </a>
           <button
@@ -176,7 +176,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             aria-label={ambientOn ? 'Mute studio hover audio' : 'Enable studio hover audio'}
             aria-pressed={ambientOn}
             title={ambientOn ? 'Sound: On' : 'Sound: Off'}
-            className={`inline-flex items-center justify-center gap-[2.5px] w-10 h-10 rounded-full transition-colors ${
+            className={`inline-flex items-center justify-center gap-[2.5px] w-11 h-11 rounded-full transition-colors ${
               useLightNav ? 'text-white/80 hover:bg-white/10 hover:text-white' : 'text-[#111111]/75 hover:bg-black/5 hover:text-[#111111]'
             }`}
           >
@@ -190,7 +190,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     ? { duration: 0.85, delay: bar * 0.16, repeat: Infinity, ease: 'easeInOut' }
                     : { duration: 0.2 }
                 }
-                className={`w-[2px] h-3.5 rounded-full origin-bottom ${
+                className={`w-[2px] h-3.5 rounded-full origin-bottom will-change-transform ${
                   ambientOn
                     ? useLightNav ? 'bg-[#D4AF6A]' : 'bg-[#7B1427]'
                     : 'bg-current opacity-55'
@@ -204,27 +204,22 @@ export const Navbar: React.FC<NavbarProps> = ({
               whileHover={{ scale: 1.04 }}
               whileTap={{ scale: 0.96 }}
               transition={{ type: 'spring', stiffness: 420, damping: 24 }}
-              className={`group relative overflow-hidden inline-flex items-center gap-2 text-[12px] sm:text-[13px] font-medium rounded-full px-3 py-3 sm:px-5 sm:py-2.5 transition-colors duration-300 shadow-sm ${
+              className={`group relative overflow-hidden inline-flex items-center min-h-[44px] gap-2 text-[12px] sm:text-[13px] font-medium rounded-full px-3 py-2.5 sm:px-5 transition-colors duration-300 shadow-sm ${
                 useLightNav
                   ? 'bg-white hover:bg-cream-100 text-[#111111] shadow-white/10'
                   : 'bg-[#111111] hover:bg-black text-white shadow-black/15'
               }`}
             >
-              {/* Animated kinetic sheen */}
+              {/* Restrained periodic sheen */}
               <motion.span
                 aria-hidden="true"
-                className={`pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent ${
+                className={`pointer-events-none absolute inset-0 will-change-transform -translate-x-full bg-gradient-to-r from-transparent ${
                   useLightNav ? 'via-black/10' : 'via-white/20'
                 } to-transparent`}
                 animate={reduced ? { opacity: 0 } : { opacity: 1, x: ['-120%', '220%'] }}
-                transition={{ duration: 3.2, repeat: Infinity, repeatDelay: 2.2, ease: 'easeInOut' }}
+                transition={{ duration: 3.4, repeat: Infinity, repeatDelay: 4.5, ease: 'easeInOut' }}
               />
               <span className="relative flex h-1.5 w-1.5 items-center justify-center">
-                <span
-                  className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${
-                    useLightNav ? 'bg-[#7B1427]' : 'bg-[#D92638]'
-                  }`}
-                />
                 <span
                   className={`relative inline-flex h-1.5 w-1.5 rounded-full ${
                     useLightNav ? 'bg-[#7B1427]' : 'bg-[#D92638]'
@@ -234,13 +229,9 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span className="relative">
                 <RollingText text="Let's Talk" />
               </span>
-              <motion.span
-                className="relative font-sans text-xs sm:text-sm inline-block"
-                animate={reduced ? { x: 0 } : { x: [0, 3, 0] }}
-                transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
-              >
+              <span className="relative font-sans text-xs sm:text-sm inline-block transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1 group-focus-visible:translate-x-1">
                 →
-              </motion.span>
+              </span>
             </motion.button>
           </MagneticPull>
 
@@ -248,7 +239,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <MagneticPull strength={0.3}>
             <button
               onClick={() => setMenuOpen(prev => !prev)}
-              className={`group w-11 h-11 sm:w-10 sm:h-10 rounded-full transition-all duration-300 flex items-center justify-center border ${
+              className={`group w-11 h-11 lg:w-10 lg:h-10 rounded-full transition-all duration-300 flex items-center justify-center border ${
                 useLightNav
                   ? 'text-white border-white/20 bg-white/10 hover:bg-white/20'
                   : 'text-[#111111] border-black/10 bg-black/5 hover:bg-black/10'
@@ -291,9 +282,9 @@ export const Navbar: React.FC<NavbarProps> = ({
             ref={drawer}
             id="studio-navigation"
             aria-label="Main navigation"
-            initial={{ clipPath: 'inset(0 0 100% 0)', opacity: 0.7 }}
-            animate={{ clipPath: 'inset(0 0 0% 0)', opacity: 1 }}
-            exit={{ clipPath: 'inset(0 0 100% 0)', opacity: 0.7 }}
+            initial={{ clipPath: 'inset(1% 3% 94% 90% round 40px)', opacity: 0.9 }}
+            animate={{ clipPath: 'inset(0% 0% 0% 0% round 0px)', opacity: 1 }}
+            exit={{ clipPath: 'inset(1% 3% 94% 90% round 40px)', opacity: 0.9 }}
             transition={{ duration: reduced ? 0 : 0.5, ease: [0.76, 0, 0.24, 1] }}
             className={`fixed inset-0 z-[45] overflow-y-auto overscroll-contain backdrop-blur-2xl flex flex-col justify-between pt-28 pb-12 px-6 md:px-12 transition-colors duration-500 ${
               isDarkMode ? 'bg-[#0B0B0D]/95 text-white' : 'bg-white/95 text-[#111111]'
@@ -315,9 +306,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                     aria-current={item.href === activeHref ? 'location' : undefined}
                     onFocus={() => setHoveredNav(idx)}
                     onBlur={() => setHoveredNav(null)}
-                    initial={reduced ? false : { opacity: 0, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: reduced ? 0 : 0.36, delay: reduced ? 0 : 0.04 + idx * 0.035, ease: [0.16, 1, 0.3, 1] }}
+                    initial={reduced ? false : { clipPath: "inset(100% 0 0 0)", y: 24 }}
+                    animate={{ clipPath: "inset(-6px -6px -6px -6px)", y: 0 }}
+                    transition={{ duration: reduced ? 0 : 0.36, delay: reduced ? 0 : 0.16 + idx * 0.033, ease: [0.16, 1, 0.3, 1] }}
                     onMouseEnter={() => setHoveredNav(idx)}
                     onClick={(e) => {
                       if (item.href === '#contact') {
@@ -342,8 +333,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               <div className="nav-stage">
                 <AnimatePresence initial={false}>
                   <motion.div className="nav-frame" key={preview.href}
-                    initial={reduced ? false : { opacity: 0, scale: 1.055 }}
-                    animate={{ opacity: 1, scale: 1 }}
+                    initial={reduced ? false : { clipPath: "inset(0 0 100% 0)", scale: 1.12 }}
+                    animate={{ clipPath: "inset(0 0 0% 0)", scale: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{duration: reduced ? 0 : .36, ease:[.22,1,.36,1]}}>
                     <img className="nav-halo" src={`/studio/${preview.image}`} alt="" />
@@ -365,10 +356,10 @@ export const Navbar: React.FC<NavbarProps> = ({
               transition={{ duration: reduced ? 0 : 0.4, delay: reduced ? 0 : 0.24, ease: [0.16, 1, 0.3, 1] }}
               className="nav-bottom w-full mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-4"
             >
-              <p className={`text-xs ${isDarkMode ? 'text-white/50' : 'text-ink-500'}`}>
-                Ordinary Ideas. Extraordinary Experiences.
+              <p className={`text-xs ${isDarkMode ? 'text-white/75' : 'text-ink-500'}`}>
+                <a className="underline underline-offset-4" href="#callback" onClick={()=>setMenuOpen(false)}>Request a callback or WhatsApp reply ↗</a>
               </p>
-              <Links/>
+              <a href="/support/" className="inline-flex items-center min-h-11 text-[13px] hover:underline underline-offset-4">Help</a>
               <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                 {onOpenAssistant && (
                   <button

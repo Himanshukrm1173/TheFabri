@@ -38,7 +38,14 @@ export const ServicesTicker: React.FC<ServicesTickerProps> = ({ isDarkMode, onSe
   // Scroll-velocity-reactive marquee physics
   const { scrollY } = useScroll();
   const scrollVelocity = useVelocity(scrollY);
-  const smoothVel = useSpring(scrollVelocity, { damping: 50, stiffness: 300 });
+  // A distant marquee should not invalidate its transform on every swipe.
+  const activeVelocity = useMotionValue(0);
+  React.useEffect(() => {
+    if (!visible || useStaticList) return;
+    activeVelocity.set(scrollVelocity.get());
+    return scrollVelocity.on('change', value => activeVelocity.set(value));
+  }, [activeVelocity, scrollVelocity, visible, useStaticList]);
+  const smoothVel = useSpring(activeVelocity, { damping: 50, stiffness: 300 });
   const skewX = useTransform(smoothVel, [-2500, 2500], [-6, 6]);
   const baseX = useMotionValue(0);
 

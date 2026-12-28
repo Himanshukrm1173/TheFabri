@@ -1,3 +1,5 @@
+import { trainFrames } from '../utils/trainFrames'
+import { trainTime, easeFrame } from '../utils/trainMotion'
 import { useStudioMotion } from '../utils/motion'
 import { animateWhileVisible } from '../utils/visibleAnimation';
 import React, { useEffect, useRef, useState } from 'react';
@@ -9,10 +11,8 @@ interface ProcessProps {
   isDarkMode: boolean;
 }
 
-const VIDEO_1080P =
-  'https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/e02bb27f-80d8-445f-a03e-1b609dac4261.mp4';
-const VIDEO_720P =
-  'https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/e8eb434f-d097-4b1b-b9e6-c8b46fa43040.mp4';
+const VIDEO_1080P = '/studio/train-1080.mp4';
+const VIDEO_720P = '/studio/train-720.mp4';
 const POSTER_URL =
   'https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/5e018553-cb8a-420a-819f-fcdfa08e5df0.jpg';
 
@@ -105,11 +105,13 @@ const CLOUD_FRAG = /* glsl */ `
 export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
   const trackRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLCanvasElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const cloudCanvasRef = useRef<HTMLCanvasElement>(null);
   const isDarkRef = useRef(isDarkMode);
   const [videoSrc, setVideoSrc] = useState<string>();
 
+  const frames = videoSrc === "frames";
   useEffect(() => {
     isDarkRef.current = isDarkMode;
   }, [isDarkMode]);
@@ -138,13 +140,26 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
   useEffect(() => {
     const conn = (navigator as unknown as { connection?: { saveData?: boolean } }).connection;
     if (!trackRef.current || reduced) return;
+    // The square crop retains everything visible through portrait object-cover.
+    // Each frame decodes independently, including during reverse seeks.
+    const portrait = window.matchMedia('(orientation: portrait) and (max-width: 900px)');
+    const narrow = window.matchMedia('(max-aspect-ratio: 3/5) and (max-width: 600px)');
+    const chooseSource = () => setVideoSrc(narrow.matches && !conn?.saveData && typeof createImageBitmap === 'function'
+      ? 'frames' : portrait.matches ? '/studio/train-portrait.mp4'
+      : window.innerWidth <= 900 || conn?.saveData ? VIDEO_720P : VIDEO_1080P);
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;
-      setVideoSrc(window.innerWidth <= 900 || conn?.saveData ? VIDEO_720P : VIDEO_1080P);
+      chooseSource();
+      narrow.addEventListener('change', chooseSource);
+      portrait.addEventListener('change', chooseSource);
       observer.disconnect();
-    }, { rootMargin: '100% 0px' });
+    }, { rootMargin: '180% 0px' });
     observer.observe(trackRef.current);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      narrow.removeEventListener('change', chooseSource);
+      portrait.removeEventListener('change', chooseSource);
+    };
   }, [reduced]);
 
   // Scroll-driven video scrubbing + real-time WebGL FBM Volumetric Clouds
@@ -155,21 +170,35 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
     const canvas = cloudCanvasRef.current;
     if (reduced || !videoSrc || !track || !content || !video || !canvas) return;
 
+    const sequence = frames && frameRef.current
+      ? trainFrames(frameRef.current, () => {
+          video.style.visibility = '';
+          setVideoSrc('/studio/train-portrait.mp4');
+        }, () => {
+          // The opaque frame now covers the full poster, including its filters.
+          video.style.visibility = 'hidden';
+        }) : undefined;
+
+    const residency = sequence && new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) sequence.draw(currentClipProgress);
+      else sequence.release();
+    }, {rootMargin:'180% 0px'});
+
     // Setup WebGL Cloud Renderer
-    const dpr = Math.min(window.devicePixelRatio || 1, 1);
-    let renderer: THREE.WebGLRenderer;
+    // Clouds are low-frequency detail. Keep the train and text at full resolution.
+    const dpr = Math.min(window.innerWidth < 768 ? .4 : .55, 850 / Math.max(1,window.innerWidth));
+    let renderer: THREE.WebGLRenderer | undefined;
     try {
       renderer = new THREE.WebGLRenderer({
         canvas,
+        depth: false,
         alpha: true,
         antialias: false,
         powerPreference: 'high-performance',
       });
-    } catch {
-      return;
-    }
-    renderer.setPixelRatio(dpr);
-    renderer.setSize(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight, false);
+    } catch { /* The train can still scrub without clouds. */ }
+    renderer?.setPixelRatio(dpr);
+    renderer?.setSize(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight, false);
 
     const cloudScene = new THREE.Scene();
     const cloudCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -188,32 +217,48 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
     });
     cloudScene.add(new THREE.Mesh(cloudGeo, cloudMat));
 
+    void renderer?.compileAsync(cloudScene, cloudCam).catch(() => {});
     const handleResize = () => {
       const w = canvas.clientWidth || window.innerWidth;
       const h = canvas.clientHeight || window.innerHeight;
-      renderer.setSize(w, h, false);
+      if (canvas.width !== Math.floor(w*dpr) || canvas.height !== Math.floor(h*dpr))
+        renderer?.setSize(w, h, false);
     };
     window.addEventListener('resize', handleResize);
 
     // Scrubbing state:
-    // As you scroll DOWN, scrub from clouds/high (0.85) -> down/forward along the train (0.0)
+    // As you scroll DOWN, scrub from clouds/high (0.78) -> down/forward along the train (0.0)
     // so the train visibly drives FORWARD when scrolling down and backward when scrolling up!
-    let targetClipProgress = 0.85;
-    let currentClipProgress = 0.85;
+    let targetClipProgress = 0.78;
+    let currentClipProgress = 0.78;
     let topCloudTarget = 1.0;
     let bottomCloudTarget = 0.0;
     let topCloudSmooth = 1.0;
     let bottomCloudSmooth = 0.0;
     let prevNow = 0;
-    let slowFrames = 0;
-    let dprScaledDown = false;
+    let lastCloud = -Infinity;
+    let cloudVisible = true;
+    let layoutDirty = true;
+    const markDirty = () => { layoutDirty = true; };
+    let trackTop = 0;
+    let contentHeight = 0;
+    const measure = () => {
+      trackTop = track.getBoundingClientRect().top + window.scrollY;
+      contentHeight = content.scrollHeight;
+      markDirty();
+    };
+    measure();
+    const sizeObserver = new ResizeObserver(measure);
+    sizeObserver.observe(track);
+    sizeObserver.observe(content);
+    sizeObserver.observe(document.body);
+    window.addEventListener('scroll', markDirty, {passive:true});
+    window.addEventListener('resize', markDirty);
 
     const computeScrollProgress = () => {
       const vh = window.innerHeight || 800;
-      const trackRect = track.getBoundingClientRect();
-      const contentHeight = content.scrollHeight;
       const end = Math.max(contentHeight, vh * 2);
-      const scrolled = Math.max(0, -trackRect.top);
+      const scrolled = Math.max(0, window.scrollY - trackTop);
       const p = Math.max(0, Math.min(1, scrolled / end));
 
       // Top cloud parts smoothly as you enter the section (p: 0 -> 0.28)
@@ -228,36 +273,33 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
     };
 
     const syncSeek = () => {
-      if (!video.duration || Number.isNaN(video.duration)) return;
-      const maxTime = Math.max(0, video.duration - 1 / 48);
-      const desiredTime = Math.max(0, Math.min(maxTime, currentClipProgress * maxTime));
-      if (!video.seeking && Math.abs(desiredTime - video.currentTime) > 1 / 60) {
-        video.currentTime = desiredTime;
-      }
+      if (!Number.isFinite(video.duration) || !video.duration || video.seeking) return;
+      const desiredTime = trainTime(currentClipProgress,video.duration);
+      if (Math.abs(desiredTime - video.currentTime) > 1 / 48) video.currentTime = desiredTime;
     };
 
     const tick = (now: number) => {
-      if (prevNow && !dprScaledDown) {
-        const dtMs = now - prevNow;
-        if (dtMs > 24 && dtMs < 150) {
-          slowFrames++;
-          if (slowFrames > 28) {
-            dprScaledDown = true;
-            renderer.setPixelRatio(0.75);
-          }
-        } else if (slowFrames > 0) {
-          slowFrames = 0;
-        }
-      }
+      const dt = prevNow ? now - prevNow : 1000/60;
       prevNow = now;
+      if (layoutDirty) {
+        layoutDirty = false;
+        computeScrollProgress();
+      }
+      currentClipProgress = easeFrame(currentClipProgress,targetClipProgress,.12,dt);
+      if (sequence) sequence.draw(currentClipProgress);
+      else syncSeek();
 
-      computeScrollProgress();
-      currentClipProgress += (targetClipProgress - currentClipProgress) * 0.12;
-      syncSeek();
-
-      topCloudSmooth += (topCloudTarget - topCloudSmooth) * 0.09;
-      bottomCloudSmooth += (bottomCloudTarget - bottomCloudSmooth) * 0.09;
-
+      if (!renderer) return;
+      topCloudSmooth = easeFrame(topCloudSmooth,topCloudTarget,.09,dt);
+      bottomCloudSmooth = easeFrame(bottomCloudSmooth,bottomCloudTarget,.09,dt);
+      if (topCloudSmooth < .01 && bottomCloudSmooth < .01) {
+        if (cloudVisible) renderer.clear();
+        cloudVisible = false;
+        return;
+      }
+      if (cloudVisible && now-lastCloud < 1000/30-1) return;
+      cloudVisible = true;
+      lastCloud = now;
       cloudMat.uniforms.uTime.value = now * 0.001;
       cloudMat.uniforms.uTopCloud.value = topCloudSmooth;
       cloudMat.uniforms.uBottomCloud.value = bottomCloudSmooth;
@@ -271,17 +313,24 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
     };
 
     video.addEventListener('seeked', handleSeeked);
+    residency?.observe(track);
     const stop = animateWhileVisible(track, tick);
 
     return () => {
       stop();
+      residency?.disconnect();
+      sequence?.dispose();
+      video.style.visibility = '';
+      sizeObserver.disconnect();
+      window.removeEventListener('scroll',markDirty);
+      window.removeEventListener('resize',markDirty);
       window.removeEventListener('resize', handleResize);
       video.removeEventListener('seeked', handleSeeked);
       cloudGeo.dispose();
       cloudMat.dispose();
-      renderer.dispose();
+      renderer?.dispose();
     };
-  }, [videoSrc, reduced]);
+  }, [videoSrc, reduced, frames]);
 
   const renderPhase = (step: (typeof steps)[number], align: 'left' | 'right') => {
     const Icon = step.icon;
@@ -343,7 +392,11 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
         <div className="sticky top-0 h-screen w-full overflow-hidden z-0 pointer-events-none">
           <video
             ref={videoRef}
-            src={videoSrc}
+            src={frames ? undefined : videoSrc}
+            onError={() => {
+              if (videoSrc === '/studio/train-portrait.mp4') setVideoSrc(VIDEO_720P);
+            }}
+            style={{ transform: 'translateZ(0)' }}
             poster={POSTER_URL}
             muted
             playsInline
@@ -352,6 +405,11 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
               isDarkMode ? 'brightness-90 contrast-105' : 'brightness-100'
             }`}
           />
+          {frames && <canvas ref={frameRef} width={432} height={720} aria-hidden="true"
+            style={{visibility:'hidden'}}
+            className={`absolute inset-0 w-full h-full object-cover transition-[filter] duration-700 ${
+              isDarkMode ? 'brightness-90 contrast-105' : 'brightness-100'
+            }`} />}
           <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/20 to-black/50 pointer-events-none" />
 
           {/* Real-time WebGL FBM Volumetric Clouds (billows at start & end, black in Dark Mode, white/cream in Bright Mode) */}
@@ -365,7 +423,7 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
         {/* Scrolling Editorial Content Layer */}
         <div
           ref={contentRef}
-          className="relative z-10 -mt-[35vh] pb-[8vh] px-5 sm:px-8 md:px-12 max-w-[1280px] mx-auto"
+          className="process-copy relative z-10 -mt-[35vh] pb-[8vh] px-5 sm:px-8 md:px-12 max-w-[1280px] mx-auto"
         >
           {/* Intro Block: Centered on the Vertical Axis */}
           <div className="flex flex-col items-center text-center pt-[22vh] mb-[26vh] sm:mb-[32vh]">

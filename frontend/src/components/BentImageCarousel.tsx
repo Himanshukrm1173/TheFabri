@@ -130,7 +130,7 @@ export const BentImageCarousel: React.FC<BentImageCarouselProps> = ({
       return;
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.35));
     renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
     canvas.style.cssText = 'width:100%;height:100%;display:block;pointer-events:none';
     host.appendChild(canvas);
@@ -203,7 +203,7 @@ export const BentImageCarousel: React.FC<BentImageCarouselProps> = ({
 
     let width = host.clientWidth;
     let height = host.clientHeight;
-    let visible = true;
+    let visible = false;
     let rafId = 0;
 
     const layout = () => {
@@ -249,18 +249,21 @@ export const BentImageCarousel: React.FC<BentImageCarouselProps> = ({
       }
     };
 
-    const renderFrame = () => {
+    let lastDraw = 0;
+    const renderFrame = (now:number) => {
       rafId = 0;
       if (!visible || gl.isContextLost()) return;
 
       const s = engineRef.current;
+      const frames = lastDraw ? Math.min(3,(now-lastDraw)*.06) : 1;
+      lastDraw = now;
       if (!s.dragging && s.loopPx > 0) {
         if (Math.abs(s.velocityPx) > 0.1) {
-          s.offsetPx += s.velocityPx;
-          s.velocityPx *= 0.95;
+          s.offsetPx += s.velocityPx * frames;
+          s.velocityPx *= 0.95 ** frames;
         } else {
           s.velocityPx = 0;
-          s.offsetPx -= MARQUEE_SPEED;
+          s.offsetPx -= MARQUEE_SPEED * frames;
         }
       }
 
@@ -297,6 +300,7 @@ export const BentImageCarousel: React.FC<BentImageCarouselProps> = ({
     const ro = new ResizeObserver(() => layout());
     const io = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
+      lastDraw = 0;
       if (visible && !rafId) rafId = requestAnimationFrame(renderFrame);
       else if (!visible && rafId) {
         cancelAnimationFrame(rafId);
@@ -307,7 +311,6 @@ export const BentImageCarousel: React.FC<BentImageCarouselProps> = ({
     ro.observe(host);
     io.observe(host);
     layout();
-    rafId = requestAnimationFrame(renderFrame);
 
     return () => {
       cancelAnimationFrame(rafId);

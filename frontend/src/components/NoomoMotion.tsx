@@ -1,5 +1,6 @@
+import { useSectionProgress } from '../utils/sectionProgress'
 import { useStudioMotion, motionReduced } from '../utils/motion'
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { motion, MotionValue, useMotionValue, useSpring, useScroll, useTransform, useVelocity } from 'framer-motion';
 
 interface MagneticPullProps {
@@ -113,10 +114,41 @@ export const ScrollDepthLayer: React.FC<ScrollDepthLayerProps> = ({
   className = '',
 }) => {
   const ref = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ['start end', 'end start'],
-  });
+  const scrollYProgress = useMotionValue(0);
+  useEffect(() => {
+    const node = ref.current!;
+    let top = 0, height = 0;
+    // Cache the untransformed layout, so parallax never measures its own spring.
+    const update = () => {
+      const viewport = window.innerHeight;
+      scrollYProgress.set(Math.max(0, Math.min(1,
+        (window.scrollY + viewport - top) / Math.max(1, viewport + height))));
+    };
+    const measure = () => {
+      top = 0;
+      for (let el: HTMLElement | null = node; el; el = el.offsetParent as HTMLElement | null)
+        top += el.offsetTop;
+      height = node.offsetHeight;
+      update();
+    };
+    const sizes = new ResizeObserver(measure);
+    const visibility = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        measure();
+        sizes.observe(node);
+        sizes.observe(document.body);
+        window.addEventListener('scroll', update, {passive:true});
+        window.addEventListener('resize', update);
+      } else detach();
+    }, {rootMargin:'60% 0px'});
+    function detach() {
+      sizes.disconnect();
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    }
+    visibility.observe(node);
+    return () => { visibility.disconnect(); detach(); };
+  }, [scrollYProgress]);
   const rawY = useTransform(scrollYProgress, [0, 1], [offset, -offset]);
   const y = useSpring(rawY, { stiffness: 120, damping: 24, mass: 0.5 });
 
@@ -156,10 +188,7 @@ interface ScrollWordRevealProps {
 export const ScrollWordReveal: React.FC<ScrollWordRevealProps> = ({ text, className = '' }) => {
   const container = useRef<HTMLParagraphElement>(null);
   const reduced = useStudioMotion();
-  const { scrollYProgress } = useScroll({
-    target: container,
-    offset: ['start 88%', 'end 52%'],
-  });
+  const scrollYProgress = useSectionProgress(container, .88, .52);
   const smooth = useSpring(scrollYProgress, { stiffness: 140, damping: 26, mass: 0.5 });
 
   if (reduced) {
@@ -197,11 +226,25 @@ export const VelocitySkew: React.FC<VelocitySkewProps> = ({
   const reduced = useStudioMotion();
   const { scrollY } = useScroll();
   const scrollVelocity = useVelocity(scrollY);
-  const rawSkew = useTransform(scrollVelocity, [-1600, 1600], [-maxSkew, maxSkew]);
+  const ref = useRef<HTMLDivElement>(null);
+  const visibleVelocity = useMotionValue(0);
+  useEffect(() => {
+    let unsubscribe: (() => void) | undefined;
+    const observer = new IntersectionObserver(([entry]) => {
+      unsubscribe?.();
+      if (entry.isIntersecting && !reduced) {
+        visibleVelocity.set(scrollVelocity.get());
+        unsubscribe = scrollVelocity.on('change', value => visibleVelocity.set(value));
+      } else visibleVelocity.set(0);
+    }, {rootMargin:'45% 0px'});
+    observer.observe(ref.current!);
+    return () => { observer.disconnect(); unsubscribe?.(); };
+  }, [reduced, scrollVelocity, visibleVelocity]);
+  const rawSkew = useTransform(visibleVelocity, [-1600, 1600], [-maxSkew, maxSkew]);
   const skewY = useSpring(rawSkew, { stiffness: 180, damping: 24, mass: 0.45 });
 
   return (
-    <motion.div style={{ skewY: reduced ? 0 : skewY }} className={`will-change-transform ${className}`}>
+    <motion.div ref={ref} style={{ skewY: reduced ? 0 : skewY }} className={`will-change-transform ${className}`}>
       {children}
     </motion.div>
   );

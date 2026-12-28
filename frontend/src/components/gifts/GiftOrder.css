@@ -105,29 +105,25 @@
   .gift-order .go-summary b { font-size: 16px; }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .gift-order[open] .go-panel {
-    animation: gift-order-enter .42s cubic-bezier(.17,.85,.22,1);
-    transform-origin: 50% 74%;
-  }
-
-  @keyframes gift-order-enter {
-    from { opacity: 0; transform: perspective(1000px) translateY(28px) rotateX(11deg) rotateY(-4deg) scale(.92); }
-    60% { opacity: 1; }
-    to { transform: perspective(1000px) translateY(0) rotateX(0) rotateY(0) scale(1); }
-  }
-}
-
 .gift-order.go-dissolving .go-panel {
   animation: none;
   box-shadow: none;
 }
 
 .gift-order.go-dissolving::backdrop {
-  animation: gift-backdrop-away 1.1s ease-in-out forwards;
+  animation: gift-backdrop-away 3.25s ease-in-out forwards;
 }
 
 @keyframes gift-backdrop-away {
   0%, 30% { opacity: 1; }
   100% { opacity: 0; }
 }
+.gift-mood>div{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.gift-mood button{font-size:13px;border:1px solid #e8c68f70;border-radius:40px;padding:10px 14px;min-height:44px}
+.gift-mood button[aria-pressed=true]{background:#ffe2b0;color:#351221}
+.gift-mood p[data-tone]{padding:18px;border-radius:14px;text-align:center;font:italic 26px/1.2 Georgia,serif;color:white;background:linear-gradient(115deg,#551529,#a9506a)}
+.gift-mood p[data-tone=Playful]{background:linear-gradient(120deg,#523291,#994317);font:bold 22px system-ui}
+.gift-mood p[data-tone=Minimal]{background:#efe6d8;color:#251c20;font:18px system-ui}
+.gift-mood p[data-tone=Cinematic]{background:radial-gradient(ellipse,#43311f,#050505);letter-spacing:.1em}
+html:not([data-minimal-motion]) .gift-mood p[data-tone]{animation:mood-in .45s ease-out}
+@keyframes mood-in{from{opacity:0;transform:translateY(6px)}}

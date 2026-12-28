@@ -3,6 +3,7 @@ import { ServiceStudy } from './ServiceStudy'
 import { useStudioMotion } from '../utils/motion'
 import React, { useState } from 'react';
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
+import type { Project } from '../data/projects';
 import { servicesData } from '../data/services';
 import type { ServiceItem } from '../types';
 import { Monitor, Film, Images, Layout, Palette, Cpu, ArrowUpRight, Minus, Plus } from 'lucide-react';
@@ -11,7 +12,14 @@ import { ClipReveal } from './LandoMotion';
 import { CardOrnaments } from './CardDecor';
 import { LusionHoverSweep, MagneticPull, ScrollDepthLayer, ScrollWordReveal, VelocitySkew } from './NoomoMotion';
 
+const portfolioCategories: Partial<Record<string, Project['category']>> = {
+  'web-dev': 'websites',
+  'brand-film': 'videos',
+  'ai-images': 'images',
+};
+
 interface ServicesBentoProps {
+  onShowCategory: (category: Project['category']) => void;
   isDarkMode: boolean;
   onSelectService: (serviceTitle: string) => void;
 }
@@ -30,6 +38,8 @@ interface ServiceCardProps {
   index: number;
   isDarkMode: boolean;
   onSelect: () => void;
+  category?: Project['category'];
+  onShowCategory: ServicesBentoProps['onShowCategory'];
 }
 
 const ServiceCard: React.FC<ServiceCardProps> = ({
@@ -37,6 +47,8 @@ const ServiceCard: React.FC<ServiceCardProps> = ({
   index,
   isDarkMode,
   onSelect,
+  category,
+  onShowCategory,
 }) => {
   const reduced = useStudioMotion();
   const [expanded, setExpanded] = useState(false);
@@ -75,19 +87,32 @@ const ServiceCard: React.FC<ServiceCardProps> = ({
     mouseY.set(0);
   };
 
-  const accent = isDarkMode ? 'text-[#D4AF6A]' : 'text-[#7B1427]';
+  const accent = isDarkMode ? 'text-[#F2D28B]' : 'text-[#7B1427]';
   const border = isDarkMode ? 'border-white/15' : 'border-black/15';
-  const secondary = isDarkMode ? 'text-white/75' : 'text-ink-700';
+  const secondary = isDarkMode ? 'text-[#F2F0EA]' : 'text-[#1C1C22]';
   const ToggleIcon = expanded ? Minus : Plus;
+  const title = (
+    <>
+      <span
+        aria-hidden="true"
+        className={`shrink-0 font-mono text-base font-bold transition-all duration-300 ${
+          isHovered || reduced ? 'w-5 opacity-100 mr-1.5' : 'w-0 opacity-0 -translate-x-3'
+        } ${isDarkMode ? 'text-[#EF4053]' : 'text-[#7B1427]'}`}
+      >
+        →
+      </span>
+      {service.title}
+    </>
+  );
 
   return (
     <motion.article
       id={id}
       aria-labelledby={`${id}-title`}
-      initial={reduced ? false : { opacity: 0, y: 36, scale: 0.97 }}
-      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+      initial={reduced ? false : { y: 46, rotateX: 9, rotateZ: wide ? -1.25 : 1.25, scale: .955 }}
+      whileInView={{ y: 0, rotateX: 0, rotateZ: 0, scale: 1 }}
       viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: reduced ? 0 : 0.75, delay: reduced ? 0 : index * 0.08, ease: [0.16, 1, 0.3, 1] }}
+      transition={{ duration: reduced ? 0 : 0.75, delay: reduced ? 0 : index % 2 * .095, ease: [0.16, 1, 0.3, 1] }}
       onPointerMove={handlePointerMove}
       onPointerEnter={event => setIsHovered(!reduced && event.pointerType === 'mouse')}
       onPointerLeave={handlePointerLeave}
@@ -99,7 +124,7 @@ const ServiceCard: React.FC<ServiceCardProps> = ({
       <motion.div
         aria-hidden="true"
         style={{ x: shadowX, y: shadowY }}
-        className={`absolute -bottom-3 sm:-bottom-4 inset-x-6 sm:inset-x-8 h-8 sm:h-10 rounded-[28px] bg-black/40 dark:bg-black/95 blur-xl pointer-events-none transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+        className={`absolute -bottom-3 sm:-bottom-4 inset-x-6 sm:inset-x-8 h-8 sm:h-10 rounded-[28px] bg-black/40 dark:bg-black/95 blur-xl pointer-events-none transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
           isHovered ? 'opacity-85 blur-2xl scale-105' : 'opacity-20 blur-lg scale-95'
         }`}
       />
@@ -140,14 +165,14 @@ const ServiceCard: React.FC<ServiceCardProps> = ({
             </div>
             <span
               className={`font-mono text-xs font-bold tracking-wider ${
-                isDarkMode ? 'text-[#D4AF6A]' : 'text-[#7B1427]'
+                isDarkMode ? 'text-[#F2D28B]' : 'text-[#7B1427]'
               }`}
             >
               0{index + 1}
             </span>
             <span
-              className={`text-[11px] font-mono tracking-[0.16em] md:max-lg:tracking-[0.06em] uppercase font-semibold ${
-                isDarkMode ? 'text-white/55' : 'text-ink-500'
+              className={`text-xs font-mono tracking-[0.14em] md:max-lg:tracking-[0.06em] uppercase font-semibold ${
+                isDarkMode ? 'text-white' : 'text-[#1C1C22]'
               }`}
             >
               / {service.category}
@@ -155,26 +180,45 @@ const ServiceCard: React.FC<ServiceCardProps> = ({
             <ServiceStudy kind={service.iconName} />
           </div>
 
-          <div className="flex items-center overflow-hidden mb-3">
-            <span
-              aria-hidden="true"
-              className={`inline-block font-mono font-bold transition-all duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                isHovered ? 'w-5 opacity-100 translate-x-0 mr-1.5' : 'w-0 opacity-0 -translate-x-3 mr-0'
-              } ${isDarkMode ? 'text-[#D92638]' : 'text-[#7B1427]'}`}
-            >
-              →
-            </span>
-            <h3
-              id={`${id}-title`}
-              className={`text-2xl sm:text-[28px] font-display font-medium tracking-tight leading-tight transition-colors duration-300 ${
-                isDarkMode
-                  ? 'text-white group-hover:text-[#D92638]'
-                  : 'text-ink-900 group-hover:text-[#7B1427]'
-              }`}
-            >
-              {service.title}
-            </h3>
-          </div>
+          <h3
+            id={`${id}-title`}
+            className={`mb-3 text-2xl sm:text-[28px] font-display font-medium tracking-tight leading-tight transition-colors duration-300 ${
+              isDarkMode ? 'text-white group-hover:text-[#EF4053]' : 'text-ink-900 group-hover:text-[#7B1427]'
+            }`}
+          >
+            {category ? (
+              <a
+                href={`#work-${category}`}
+                className="service-destination"
+                onClick={event => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                  event.preventDefault();
+                  const hash = event.currentTarget.hash;
+                  if (location.hash !== hash) history.pushState(null, '', hash);
+                  onShowCategory(category);
+                }}
+              >
+                {title}
+              </a>
+            ) : (
+              <button
+                type="button"
+                className="service-destination"
+                aria-controls={`${id}-details`}
+                aria-expanded={expanded}
+                onClick={() => {
+                  setExpanded(true);
+                  const details = document.getElementById(`${id}-details`);
+                  requestAnimationFrame(() => {
+                    details?.focus({ preventScroll: true });
+                    details?.scrollIntoView({ block: 'start', behavior: reduced ? 'instant' : 'smooth' });
+                  });
+                }}
+              >
+                {title}
+              </button>
+            )}
+          </h3>
           <p className={`text-[15px] leading-relaxed max-w-xl mb-6 ${secondary}`}>
             {service.shortDesc}
           </p>
@@ -193,6 +237,9 @@ const ServiceCard: React.FC<ServiceCardProps> = ({
           </button>
           <motion.div
             id={`${id}-details`}
+            tabIndex={-1}
+            role="region"
+            aria-labelledby={`${id}-title`}
             aria-hidden={!expanded}
             initial={false}
             hidden={!!reduced && !expanded}
@@ -200,7 +247,7 @@ const ServiceCard: React.FC<ServiceCardProps> = ({
               ? { height: 'auto', opacity: 1, rotateX: 0 }
               : { height: 0, opacity: 0, rotateX: -12 }}
             transition={{ duration: reduced ? 0 : 0.32, ease: [0.22, 1, 0.36, 1] }}
-            className="overflow-hidden origin-top"
+            className="overflow-hidden origin-top scroll-mt-40 focus-visible:outline-offset-2"
           >
             <div className={`pt-2 pb-5 text-sm ${secondary}`}>
               {expanded && <ServiceMotion kind={service.iconName} />}
@@ -222,10 +269,9 @@ const ServiceCard: React.FC<ServiceCardProps> = ({
                   ))}
                 </dl>
               )}
-              <p className="mt-3 text-xs leading-relaxed">{service.timelines
+              <p className="mt-3 text-[13px] leading-relaxed">{service.timelines
                 ? 'Timelines start once we receive your advance and all required materials.'
                 : 'We’ll confirm the timeline when you enquire.'}</p>
-              <p className="mt-3 flex gap-4 text-sm underline underline-offset-4"><a tabIndex={expanded?0:-1} href="/faq/#timeline">Delivery FAQ</a><a tabIndex={expanded?0:-1} href="/terms/#refunds">Refunds</a></p>
               {service.note && <p className={`mt-4 pt-4 border-t leading-relaxed ${border}`}>{service.note}</p>}
             </div>
           </motion.div>
@@ -263,7 +309,7 @@ const ServiceCard: React.FC<ServiceCardProps> = ({
   );
 };
 
-export const ServicesBento: React.FC<ServicesBentoProps> = ({ isDarkMode, onSelectService }) => {
+export const ServicesBento: React.FC<ServicesBentoProps> = ({ isDarkMode, onSelectService, onShowCategory }) => {
   const reduced = useStudioMotion();
   const Reveal = reduced ? React.Fragment : ClipReveal;
 
@@ -271,13 +317,7 @@ export const ServicesBento: React.FC<ServicesBentoProps> = ({ isDarkMode, onSele
     <section id="services" className="py-14 px-5 md:py-24 md:px-12 transition-colors duration-700 bg-transparent">
       <div className="max-w-[1400px] mx-auto">
         {/* Section Header */}
-        <motion.div
-          initial={reduced ? false : { opacity: 0, y: 28 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.25 }}
-          transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
-          className="mb-14 sm:mb-16"
-        >
+        <div className="mb-14 sm:mb-16">
           <div className="max-w-3xl">
             <Reveal>
               <h2
@@ -287,11 +327,11 @@ export const ServicesBento: React.FC<ServicesBentoProps> = ({ isDarkMode, onSele
               >
                 What We{' '}
                 {reduced ? (
-                  <span className={`font-serif-italic font-bold ${isDarkMode ? 'text-[#D92638]' : 'text-[#7B1427]'}`}>Build.</span>
+                  <span className={`font-serif-italic font-bold text-[1.12em] ${isDarkMode ? 'text-[#EF4053]' : 'text-[#7B1427]'}`}>Build.</span>
                 ) : <KineticText
                   text="Build."
-                  className={`font-serif-italic font-bold transition-colors ${
-                    isDarkMode ? 'text-[#D92638]' : 'text-[#7B1427]'
+                  className={`font-serif-italic font-bold text-[1.12em] transition-colors ${
+                    isDarkMode ? 'text-[#EF4053]' : 'text-[#7B1427]'
                   }`}
                 />}
               </h2>
@@ -300,29 +340,34 @@ export const ServicesBento: React.FC<ServicesBentoProps> = ({ isDarkMode, onSele
             <ScrollWordReveal
               text="Custom websites, bold motion visuals, and automated systems designed around how your business grows."
               className={`text-base sm:text-lg font-normal leading-relaxed transition-colors ${
-                isDarkMode ? 'text-white/75' : 'text-ink-600'
+                isDarkMode ? 'text-[#F2F0EA]' : 'text-[#202026]'
               }`}
             />
           </div>
-        </motion.div>
+        </div>
 
         {/* Asymmetric Bento Grid with Lusion Multi-Plane Parallax */}
         <VelocitySkew maxSkew={0.9}>
           <div className="awwwards-grid grid grid-cols-1 md:grid-cols-5 xl:grid-cols-3 gap-6">
-            {servicesData.map((service, index) => (
-              <ScrollDepthLayer
-                key={service.id}
-                offset={reduced ? 0 : index % 2 === 0 ? 10 : -10}
-                className={index % 4 === 0 || index % 4 === 3 ? 'md:col-span-3 xl:col-span-2' : 'md:col-span-2 xl:col-span-1'}
-              >
-                <ServiceCard
-                  service={service}
-                  index={index}
-                  isDarkMode={isDarkMode}
-                  onSelect={() => onSelectService(service.title)}
-                />
-              </ScrollDepthLayer>
-            ))}
+            {servicesData.map((service, index) => {
+              const category = portfolioCategories[service.id];
+              return (
+                <ScrollDepthLayer
+                  key={service.id}
+                  offset={reduced ? 0 : index % 2 === 0 ? 10 : -10}
+                  className={index % 4 === 0 || index % 4 === 3 ? 'md:col-span-3 xl:col-span-2' : 'md:col-span-2 xl:col-span-1'}
+                >
+                  <ServiceCard
+                    service={service}
+                    index={index}
+                    isDarkMode={isDarkMode}
+                    category={category}
+                    onShowCategory={onShowCategory}
+                    onSelect={() => onSelectService(service.title)}
+                  />
+                </ScrollDepthLayer>
+              );
+            })}
           </div>
         </VelocitySkew>
       </div>

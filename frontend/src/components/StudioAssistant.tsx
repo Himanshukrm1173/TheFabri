@@ -1,6 +1,7 @@
+import {track} from '../utils/events'
 import { useStudioMotion } from '../utils/motion'
 import {summary as makeSummary} from '../help/summary'
-import { Links } from '../help/Reach'
+import { helpLinkFor } from '../help/chatLinks'
 import { useKnowledge, useChatReview } from '../utils/assistantKnowledge';
 import { whatsappLink } from '../data/contact';
 import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
@@ -10,6 +11,13 @@ import { FabriLogo } from './FabriLogo';
 import {
   answerQuestion, briefFromChat, greeting, loadConversation, prompts, saveConversation, type Message,
 } from '../utils/inHouseAI';
+
+function ReplyLink({ question }: { question?: Message }) {
+  if (question?.sender !== 'user') return null
+  const link = helpLinkFor(question.text, location.pathname.startsWith('/gifts'))
+  if (!link) return null
+  return <a className="block mt-2 underline underline-offset-2" href={link.href} target="_blank" rel="noopener">{link.label} ↗</a>
+}
 
 interface StudioAssistantProps {
   isOpen: boolean;
@@ -113,6 +121,7 @@ export const StudioAssistant: React.FC<StudioAssistantProps> = ({
     if (!prompt) setInput('');
     setResponding(true);
     composer.current?.focus({ preventScroll: true });
+    track('chat_question')
     const [answer] = await Promise.all([
       answerQuestion(text, messages, id + '-reply', controller.signal, entries),
       reduced ? null : new Promise(resolve => window.setTimeout(resolve, 320)),
@@ -238,7 +247,6 @@ export const StudioAssistant: React.FC<StudioAssistantProps> = ({
             </div>
           </div>
 
-          <div className="px-4 py-2"><Links gift={location.pathname.startsWith('/gifts')} separate/></div>
           <dialog ref={handoff} className="m-auto p-6 rounded-2xl w-[min(90vw,390px)] bg-[#20161b] text-white backdrop:bg-black/70" aria-label="Review WhatsApp message">
             <label>Review your WhatsApp message<textarea className="w-full p-3 my-4 rounded-lg bg-black/40" rows={6} value={summary} onChange={e=>setSummary(e.target.value)} maxLength={750}/></label>
             <div className="flex justify-between"><button onClick={()=>handoff.current?.close()}>Cancel</button>{summary.trim()&&<a className="underline" href={whatsappLink(summary.trim())} target="_blank" rel="noopener noreferrer">Open WhatsApp ↗</a>}</div>
@@ -311,6 +319,7 @@ export const StudioAssistant: React.FC<StudioAssistantProps> = ({
                   ) : (
                     msg.id === greeting.id ? entries?.greeting.answers[0] ?? msg.text : msg.text
                   )}
+                  {msg.sender === 'studio' && msg !== writing && <ReplyLink question={messages[index - 1]} />}
                 </div>
 
                 {msg !== writing && msg.action && (

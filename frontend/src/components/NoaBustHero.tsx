@@ -670,7 +670,7 @@ export const NoaBustHero: React.FC = () => {
     let disposed = false;
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.35);
 
     let renderer: THREE.WebGLRenderer;
     try {
@@ -839,6 +839,7 @@ export const NoaBustHero: React.FC = () => {
     let distortEnergy = 0;
 
     const handlePointer = (clientX: number, clientY: number, isTouch = false) => {
+      if (window.scrollY > window.innerHeight * 1.15) return;
       const rect = container.getBoundingClientRect();
       const nx = ((clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1;
       const ny = -((clientY - rect.top) / Math.max(rect.height, 1)) * 2 + 1;

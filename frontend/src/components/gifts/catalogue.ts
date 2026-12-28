@@ -45,3 +45,9 @@ export const websites: GiftPackage[] = [
   { id: 'proposal-site', icon: Heart, ...packages['proposal-site'] },
   { id: 'custom-site', icon: Globe, ...packages['custom-site'] },
 ]
+
+// Use the original Blender renders for the two selected previews.
+export function occasionPreview(id: Occasion['id']) {
+  const format = id === 'birthday' || id === 'proposal' ? 'png' : 'webp'
+  return `/assets/gifts/${id}.${format}`
+}

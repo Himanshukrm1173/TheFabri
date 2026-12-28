@@ -4,7 +4,7 @@ import { lazy, Suspense, useRef, useState } from 'react'
 import { motion, useInView } from 'framer-motion'
 import { ArrowUpRight, Film, Gift, Globe, Sparkles } from 'lucide-react'
 import prices from '../../../../backend/src/gift-prices.json'
-import { CardOrnaments } from '../CardDecor'
+import { CardOrnaments, moveRim } from '../CardDecor'
 import { KineticText } from '../KineticText'
 import { ClipReveal, RollingText } from '../LandoMotion'
 import { LusionHoverSweep, MagneticPull } from '../NoomoMotion'
@@ -24,12 +24,11 @@ export function GiftPromo({ isDarkMode = true }: { isDarkMode?: boolean }) {
   const visible = useInView(promo, { once: true, amount: .15 })
   const reduced = !!useStudioMotion()
   const [hovered, setHovered] = useState(false)
-  const [pointerPos, setPointerPos] = useState<{ x: number; y: number } | undefined>(undefined)
 
   const handlePointerMove = (e: React.MouseEvent<HTMLElement>) => {
     if (reduced) return
     const rect = e.currentTarget.getBoundingClientRect()
-    setPointerPos({ x: e.clientX - rect.left, y: e.clientY - rect.top })
+    moveRim(e.currentTarget, e.clientX - rect.left, e.clientY - rect.top)
   }
 
   const space = <div className="fg-stage" aria-hidden="true" />
@@ -48,7 +47,7 @@ export function GiftPromo({ isDarkMode = true }: { isDarkMode?: boolean }) {
         isDarkMode={isDarkMode}
         isHovered={hovered}
         accent={isDarkMode ? 'gold' : 'crimson'}
-        pointerPos={pointerPos}
+        trackPointer={!reduced}
       />
 
       <div className="fg-hero fg-wrap">

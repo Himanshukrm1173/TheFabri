@@ -13,10 +13,10 @@
 
   .dark {
     --bg-primary: #0B0B0D;
-    --text-primary: #F4F3EF;
-    --accent-red: #D92638;
-    --dot-red: #D92638;
-    --accent-gold: #D4AF6A;
+    --text-primary: #F8F7F4;
+    --accent-red: #EF4053;
+    --dot-red: #EF4053;
+    --accent-gold: #F2D28B;
   }
 
   * {
@@ -96,8 +96,9 @@
 @layer utilities {
   .font-serif-italic,
   .font-serif {
-    font-family: 'Instrument Serif', Georgia, serif;
+    font-family: 'Cormorant Garamond', Georgia, serif;
     font-style: italic;
+    font-weight: 700;
   }
 
   .font-mono {
@@ -107,9 +108,34 @@
 
   .font-display,
   h1,
-  h2 {
+  h2,
+  h3 {
     font-family: 'Bricolage Grotesque', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+    font-weight: 600;
     font-optical-sizing: auto;
+  }
+
+  :is(.font-display, h1, h2, h3) :is(span, em, strong):not(.font-mono) {
+    font-family: inherit;
+  }
+
+  :is(h1, h2) :is(em, .font-serif-italic) {
+    font-family: 'Cormorant Garamond', Georgia, serif !important;
+    font-style: italic !important;
+    font-weight: 700 !important;
+    -webkit-text-stroke: 0.028em currentColor;
+    paint-order: stroke fill;
+    font-size: 1.14em;
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+
+  :is(h1, h2) :is(em, .font-serif-italic) span {
+    font-family: 'Cormorant Garamond', Georgia, serif !important;
+    font-style: italic !important;
+    font-weight: 700 !important;
+    -webkit-text-stroke: 0.028em currentColor;
+    paint-order: stroke fill;
   }
 
   /* Clear Crystal Liquid Glass Material System + 3D Front Popup */
@@ -259,7 +285,7 @@
 
   /* Awwwards sibling spotlight focus: dim resting cards subtly while one is active */
   @media (hover: hover) {
-    .awwwards-grid:has(.awwwards-card:hover) .awwwards-card:not(:hover) {
+    .awwwards-grid:has(.awwwards-card:hover) a.awwwards-card:not(:hover) {
       opacity: 0.64;
       transform: scale(0.985);
       filter: saturate(0.85);
@@ -267,6 +293,21 @@
     .awwwards-card {
       transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.45s ease, filter 0.45s ease;
     }
+  }
+
+  /* Framer Motion already eases these entrances and tilts. A CSS transition
+     on each new transform would make the cards trail every frame. */
+  .awwwards-card:is(article, div) {
+    transition: scale .45s ease, filter .45s ease;
+  }
+  @media (hover: hover) {
+    .awwwards-grid:has(.awwwards-card:hover) .awwwards-card:is(article, div):not(:hover) {
+      scale: .985;
+      filter: saturate(.85) opacity(.64);
+    }
+  }
+  .apple-glass.awwwards-glare {
+    transition-property: background-color, border-color, box-shadow;
   }
 
   /* Pointer-tracked prismatic perimeter light border (zero React re-renders via CSS vars) */
@@ -407,4 +448,24 @@ main p { text-wrap: pretty; }
   input, textarea, select { font-size: max(16px, 1em) !important; }
   :is(button, a).rounded-full { min-height: 44px; }
   :is(button, a):active { transition-duration: 90ms; }
+}
+
+/* Keep the glass gradients and highlights without resampling the moving
+   background behind every service card during a scroll. */
+#services .apple-glass {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+@media (hover: hover) {
+  #services .awwwards-grid:has(.awwwards-card:hover) article.awwwards-card:not(:hover) {
+    filter: none;
+  }
+  /* Leave the article opacity to its entrance animation. */
+  #services .awwwards-grid:has(.awwwards-card:hover) article.awwwards-card:not(:hover) > .apple-glass {
+    opacity: .64;
+  }
+  #services .apple-glass {
+    transition-property: background-color, border-color, box-shadow, opacity;
+  }
 }
