@@ -24,6 +24,7 @@ export default function GiftOrder({
   const dialog = useRef<HTMLDialogElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const stopDust = useRef<(() => void) | undefined>(undefined)
+  const deliveryWindow = delivery + ' after we receive your advance and materials'
   const amount = (packageId === 'custom-site' ? 'From ' : '') + '₹' + price.toLocaleString('en-IN')
 
   useLayoutEffect(() => {
@@ -94,13 +95,13 @@ export default function GiftOrder({
           <div>
             <span>{occasionLabel}</span>
             <strong>{packageLabel}</strong>
-            <small>{delivery} after we receive your advance and materials</small>
+            <small>{deliveryWindow}</small>
           </div>
           <b>{amount}</b>
         </div>
         <p className="go-reply">{giftsAvailability}</p>
         <EnquiryForm kind="gift" occasion={occasion} occasionLabel={occasionLabel}
-          packageId={packageId} packageLabel={packageLabel} amount={amount} />
+          packageId={packageId} packageLabel={packageLabel} amount={amount} delivery={deliveryWindow} />
       </div>
     </dialog>,
     document.body,

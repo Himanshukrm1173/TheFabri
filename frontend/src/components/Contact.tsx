@@ -22,6 +22,7 @@ type EnquiryProps = {
   packageId: string;
   packageLabel: string;
   amount: string;
+  delivery: string;
 };
 
 export function EnquiryForm(props: EnquiryProps) {
@@ -46,6 +47,21 @@ export function EnquiryForm(props: EnquiryProps) {
   const isWebsite = gift && ['greeting', 'interactive', 'proposal-site', 'custom-site'].includes(props.packageId);
   const [tone,setTone] = useState('')
   const [requested,setRequested] = useState('')
+  const [giftDate, setGiftDate] = useState('')
+  const [withoutAI, setWithoutAI] = useState(false)
+  const ShortcutIcon = gift ? MessageCircle : PhoneCall
+  // Only include the package and explicit choices. Leave contact fields and notes private.
+  const shortcut = gift ? whatsappLink([
+    'Hi! I’d like to discuss this gift.',
+    'Occasion: ' + props.occasionLabel,
+    'Category: ' + (isWebsite ? 'Website' : props.packageId === 'image' ? 'Image' : 'Video'),
+    'Package: ' + props.packageLabel,
+    'Price: ' + props.amount,
+    'Delivery: ' + props.delivery,
+    tone && 'Style: ' + tone,
+    giftDate && 'Preferred date: ' + giftDate,
+    withoutAI && 'Please offer an option without AI.',
+  ].filter(Boolean).join('\n')) : '/support/#callback'
   const subject = gift
     ? `Hi The Fabri Gifts! I’d like a personalised gift.\nOccasion: ${props.occasionLabel}\nGift: ${props.packageLabel} (${props.amount})${tone?'\nStyle: '+tone:''}`
     : `Hi The Fabri! I’d like to discuss ${service}.`;
@@ -171,14 +187,14 @@ export function EnquiryForm(props: EnquiryProps) {
         }}>
           <a
             className="fc-callback"
-            href={gift ? '/gifts/support/#callback' : '/support/#callback'}
+            href={shortcut}
             target="_blank"
             rel="noopener"
           >
-            <span className="fc-call-icon"><PhoneCall size={18} aria-hidden="true" /></span>
+            <span className="fc-call-icon"><ShortcutIcon size={18} aria-hidden="true" /></span>
             <span>
-              <strong>Request a callback</strong>
-              <span className="fc-call-note">Leave your number here.</span>
+              <strong>{gift ? 'Chat on WhatsApp' : 'Request a callback'}</strong>
+              <span className="fc-call-note">{gift ? 'Your gift selection is prefilled.' : 'Leave your number here.'}</span>
               <span className="sr-only">Opens in a new tab</span>
             </span>
             <ArrowUpRight size={20} aria-hidden="true" />
@@ -206,7 +222,7 @@ export function EnquiryForm(props: EnquiryProps) {
                   pattern=".+@.+\..+" title="Please enter a full email address, such as name@example.com." />
               </label>
               <label>Preferred delivery date <span>(optional)</span>
-                <input defaultValue={saved.deliveryDate} name="deliveryDate" type="date" max="9999-12-31" />
+                <input defaultValue={saved.deliveryDate} name="deliveryDate" type="date" onChange={gift ? e => setGiftDate(e.currentTarget.value) : undefined} max="9999-12-31" />
               </label>
             </div>
             {gift && <div className="gift-mood">
@@ -234,7 +250,7 @@ export function EnquiryForm(props: EnquiryProps) {
           <details className="my-2 text-xs">
             <summary className="cursor-pointer">Personal photos and AI (optional)</summary>
             <p>We’ll ask separately before sending photos to an AI tool or showing your work publicly.</p>
-            <label className="flex gap-2"><input type="checkbox" name="noAI" defaultChecked={!!saved.noAI} style={{minHeight:16,width:16,height:16,padding:0}}/> Please offer an option without AI.</label>
+            <label className="flex gap-2"><input type="checkbox" name="noAI" onChange={gift ? e => setWithoutAI(e.currentTarget.checked) : undefined} defaultChecked={!!saved.noAI} style={{minHeight:16,width:16,height:16,padding:0}}/> Please offer an option without AI.</label>
           </details>
           <p id="enquiry-disclosure" role="status">
             {savingUnavailable
