@@ -28,7 +28,7 @@ interface StudioShowcaseProps {
 }
 
 const categories = [
-  { id: 'websites', label: 'Client Websites', service: 'Websites & Web Apps' },
+  { id: 'websites', label: 'Websites', service: 'Websites & Web Apps' },
   { id: 'images', label: 'AI Images', service: 'AI Images' },
   { id: 'videos', label: 'AI Videos', service: 'AI Videos' },
 ] as const;
@@ -452,7 +452,7 @@ export function StudioShowcase({ isDarkMode, onDiscussProject, portfolio, select
                 transition={{ duration: 0.72, delay: 0.1, ease: [0.19, 1, 0.22, 1] }}
                 className="text-base sm:text-lg leading-relaxed text-[#202026] dark:text-[#F2F0EA]"
               >
-                Client websites alongside our original visual and motion studies.
+                Client websites and independent website concepts, alongside our original visual and motion studies.
               </motion.p>
             </div>
             <motion.div

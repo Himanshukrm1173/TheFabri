@@ -42,6 +42,32 @@
     "featured": true
   },
   {
+    "id": "auren-concept",
+    "name": "AUREN — Studies in Light (Concept)",
+    "category": "websites",
+    "categoryLabel": "Concept website · Eyewear",
+    "vision": "An independent studio concept exploring how an eyewear collection can be experienced online through light, movement and product detail.",
+    "approach": "A cinematic introduction, interactive 3D frame inspection and lens tint comparisons connect product design with campaign storytelling.",
+    "description": "An original concept by The Fabri featuring Solaris, Obsidian and Mercury. It is a self-initiated demonstration, not a commissioned client website.",
+    "liveUrl": "https://auren-navy.vercel.app/",
+    "thumbnail": "/studio/auren-concept.webp",
+    "alt": "A model wearing AUREN amber-lens glasses",
+    "featured": false
+  },
+  {
+    "id": "veloce-v12-concept",
+    "name": "VÉLOCE V12 (Concept)",
+    "category": "websites",
+    "categoryLabel": "Concept website · Automotive",
+    "vision": "An independent studio concept imagining an immersive digital showroom for a fictional Italian hypercar.",
+    "approach": "Cinematic scenes, interactive car anatomy, a 3D design atelier and a simulated driving experience bring the concept to life.",
+    "description": "An original independent concept by The Fabri, with no brand affiliation. Vehicle specifications are fictional concept targets, not real-world performance claims.",
+    "liveUrl": "https://v-loce.onrender.com/",
+    "thumbnail": "/studio/veloce-concept.webp",
+    "alt": "A crimson fictional VÉLOCE V12 hypercar in a dark studio",
+    "featured": false
+  },
+  {
     "id": "fragrance",
     "name": "Stay a little longer.",
     "category": "images",

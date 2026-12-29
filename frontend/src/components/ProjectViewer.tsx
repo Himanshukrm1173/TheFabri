@@ -59,6 +59,7 @@ export function ProjectViewer({ projects, selected, close, discuss }: ProjectVie
   const [touring, setTouring] = useState(false);
   const [draggingCloth, setDraggingCloth] = useState(false);
   const websites = current.category === 'websites';
+  const conceptWebsite = websites && /^concept website\b/i.test(current.categoryLabel);
   const hasPhone = Boolean(websites && current.phone);
   const hasScroll = Boolean(websites && current.scroll);
   const activeMode: ViewMode = !hasPhone ? 'desktop' : viewMode;
@@ -129,7 +130,7 @@ export function ProjectViewer({ projects, selected, close, discuss }: ProjectVie
               style={{ backgroundColor: palette[1] }}
             />
             <span className="font-mono text-[10px] sm:text-xs uppercase tracking-[.12em] truncate">
-              {websites ? 'Case Study' : 'Concept Study'} · {String(index + 1).padStart(2, '0')} / {String(projects.length).padStart(2, '0')}
+              {websites && !conceptWebsite ? 'Case Study' : 'Concept Study'} · {String(index + 1).padStart(2, '0')} / {String(projects.length).padStart(2, '0')}
             </span>
             {host && (
               <span className="hidden md:inline-block font-mono text-[10px] text-white/75 tracking-wider">
@@ -328,7 +329,7 @@ export function ProjectViewer({ projects, selected, close, discuss }: ProjectVie
                 {websites ? (
                   <dl id="studio-viewer-description" className="mt-5 grid gap-4 border-t border-white/10 pt-4">
                     {[
-                      ['Client Vision', current.vision],
+                      [conceptWebsite ? 'Concept Vision' : 'Client Vision', current.vision],
                       ['Our Approach', current.approach],
                       ['Outcome & Build', current.description],
                     ].map(([title, text]) => text && (

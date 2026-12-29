@@ -73,12 +73,20 @@ test('health and portfolio respond without MongoDB', async () => {
     'https://chutti-g7ye.onrender.com/',
     'https://srikrishnahschewara.school.in/#home',
     'https://peblo.online/',
+    'https://auren-navy.vercel.app/',
+    'https://v-loce.onrender.com/',
   ]);
-  assert.equal(portfolio.count, 11);
+  assert.equal(portfolio.count, 13);
   assert.equal(new Set(portfolio.data.map(project => project.id)).size, portfolio.count);
   const sites = await (await request('/api/portfolio?category=websites')).json();
-  assert.equal(sites.count, 3);
-  assert.ok(sites.data.every(project => project.vision && project.approach && project.scroll && project.phone));
+  assert.equal(sites.count, 5);
+  assert.ok(sites.data.every(project => project.vision && project.approach));
+  const clientWebsites = sites.data.filter(project => project.featured);
+  assert.equal(clientWebsites.length, 3);
+  assert.ok(clientWebsites.every(project => project.scroll && project.phone));
+  const conceptWebsites = sites.data.filter(project => /^concept website\b/i.test(project.categoryLabel));
+  assert.equal(conceptWebsites.length, 2);
+  assert.ok(conceptWebsites.every(project => !project.featured && /concept/i.test(project.description)));
   for (const [category, count] of [['videos', 2], ['images', 6]]) {
     const concepts = await (await request('/api/portfolio?category=' + category)).json();
     assert.equal(concepts.count, count);
