@@ -77,8 +77,8 @@
 }
 .fg-page .fg-wrap { width:min(90%,1540px) }
 .fg-journey .fg-hero { grid-template-columns:48% 52%; gap:0; padding-block:4svh }
-.fg-page .fg-intro h1 { font-size:min(7.45vw,12svh,120px); letter-spacing:-.047em; line-height:.96; margin:0 0 28px }
-.fg-page .fg-intro h1 em { display:inline-block; font-size:.96em; letter-spacing:-.04em; padding-right:.1em }
+.fg-page .fg-intro h1 { font-size:min(6.6vw,12svh,110px); letter-spacing:-.02em; line-height:1.07; margin:0 0 20px }
+.fg-page .fg-intro h1 em { display:inline-block; font-size:1.04em; letter-spacing:-.015em; padding:.04em .1em .14em 0 }
 .fg-page .fg-intro p { font-size:clamp(15px,1.25vw,20px); line-height:1.55; max-width:25em; color:#e1d7d4 }
 .fg-page .fg-intro .fg-button,.fg-selection .fg-button { background:var(--fg-paper); color:#130c10; border-radius:99px; padding:17px 24px }
 .fg-page .fg-intro .fg-button:hover,.fg-selection .fg-button:hover { background:var(--fg-tint) }

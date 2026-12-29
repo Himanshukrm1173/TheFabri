@@ -59,7 +59,7 @@
   line-height: 1.65;
   max-width: 28em;
   font-size: clamp(15px, 1.2vw, 18px);
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 
 .fg-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 22px; margin-top: 28px }
@@ -349,39 +349,24 @@
 .fg-promo #fg-promo-title {
   font-family: inherit;
   font-weight: 600;
-  font-size: min(5.05vw, 4.9rem);
-  line-height: 1.04;
-  letter-spacing: -.06em;
-  margin: 1.35rem 0 1.5rem;
-}
-.fg-promo #fg-promo-title .font-serif-italic {
-  font-family: 'Cormorant Garamond', Georgia, serif;
-  font-style: italic;
-  font-weight: 700;
-  -webkit-text-stroke: 0.028em currentColor;
-  paint-order: stroke fill;
-  font-size: 1.14em;
-  line-height: 1;
+  font-size: min(5.55vw, 5.5rem);
+  line-height: 1.08;
   letter-spacing: -.02em;
-  color: #7b1427;
+  margin: 1.25rem 0;
 }
-.fg-promo #fg-promo-title .font-serif-italic span {
-  font-family: 'Cormorant Garamond', Georgia, serif;
-  font-style: italic;
-  font-weight: 700;
-  -webkit-text-stroke: 0.028em currentColor;
-  paint-order: stroke fill;
-  letter-spacing: -.02em;
-  color: #7b1427;
+.fg-promo #fg-promo-title em {
+  display: inline-block;
+  letter-spacing: -.015em;
+  padding: .04em .1em .14em 0;
 }
-.dark .fg-promo #fg-promo-title .font-serif-italic,
-.dark .fg-promo #fg-promo-title .font-serif-italic span {
-  color: #ef4053;
+.fg-promo.is-light #fg-promo-title em {
+  color: var(--fg-shade);
 }
 .fg-promo .fg-intro p {
-  max-width: 31em;
+  max-width: 28em;
   font-size: var(--reading);
-  color: color-mix(in srgb,currentColor 95%, transparent);
+  line-height: 1.55;
+  color: color-mix(in srgb,currentColor 84%, transparent);
 }
 .fg-promo .fg-formats {
   display: flex;
@@ -389,8 +374,9 @@
   gap: .8rem clamp(1rem,1.65vw,1.75rem);
   margin-top: 1.5rem;
 }
-.fg-format { display:inline-flex; align-items:center; gap:.5rem; font-size:.85rem; font-weight:500 }
-.fg-format svg { color:var(--gift-accent) }
+.fg-format { display:inline-flex; align-items:center; gap:.5rem; font-size:.9rem; font-weight:500 }
+.fg-format svg { flex:none; color:var(--fg-shade) }
+.fg-promo.is-dark .fg-format svg { color:var(--fg-tint) }
 .fg-promo .fg-actions { margin-top: 2rem; justify-content:flex-start }
 .fg-promo .fg-actions > span, .fg-promo .fg-actions strong { color:inherit }
 .fg-promo .fg-button {
@@ -423,15 +409,16 @@
 .fg-promo .fg-stage:hover .fg-replay svg { transform:rotate(-360deg) }
 @media(max-width: 960px) {
   .fg-promo .fg-hero { grid-template-columns:1fr; justify-items:start; text-align:left; gap:2rem }
-  .fg-promo #fg-promo-title { font-size:min(9.3vw,4.5rem) }
+  .fg-promo #fg-promo-title { font-size:min(12vw,4.5rem); margin:1rem 0 }
   .fg-promo .fg-intro p { margin-inline:0 }
   .fg-promo .fg-stage { max-width:28rem }
   .fg-promo .fg-formats { column-gap:1rem }
 }
 @media(max-width: 540px) {
   .fg-promo .fg-stage::before { inset:0 }
-  .fg-promo .fg-formats { display:grid; grid-template-columns:1fr .9fr 1.12fr; gap:.6rem }
-  .fg-promo .fg-format { align-items:start; flex-direction:column; font-size:clamp(.68rem,3.15vw,.78rem); text-wrap:balance }
+  .fg-promo .fg-formats { gap:.5rem 4vw; margin-top:1.125rem }
+  .fg-promo .fg-format { gap:.32rem; font-size:clamp(.75rem,3.25vw,.875rem) }
+  .fg-promo .fg-format svg { width:15px; height:15px }
   .fg-promo .fg-actions { margin-top:1.5rem }
   .fg-promo .fg-button { padding:.85rem 1rem }
   .fg-promo .fg-stage .fg-replay { bottom:-1.25rem }

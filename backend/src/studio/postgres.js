@@ -66,6 +66,12 @@ export function repository(pool) {
     conversation: id => first(`select started_at as "at", turns from fabri_private.assistant_chats
       where id=$1 and not revoked and started_at>now()-interval '90 days'`,[id]),
     async healthy() { await rows('select 1 from fabri_private.portfolio limit 1'); return true; },
+    addPageTotals(totals) {
+      return rows(`insert into fabri_private.page_totals as counts(day,channel,total)
+        select day,channel,total from jsonb_to_recordset($1::jsonb)
+        as batch(day date,channel text,total bigint) order by day,channel
+        on conflict(day,channel) do update set total=counts.total + excluded.total`, [JSON.stringify(totals)]);
+    },
     recordAnalytics(visitor, events) {
       return rows(`insert into fabri_private.analytics_events(id,visitor,channel,action,choice)
         select id,$1::uuid,channel,action,choice from jsonb_to_recordset($2::jsonb)

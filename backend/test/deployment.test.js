@@ -37,6 +37,26 @@ test('production homepage serves its JavaScript and CSS', async () => {
   }
 });
 
+test('Studio and Gifts serve the Fabri logo with PNG and browser icon fallbacks', async () => {
+  for (const path of ['/', '/gifts/', '/privacy/', '/gifts/privacy/']) {
+    const html = await (await request(path)).text();
+    const icons = [...html.matchAll(/<link rel="icon"[^>]*href="([^"]+)"/g)].map(match => match[1]);
+    for (const url of ['/favicon.ico', '/assets/favicon-32.png', '/assets/mark.svg']) {
+      assert.ok(icons.includes(url), path + ' missing ' + url);
+    }
+  }
+  const ico = await request('/favicon.ico');
+  assert.equal(ico.status, 200);
+  assert.match(ico.headers.get('content-type'), /^image\//);
+  const bytes = Buffer.from(await ico.arrayBuffer());
+  assert.deepEqual([...bytes.subarray(0, 6)], [0, 0, 1, 0, 3, 0]);
+  assert.deepEqual([bytes[6], bytes[22], bytes[38]], [16, 32, 48]);
+  const png = await request('/assets/favicon-32.png');
+  assert.equal(png.status, 200);
+  assert.match(png.headers.get('content-type'), /^image\/png/);
+  await png.body.cancel();
+});
+
 test('the gift landing page can be opened directly or shared', async () => {
   const response = await request('/gifts?occasion=proposal');
   assert.equal(response.status, 200);

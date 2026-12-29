@@ -2,7 +2,7 @@ import { useStudioMotion } from '../../utils/motion'
 import { useKnowledge } from '../../utils/assistantKnowledge'
 import { lazy, Suspense, useRef, useState } from 'react'
 import { motion, useInView } from 'framer-motion'
-import { ArrowUpRight, Film, Gift, Globe, Sparkles } from 'lucide-react'
+import { ArrowUpRight, Film, Gift, Globe, Image } from 'lucide-react'
 import prices from '../../../../backend/src/gift-prices.json'
 import { CardOrnaments, moveRim } from '../CardDecor'
 import { KineticText } from '../KineticText'
@@ -13,9 +13,9 @@ import './gifts.css'
 const GiftStage = lazy(() => import('./GiftStage'))
 
 const GIFT_HIGHLIGHTS = [
-  { label: 'Custom Portraits', icon: Sparkles },
-  { label: 'Cinema Reels', icon: Film },
-  { label: 'Bespoke Gift Sites', icon: Globe },
+  { label: 'AI images', icon: Image },
+  { label: 'Short videos', icon: Film },
+  { label: 'Websites', icon: Globe },
 ]
 
 export function GiftPromo({ isDarkMode = true }: { isDarkMode?: boolean }) {
@@ -64,15 +64,8 @@ export function GiftPromo({ isDarkMode = true }: { isDarkMode?: boolean }) {
 
           <ClipReveal delay={.06}>
             <h2 id="fg-promo-title">
-              Some Gifts Are Made.
-              <br />
-              {reduced ? (
-                <em>Some Are Felt.</em>
-              ) : (
-                <em>
-                  <KineticText text="Some Are Felt." />
-                </em>
-              )}
+              Your story,<br />
+              <em><KineticText text="their surprise." /></em>
             </h2>
           </ClipReveal>
 
@@ -82,10 +75,10 @@ export function GiftPromo({ isDarkMode = true }: { isDarkMode?: boolean }) {
             viewport={{ once: true, amount: .2 }}
             transition={{ duration: .6, delay: .14, ease: [.16, 1, .3, 1] }}
           >
-            Surprise someone you love with a custom-crafted portrait, a heartfelt cinema reel, or a bespoke digital world made exclusively for them.
+            Share a favourite photo and a&nbsp;few&nbsp;words. We’ll&nbsp;make a gift they can open on their phone.
           </motion.p>
 
-          <div className="fg-pills">
+          <div className="fg-formats">
             {GIFT_HIGHLIGHTS.map(({ label, icon: Icon }, i) => (
               <motion.span
                 key={label}
@@ -93,9 +86,9 @@ export function GiftPromo({ isDarkMode = true }: { isDarkMode?: boolean }) {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: .2 }}
                 transition={{ duration: .45, delay: .18 + i * .06, ease: [.16, 1, .3, 1] }}
-                className="fg-pill"
+                className="fg-format"
               >
-                <Icon size={13} className="opacity-80" />
+                <Icon size={17} strokeWidth={1.7} aria-hidden="true" />
                 {label}
               </motion.span>
             ))}

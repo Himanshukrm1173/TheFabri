@@ -222,12 +222,11 @@ export default function GiftsPage() {
             <div className="fg-intro">
               <ClipReveal>
                 <h1>
-                  Some Gifts<br />Are Made.
-                  <br />
-                  {reduced ? <em>Some Are Felt.</em> : <em><KineticText text="Some Are Felt." /></em>}
+                  Your story,<br />
+                  <em><KineticText text="their surprise." /></em>
                 </h1>
               </ClipReveal>
-              <p>Surprise someone you love with a custom-crafted portrait, a heartfelt cinema reel, or a website designed exclusively for them.</p>
+              <p>We’ll turn your photos and messages into a personalised AI image, short video or website.</p>
               <div className="fg-actions">
                 <MagneticPull strength={0.22}>
                   <LusionHoverSweep>

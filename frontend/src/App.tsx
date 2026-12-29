@@ -91,12 +91,18 @@ export function App() {
 
   useEffect(manageSectionRendering, []);
   useEffect(() => {
-    // The portfolio above Services adds height once its cards have loaded.
-    if (portfolio.loading || location.hash !== '#services') return;
-    const frame = requestAnimationFrame(() => {
-      document.getElementById('services')?.scrollIntoView({ behavior: 'instant', block: 'start' });
+    // Reposition deep links after the portfolio above these sections adds its cards.
+    const target = location.hash.slice(1);
+    if (portfolio.loading || (target !== 'services' && target !== 'gifts')) return;
+    let cancelled = false;
+    const frame = requestAnimationFrame(async () => {
+      // The gift invitation is below every text section. Late fonts can shift it under the banner.
+      if (target === 'gifts') await document.fonts.ready;
+      if (!cancelled && location.hash === '#' + target) {
+        document.getElementById(target)?.scrollIntoView({ behavior: 'instant', block: 'start' });
+      }
     });
-    return () => cancelAnimationFrame(frame);
+    return () => { cancelled = true; cancelAnimationFrame(frame); };
   }, [portfolio.loading]);
   useEffect(() => () => cleanupPageGravity(), []);
 

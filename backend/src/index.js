@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import mongoose from 'mongoose';
 import { giftOrderRouter } from './routes/giftOrders.js';
-import { analyticsRouter } from './routes/analytics.js';
+import { analyticsRouter, countServedPages } from './routes/analytics.js';
 import { inquiryRouter } from './routes/inquiries.js';
 import { portfolioRouter } from './routes/portfolio.js';
 import { mountStudio } from './studio/router.js';
@@ -56,6 +56,7 @@ if (existsSync(dist + 'index.html')) {
   app.use('/api', (req, res) => res.sendStatus(404));
   app.get('/studio/:name', bundledMedia);
   app.use(redirectPublicPage);
+  app.use(countServedPages());
   // Only content-hashed bundles can be cached across releases. Leave HTML,
   // private responses and range requests to the normal handlers.
   app.get(/^\/assets\/[\w.-]+-[\w-]{8,}\.(js|css)$/, (req, res, next) => {

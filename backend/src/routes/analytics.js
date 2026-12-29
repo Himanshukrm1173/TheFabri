@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import express from 'express'
 import { managed, store } from '../studio/postgres.js'
+import { pageChannel } from '../publicSite.js'
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const validId = value => typeof value === 'string' && uuid.test(value)
@@ -31,6 +32,37 @@ function validEvent(event) {
 function optedOut(req) {
   return req.get('DNT') === '1' || req.get('Sec-GPC') === '1'
 }
+
+// Count documents already sent by the server. No client event, visitor ID,
+// URL, IP address, or consent segment is part of the daily counter.
+export function countServedPages(flushMs = 10000) {
+  const clock = new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Kolkata'})
+  const pending = new Map()
+  async function flush() {
+    const totals = [...pending.values()]
+    pending.clear()
+    try { await store().addPageTotals(totals) }
+    catch { console.warn('Page totals unavailable. Skipped one batch.') }
+  }
+  function count(channel) {
+    const day = clock.format(new Date())
+    const key = day + channel
+    if (!pending.size) setTimeout(flush,flushMs).unref()
+    if (!pending.has(key)) pending.set(key,{day,channel,total:0})
+    pending.get(key).total++
+  }
+  return (req,res,next) => {
+    const channel = pageChannel(req.path)
+    if (!channel || req.method !== 'GET' || !managed() || optedOut(req)) return next()
+    const dest = req.get('Sec-Fetch-Dest')
+    if ((dest && dest !== 'document') || req.get('Purpose') || req.get('Sec-Purpose')) return next()
+    res.once('finish', () => {
+      if (res.statusCode === 200 && res.get('Content-Type')?.startsWith('text/html')) count(channel)
+    })
+    next()
+  }
+}
+
 const router = express.Router()
 const buckets = new Map()
 function permitted(ip, count) {

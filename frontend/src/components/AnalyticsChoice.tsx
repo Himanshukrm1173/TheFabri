@@ -21,7 +21,9 @@ export function AnalyticsChoice() {
   return <aside className="fa-permission" aria-label="Optional analytics">
     {disabled ? <>Analytics is off because of your browser settings.
       <button onClick={()=>setOpen(false)}>Close</button></> : <>
-      <p>{current!=='ask' && <strong>Analytics is {current}. </strong>}May we use a random browser ID for 90 days to measure visits, clicks and enquiries across both sites?</p>
+      <p>{current === 'ask'
+        ? 'Can we use analytics to improve your experience?'
+        : <>Analytics is <strong>{current}</strong> for both sites.</>}</p>
       <div>
         <a href={location.pathname.startsWith('/gifts')?'/gifts/privacy/#analytics':'/privacy/#analytics'}>Privacy</a>
         <button onClick={()=>decide(false)}>{current==='on'?'Turn off':'No thanks'}</button>

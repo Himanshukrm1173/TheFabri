@@ -5,6 +5,7 @@
   border:1px solid #fff3; border-radius:20px; box-shadow:0 4px 22px #0004;
 }
 .fa-permission div { display:flex; gap:6px;align-items:center; flex-wrap:wrap; margin-top:6px }
+.fa-permission p { text-wrap:balance }
 .fa-permission a { display:flex; align-items:center; min-height:44px; color:#edc786; text-decoration:underline; margin-right:auto }
 .fa-permission button { min-height:44px; border-radius:24px; background:#ffffff0e; padding:0 12px; font-weight:600 }
 .fa-permission button:hover,.fa-permission button:focus-visible { background:#f9f1e7; color:#66182c }
@@ -16,7 +17,12 @@ body:has(dialog[open], [role=dialog], header[data-menu-open], input:focus, texta
 /* Keep the studio slide controls and the app bar clear on first visit. */
 @media (max-width:1024px) and (min-height:491px) {
   .studio-page ~ .fa-permission { inset:calc(82px + env(safe-area-inset-top)) 0 auto }
+  .studio-page:has(~ .fa-permission) #gifts { scroll-margin-top:calc(8.75rem + env(safe-area-inset-top)) }
+}
+@media (max-width:380px) and (min-height:491px) {
+  /* The prompt wraps to two lines on narrow screens. */
+  .studio-page #gifts .fg-hero { padding-top:3.5rem }
 }
 @media (min-width:1025px) {
-  .fa-permission { left:max(76px,env(safe-area-inset-left)); right:auto; width:min(375px,34vw) }
+  .fa-permission { left:max(76px,env(safe-area-inset-left)); right:auto; width:335px }
 }

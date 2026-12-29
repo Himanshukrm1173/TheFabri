@@ -21,6 +21,11 @@ for (const path of helpPages) {
   for (const alias of [path, path.slice(0,-1), path+'index.html']) pages.set(alias,path);
 }
 
+export function pageChannel(path) {
+  const page = pages.get(path);
+  if (page) return page.startsWith('/gifts/') ? 'FG' : 'FS';
+}
+
 // Enable only after the apex certificate is live. Never move form submissions,
 // health checks, media or the private preview across origins.
 export function redirectPublicPage(req, res, next) {
