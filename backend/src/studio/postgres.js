@@ -66,6 +66,12 @@ export function repository(pool) {
     conversation: id => first(`select started_at as "at", turns from fabri_private.assistant_chats
       where id=$1 and not revoked and started_at>now()-interval '90 days'`,[id]),
     async healthy() { await rows('select 1 from fabri_private.portfolio limit 1'); return true; },
+    recordAnalytics(visitor, events) {
+      return rows(`insert into fabri_private.analytics_events(id,visitor,channel,action,choice)
+        select id,$1::uuid,channel,action,choice from jsonb_to_recordset($2::jsonb)
+        as batch(id uuid,channel text,action text,choice text)
+        on conflict(id) do nothing`, [visitor,JSON.stringify(events)]);
+    },
     async saveEnquiry(channel, { _id, receipt, emailCopy, createdAt, ...details }) {
       // A concurrent insert may commit while ON CONFLICT waits. Read the winner
       // in a separate statement with a fresh snapshot, without updating its data.

@@ -1,3 +1,4 @@
+import { analyticsVisitor } from '../utils/analytics'
 import { requestUuid } from '../utils/requestUuid'
 import { useStudioMotion } from '../utils/motion'
 import { CardOrnaments, moveRim } from '../components/CardDecor'
@@ -15,7 +16,9 @@ import { whatsappLink } from '../data/contact'
 import './reach.css'
 
 export function Links({gift=false}:{gift?:boolean}) {
-  return <div className="help-links">{(Object.keys(pages) as Page[]).map(p=><a key={p} href={pathFor(p,gift)}>{pages[p]}</a>)}</div>
+  return <div className="help-links">{(Object.keys(pages) as Page[]).map(p=><a key={p} href={pathFor(p,gift)}>{pages[p]}</a>)}
+    <button type="button" className="fa-settings" onClick={()=>window.dispatchEvent(new Event('fabri:privacy'))}>Analytics choices</button>
+  </div>
 }
 
 export function Reach({compact=false, gift=false, support=false, source='Home'}:{compact?:boolean;gift?:boolean;support?:boolean;source?:string}) {
@@ -44,7 +47,7 @@ export function Reach({compact=false, gift=false, support=false, source='Home'}:
     try {
       id.current ||= requestUuid()
       const res=await fetch(gift?'/api/gift-orders':'/api/inquiries',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(15000),
-        body:JSON.stringify({requestId:id.current,name:kind+' request',phone,
+        body:JSON.stringify({requestId:id.current,analyticsVisitor:analyticsVisitor(),name:kind+' request',phone,
           kind, method,
           message:['From '+source, 'Contact by '+method, get('reference')&&'Reference: '+get('reference'), get('message')].filter(Boolean).join('\n')})})
       const body=await res.json()

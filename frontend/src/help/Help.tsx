@@ -1,3 +1,5 @@
+import { AppNav } from '../components/AppNav'
+import { track } from '../utils/events'
 import { useKnowledge } from '../utils/assistantKnowledge'
 import { useEffect, useState } from 'react'
 import { ArrowUpRight, ArrowRight, ArrowLeft, Search, Sparkles, Gift, Link2, Minus, Plus, Mail, MessageCircle, Phone, X, Check } from 'lucide-react'
@@ -76,7 +78,7 @@ export default function Help(){
           <a href="#callback"><Phone size={18}/> Call me back</a>
           <a href={whatsappLink('Hi '+name+'! I need help with my '+(gift?'gift order.':'project.')+'\nFrom: '+source)} target="_blank" rel="noopener noreferrer"><MessageCircle size={18}/> WhatsApp</a>
           <a href={'mailto:'+email+'?subject='+encodeURIComponent(source)}><Mail size={18}/>{email}</a>
-          <button onClick={()=>setChat(true)}><Sparkles size={18}/>Ask the assistant</button>
+          <button onClick={()=>{track('nav_ai');setChat(true)}}><Sparkles size={18}/>Ask the assistant</button>
         </div>
         <p className="hc-note">Message us anytime. Our team responds as soon as possible. The assistant is available around the clock.</p>
         <div hidden={!!search.trim()}><Reach support gift={gift} source={source}/></div>
@@ -84,7 +86,7 @@ export default function Help(){
       <div className="hc-grid">
         <aside><p className="hc-kicker">Browse topics</p>
           <div className="hc-categories">{labels.map(label=><button key={label} aria-pressed={category===label} onClick={()=>{setCategory(label);setSearch('');mark('')}}>{label==='All'?'All topics':label}{category===label&&<ArrowRight size={16}/>}</button>)}</div>
-          <button className="hc-assist" onClick={()=>setChat(true)}><Sparkles size={17}/>Ask our assistant</button>
+          <button className="hc-assist" onClick={()=>{track('nav_ai');setChat(true)}}><Sparkles size={17}/>Ask our assistant</button>
         </aside>
         <section aria-label={pages[page]}>
           <div className="hc-caption"><span>{name} / {pages[page]}</span><span aria-live="polite">{visible.length} {page==='faq'?'questions':'topics'}</span></div>
@@ -103,13 +105,14 @@ export default function Help(){
               </div>
             </article>
           })}
-          {!visible.length&&<div className="hc-empty">No match here. <button onClick={()=>setSearch('')}>Clear search</button> or <button onClick={()=>setChat(true)}>ask our assistant</button>.</div>}
+          {!visible.length&&<div className="hc-empty">No match here. <button onClick={()=>setSearch('')}>Clear search</button> or <button onClick={()=>{track('nav_ai');setChat(true)}}>ask our assistant</button>.</div>}
           <div className="hc-next"><button onClick={start}>{gift?'Choose a gift':'Make an enquiry'} <ArrowUpRight size={17}/></button><a href="#callback">Request a callback</a></div>
         </section>
       </div>
       <Reach gift={gift} source={source}/>
     </main>
     <footer className="hc-wrap"><Links gift={gift}/><p>{name} · Noida, Uttar Pradesh, Delhi NCR, India</p><a href={'mailto:'+email}>{email}</a></footer>
+    {!chat && !inquiry && <AppNav page="help" onAssistant={()=>setChat(true)}/>}
     <StudioAssistant isOpen={chat} onClose={()=>setChat(false)} onSelectService={(service,draft)=>gift?start():setInquiry({service,draft})}/>
     <InquiryModal scene="cinema" isOpen={!!inquiry} initialService={inquiry?.service} initialDraft={inquiry?.draft} onClose={()=>setInquiry(undefined)}/>
   </div>

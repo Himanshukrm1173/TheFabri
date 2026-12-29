@@ -1,3 +1,4 @@
+import { track } from '../utils/events'
 import { useStudioMotion } from '../utils/motion'
 import React, { useRef, useState } from 'react';
 import {
@@ -102,7 +103,7 @@ export const ServicesTicker: React.FC<ServicesTickerProps> = ({ isDarkMode, onSe
                     <button
                       tabIndex={copyIdx === 1 ? -1 : 0}
                       aria-label={item.label}
-                      onClick={() => onSelectService(item.id)}
+                      onClick={() => {track('service_view',item.id); onSelectService(item.id)}}
                       className={`group flex min-h-11 items-center gap-2 sm:gap-2.5 transition-colors whitespace-nowrap ${
                         isDarkMode
                           ? 'text-white/80 hover:text-[#D4AF6A]'

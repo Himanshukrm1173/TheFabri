@@ -1,3 +1,4 @@
+import { track } from '../utils/events'
 import { motion } from 'framer-motion'
 
 export function AssistantLauncher({onOpen, isDarkMode, reduced}:{
@@ -5,7 +6,7 @@ export function AssistantLauncher({onOpen, isDarkMode, reduced}:{
 }) {
   return (
     <motion.button
-      onClick={onOpen}
+      onClick={()=>{track('nav_ai');onOpen()}}
       aria-haspopup="dialog"
       aria-label="Open The Fabri Assistant"
       title="The Fabri Assistant"
@@ -14,7 +15,7 @@ export function AssistantLauncher({onOpen, isDarkMode, reduced}:{
       whileHover={{ scale: 1.09 }}
       whileTap={{ scale: 0.93 }}
       transition={{ type: 'spring', stiffness: 360, damping: 22 }}
-      className={`fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 md:right-5 md:bottom-5 z-40 group w-12 h-12 md:w-14 md:h-14 rounded-full flex items-center justify-center shadow-2xl border transition-colors duration-300 ${
+      className={`assistant-orb fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 md:right-5 md:bottom-5 z-40 group w-12 h-12 md:w-14 md:h-14 rounded-full flex items-center justify-center shadow-2xl border transition-colors duration-300 ${
         isDarkMode
           ? 'bg-[#121216] border-white/15 text-white shadow-black/60'
           : 'bg-white border-black/10 text-[#111111] shadow-black/15'

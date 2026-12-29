@@ -1,3 +1,4 @@
+import { track } from '../utils/events'
 import { ServiceMotion } from './ServiceMotion'
 import { ServiceStudy } from './ServiceStudy'
 import { useStudioMotion } from '../utils/motion'
@@ -195,6 +196,7 @@ const ServiceCard: React.FC<ServiceCardProps> = ({
                   event.preventDefault();
                   const hash = event.currentTarget.hash;
                   if (location.hash !== hash) history.pushState(null, '', hash);
+                  track('service_view', service.id);
                   onShowCategory(category);
                 }}
               >
@@ -207,6 +209,7 @@ const ServiceCard: React.FC<ServiceCardProps> = ({
                 aria-controls={`${id}-details`}
                 aria-expanded={expanded}
                 onClick={() => {
+                  if (!expanded) track('service_view', service.id);
                   setExpanded(true);
                   const details = document.getElementById(`${id}-details`);
                   requestAnimationFrame(() => {
@@ -229,7 +232,10 @@ const ServiceCard: React.FC<ServiceCardProps> = ({
             type="button"
             aria-expanded={expanded}
             aria-controls={`${id}-details`}
-            onClick={() => setExpanded(open => !open)}
+            onClick={() => {
+              if (!expanded) track('service_view', service.id);
+              setExpanded(open => !open);
+            }}
             className={`flex w-full items-center justify-between gap-3 py-3.5 text-sm font-semibold focus-visible:outline-offset-2 ${accent}`}
           >
             What We Create<span className="sr-only"> for {service.title}</span>
@@ -363,7 +369,10 @@ export const ServicesBento: React.FC<ServicesBentoProps> = ({ isDarkMode, onSele
                     isDarkMode={isDarkMode}
                     category={category}
                     onShowCategory={onShowCategory}
-                    onSelect={() => onSelectService(service.title)}
+                    onSelect={() => {
+                      track('service_selected', service.id);
+                      onSelectService(service.title);
+                    }}
                   />
                 </ScrollDepthLayer>
               );

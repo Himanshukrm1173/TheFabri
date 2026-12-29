@@ -1,3 +1,4 @@
+import { analyticsVisitor } from '../utils/analytics'
 import { requestUuid } from '../utils/requestUuid'
 import {track} from '../utils/events'
 import { History } from '../help/History'
@@ -132,7 +133,7 @@ export function EnquiryForm(props: EnquiryProps) {
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
         keepalive: true,
-        body: JSON.stringify({ requestId: requestId.current, name, phone, email, message, deliveryDate, acceptedTerms: fields.has("terms"), noAI:fields.has("noAI"), ...selection }),
+        body: JSON.stringify({ requestId: requestId.current, analyticsVisitor: analyticsVisitor(), name, phone, email, message, deliveryDate, acceptedTerms: fields.has("terms"), noAI:fields.has("noAI"), ...selection }),
       });
       if (response.status === 503 && !gift) setSavingUnavailable(true);
       if (gift && response.status === 409 && (await response.json()).code === 'PRICE_CHANGED') {
@@ -188,6 +189,8 @@ export function EnquiryForm(props: EnquiryProps) {
           <a
             className="fc-callback"
             href={shortcut}
+            data-gift-package={gift ? props.packageId : undefined}
+            onClick={gift ? undefined : () => track('callback_open')}
             target="_blank"
             rel="noopener"
           >
@@ -228,7 +231,7 @@ export function EnquiryForm(props: EnquiryProps) {
             {gift && <div className="gift-mood">
               <strong>Choose a style (optional)</strong>
               <div>{['Romantic','Playful','Minimal','Cinematic'].map(style=>
-                <button key={style} type="button" aria-pressed={tone===style} onClick={()=>{setTone(tone===style?'':style);track('gift_style');edit()}}>{style}</button>)}</div>
+                <button key={style} type="button" aria-pressed={tone===style} onClick={()=>{setTone(tone===style?'':style);if (tone!==style) track('gift_style',style.toLowerCase());edit()}}>{style}</button>)}</div>
               {tone && <p key={tone} data-tone={tone}>{props.occasionLabel} · {tone}</p>}
             </div>}
             <label>{automation ? 'What would you like to automate?' : gift ? 'Gift details' : 'Project details'}

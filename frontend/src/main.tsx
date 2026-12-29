@@ -1,3 +1,7 @@
+import { listen, pageView } from './utils/analytics'
+import { AnalyticsChoice } from './components/AnalyticsChoice'
+import './components/InstallApp'
+import { track } from './utils/events'
 import { motionReduced } from './utils/motion'
 import React, { lazy, Suspense, useEffect, useState } from 'react'
 import { MotionConfig, motion } from 'framer-motion'
@@ -51,6 +55,9 @@ export function RootRouter() {
   const gifts = isGiftsRoute(pathname)
   const help = isHelpRoute(pathname)
 
+  useEffect(listen, [])
+  useEffect(() => pageView(pathname), [pathname])
+
   useEffect(() => {
     if (!help) applyRouteMeta(gifts)
   }, [gifts, help])
@@ -61,10 +68,10 @@ export function RootRouter() {
     let current = location.pathname
     let generation = 0
     let timer = 0
-    const navigate = async (nextPath: string, push: boolean) => {
+    const navigate = async (nextPath: string, push: boolean, hash = '') => {
       const request = ++generation
       window.clearTimeout(timer)
-      if (push) history.pushState(null, '', nextPath)
+      if (push) history.pushState(null, '', nextPath + hash)
       if (isGiftsRoute(nextPath) === isGiftsRoute(current) && isStudioRoute(nextPath) === isStudioRoute(current)) {
         setPhase('idle')
         current = nextPath
@@ -123,23 +130,43 @@ export function RootRouter() {
     const onClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return
       const anchor = (e.target as HTMLElement | null)?.closest('a')
-      if (!anchor || anchor.target === '_blank' || anchor.hasAttribute('download')) return
+      if (!anchor || anchor.hasAttribute('download')) return
+      if (anchor.matches('a[href^="https://wa.me/"]')) {
+        // Never read or report the prefilled message, recipient or contact fields.
+        track('whatsapp_open', anchor.dataset.giftPackage)
+        return
+      }
+      if (anchor.target === '_blank') return
+      if (!anchor.closest('.fabri-dock')) {
+        const href = anchor.getAttribute('href')
+        if (href === '/gifts/' || href === '/gifts') track('nav_gifts')
+        if (href === '#services' || href === '/#services') track('nav_services')
+        if (href === '#home' || href === '/') track('nav_home')
+        if (href === '#callback') track('callback_open')
+        if (href === '#occasions' || href === '#packages' || href === '#how-it-works' || href === '#work' || href === '#pricing') {
+          track('section_open',href.slice(1))
+        }
+      }
       let url: URL
       try {
         url = new URL(anchor.href, location.href)
       } catch {
         return
       }
-      if (url.origin !== location.origin || url.hash) return
+      if (url.origin !== location.origin) return
+      // Keep native anchors on the current page. Use the studio transition from Gifts.
+      const toServices = isGiftsRoute(location.pathname) && isStudioRoute(url.pathname) && url.hash === '#services'
+      if (url.hash && !toServices) return
       if (!isStudioRoute(location.pathname) && !isGiftsRoute(location.pathname)) return
       if (!isGiftsRoute(url.pathname) && !isStudioRoute(url.pathname)) return
       if (url.pathname === location.pathname) {
         e.preventDefault()
-        window.scrollTo({ top: 0, behavior: 'smooth' })
+        if (location.hash) history.replaceState(history.state, '', location.pathname + location.search)
+        window.scrollTo({ top: 0, behavior: motionReduced() ? 'instant' : 'smooth' })
         return
       }
       e.preventDefault()
-      navigate(url.pathname, true)
+      navigate(url.pathname, true, url.hash)
     }
 
     window.addEventListener('popstate', onPopState)
@@ -159,6 +186,7 @@ export function RootRouter() {
       <MotionConfig reducedMotion="user">
         <Suspense fallback={<div className="min-h-screen bg-[#09090B]" />}>
           <Page />
+          <AnalyticsChoice />
         </Suspense>
         {phase === 'loading' && (
           <div role="status" className="fixed inset-x-0 top-0 z-[220] h-0.5 bg-[#D4AF6A] pointer-events-none">

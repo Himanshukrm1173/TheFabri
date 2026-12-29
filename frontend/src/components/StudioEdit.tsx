@@ -43,7 +43,7 @@ export function StudioEdit({enquire}:{enquire:(service:string,draft:string)=>voi
       <small>Websites for small businesses</small>
       <div className="edit-choices" role="group" aria-label="What do you want from your website?">
         {goals.map(({label},i)=>
-          <button key={label} aria-pressed={plan===i} onClick={()=>{choose(i);track('plan_selected')}}>
+          <button key={label} aria-pressed={plan===i} onClick={()=>{choose(i);track('plan_selected',label.toLowerCase())}}>
             {label}
             {plan===i && <motion.span aria-hidden="true" layoutId="plan-line" transition={transition}/>}
           </button>)}

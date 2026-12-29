@@ -1,3 +1,6 @@
+import { AppNav } from '../AppNav'
+import { InstallApp } from '../InstallApp'
+import { track } from '../../utils/events'
 import { useStudioMotion } from '../../utils/motion'
 import { Links, Reach } from '../../help/Reach'
 import { useKnowledge } from '../../utils/assistantKnowledge'
@@ -158,6 +161,7 @@ export default function GiftsPage() {
   ]
 
   function select(next: Occasion) {
+    track('occasion_selected', next.id)
     setUnboxing(n => n + 1)
     setOccasion(next)
     const url = new URL(location.href)
@@ -306,7 +310,10 @@ export default function GiftsPage() {
                       data-count={items.length}
                     >
                       {items.map(currentPackage).map(item => (
-                        <GiftCard key={item.id} item={item} price={priceFor(item.id)} choose={() => setOrder({...item,price:priceFor(item.id)})} />
+                        <GiftCard key={item.id} item={item} price={priceFor(item.id)} choose={() => {
+                          track('gift_selected', item.id)
+                          setOrder({...item,price:priceFor(item.id)})
+                        }} />
                       ))}
                     </motion.div>
                   </AnimatePresence>
@@ -333,7 +340,7 @@ export default function GiftsPage() {
 
 
           <GiftGuide />
-          <div className="help-home"><Reach gift source="Gift options"/><div className="text-center pt-6"><button className="inline-flex items-center justify-center min-h-[44px] px-4" onClick={()=>setChat(true)}>Ask our assistant ↗</button></div></div>
+          <div className="help-home"><Reach gift source="Gift options"/><div className="text-center pt-6"><button className="inline-flex items-center justify-center min-h-[44px] px-4" onClick={()=>{track('nav_ai');setChat(true)}}>Ask our assistant ↗</button></div></div>
         </main>
       </div>
 
@@ -342,9 +349,11 @@ export default function GiftsPage() {
         <a href={linkedInUrl} target="_blank" rel="noopener noreferrer">LinkedIn</a>
         <a href={instagramUrl} target="_blank" rel="noopener noreferrer">Instagram</a>
         <a href="#top">Back to top <ArrowUp size={15} /></a>
+        <InstallApp/>
         <Links gift/>
       </footer>
 
+      {!chat && !order && <AppNav page="gifts" onAssistant={()=>setChat(true)}/>}
       {!chat && !order && <AssistantLauncher onOpen={()=>setChat(true)} isDarkMode reduced={reduced}/>}
       <StudioAssistant isOpen={chat} onClose={()=>setChat(false)} onSelectService={()=>{setChat(false);document.getElementById('packages')?.scrollIntoView()}}/>
       {order && (

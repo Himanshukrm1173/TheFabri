@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import mongoose from 'mongoose';
 import { giftOrderRouter } from './routes/giftOrders.js';
+import { analyticsRouter } from './routes/analytics.js';
 import { inquiryRouter } from './routes/inquiries.js';
 import { portfolioRouter } from './routes/portfolio.js';
 import { mountStudio } from './studio/router.js';
@@ -22,6 +23,7 @@ const startStudio = mountStudio(app);
 
 // Both private forms use same-origin JSON posts and bounded body parsers.
 app.use('/api/inquiries', inquiryRouter);
+app.use('/api/analytics', analyticsRouter);
 app.use('/api/gift-orders', giftOrderRouter);
 
 // Middlewares

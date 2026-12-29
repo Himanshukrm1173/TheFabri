@@ -1,3 +1,4 @@
+import { InstallApp } from './InstallApp'
 import { useStudioMotion } from '../utils/motion'
 import { Links } from '../help/Reach'
 import { servicesData } from '../data/services';
@@ -736,6 +737,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenTalk }) => {
               </li>
               <li className="max-w-xs leading-relaxed">{studioAvailability}</li>
               <li><a href="#callback">Request a callback</a></li><li><Links/></li>
+              <li className="empty:hidden"><InstallApp/></li>
             </ul>
           </div>
         </div>

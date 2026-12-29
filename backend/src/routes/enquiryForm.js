@@ -1,3 +1,4 @@
+import { recordConversion } from './analytics.js';
 import { randomUUID } from 'node:crypto';
 import { managed, store } from '../studio/postgres.js';
 import express from 'express';
@@ -89,6 +90,10 @@ export function enquiryForm(Model, prefix, parseSelection, priceFields = () => (
 
     // Only the winning insert has this receipt. A retry, even while SMTP is
     // pending, never sends a second copy or changes the original price.
+    if (receipt === saved.receipt && fields.kind !== 'Support') {
+      // An unavailable analytics table must never block an enquiry.
+      void recordConversion(req,prefix).catch(() => {});
+    }
     let emailCopy = saved.emailCopy;
     if (mail && receipt === saved.receipt) {
       emailCopy = await sendEnquiryCopy(mail, saved);

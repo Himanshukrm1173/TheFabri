@@ -1,0 +1,22 @@
+.fa-permission {
+  position:fixed; z-index:43; inset:auto 0 max(16px,var(--app-bottom,16px));
+  width:min(410px,calc(100% - 24px)); margin:auto; padding:14px 16px 8px;
+  background:#1c191d; color:#fff7ef; font:500 13px/1.45 Inter,system-ui,sans-serif;
+  border:1px solid #fff3; border-radius:20px; box-shadow:0 4px 22px #0004;
+}
+.fa-permission div { display:flex; gap:6px;align-items:center; flex-wrap:wrap; margin-top:6px }
+.fa-permission a { display:flex; align-items:center; min-height:44px; color:#edc786; text-decoration:underline; margin-right:auto }
+.fa-permission button { min-height:44px; border-radius:24px; background:#ffffff0e; padding:0 12px; font-weight:600 }
+.fa-permission button:hover,.fa-permission button:focus-visible { background:#f9f1e7; color:#66182c }
+.help-links .fa-settings { min-height:44px; font:inherit; color:inherit }
+body:has(dialog[open], [role=dialog], header[data-menu-open], input:focus, textarea:focus, select:focus) .fa-permission { display:none }
+@media(max-width:365px){.fa-permission{padding:12px 12px 6px; font-size:12px}.fa-permission button{padding:0 8px}}
+@media(max-height:490px){.fa-permission{inset:8px 0 auto}}
+
+/* Keep the studio slide controls and the app bar clear on first visit. */
+@media (max-width:1024px) and (min-height:491px) {
+  .studio-page ~ .fa-permission { inset:calc(82px + env(safe-area-inset-top)) 0 auto }
+}
+@media (min-width:1025px) {
+  .fa-permission { left:max(76px,env(safe-area-inset-left)); right:auto; width:min(375px,34vw) }
+}

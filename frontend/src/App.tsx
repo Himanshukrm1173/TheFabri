@@ -1,3 +1,5 @@
+import { track } from './utils/events'
+import { AppNav } from './components/AppNav'
 import { manageSectionRendering } from './utils/sectionRendering'
 import { StudioEdit } from './components/StudioEdit'
 import { motionReduced, useStudioMotion } from './utils/motion'
@@ -88,6 +90,14 @@ export function App() {
   }, []);
 
   useEffect(manageSectionRendering, []);
+  useEffect(() => {
+    // The portfolio above Services adds height once its cards have loaded.
+    if (portfolio.loading || location.hash !== '#services') return;
+    const frame = requestAnimationFrame(() => {
+      document.getElementById('services')?.scrollIntoView({ behavior: 'instant', block: 'start' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [portfolio.loading]);
   useEffect(() => () => cleanupPageGravity(), []);
 
   const scrollToContact = (service?: string, draft = '') => {
@@ -138,8 +148,8 @@ export function App() {
       {/* Floating Glass Navigation */}
       <Navbar
         isDarkMode={isDarkMode}
-        onOpenTalk={() => scrollToContact()}
-        onOpenAssistant={() => setAssistantOpen(true)}
+        onOpenTalk={() => {track('enquiry_open');scrollToContact()}}
+        onOpenAssistant={() => {track('nav_ai');setAssistantOpen(true)}}
         onLogoClick={scene.id === 'cinema' ? triggerPageGravity : undefined}
       />
 
@@ -148,7 +158,7 @@ export function App() {
         <Hero
           slideIndex={heroSlideIndex}
           onSlideIndexChange={selectScene}
-          onExploreServices={scrollToServices}
+          onExploreServices={() => {track('nav_services');scrollToServices()}}
         />
 
         {/* 2. Services Ticker Ribbon Bar */}
@@ -209,7 +219,7 @@ export function App() {
       </main>
 
       {/* Luxury Studio Footer */}
-      <Footer isDarkMode={isDarkMode} onOpenTalk={() => scrollToContact()} />
+      <Footer isDarkMode={isDarkMode} onOpenTalk={() => {track('enquiry_open');scrollToContact()}} />
 
       {/* Interactive Modals */}
       <StudioAssistant
@@ -226,6 +236,7 @@ export function App() {
         onClose={() => { setInquiryOpen(false); setEnquiryDraft(''); }}
       />
 
+      {!assistantOpen && !inquiryOpen && <AppNav page="studio" onAssistant={()=>setAssistantOpen(true)}/>}
       {!assistantOpen && !inquiryOpen && <AssistantLauncher onOpen={()=>setAssistantOpen(true)} isDarkMode={isDarkMode} reduced={!!reduced}/>}
     </div>
     </MotionConfig>
