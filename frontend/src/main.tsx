@@ -1,3 +1,4 @@
+import { syncSearch } from './search'
 import { listen, pageView } from './utils/analytics'
 import { AnalyticsChoice } from './components/AnalyticsChoice'
 import './components/InstallApp'
@@ -29,20 +30,10 @@ function isHelpRoute(path: string) {
 }
 
 function applyRouteMeta(gifts: boolean) {
+  syncSearch(gifts)
   if (gifts) {
-    document.title = 'The Fabri Gifts — Personalised AI images, videos and surprise websites'
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#09090B')
-    document.querySelector('meta[name="description"]')?.setAttribute(
-      'content',
-      'Create a personalised digital gift for a birthday, proposal, festival or any occasion.'
-    )
     document.documentElement.classList.add('dark')
-  } else {
-    document.title = 'The Fabri | Websites, AI Images, AI Videos & Automation'
-    document.querySelector('meta[name="description"]')?.setAttribute(
-      'content',
-      'We build custom websites, create AI images and videos, design UI/UX and brand identities, and automate everyday business tasks.'
-    )
   }
 }
 
@@ -153,7 +144,7 @@ export function RootRouter() {
       } catch {
         return
       }
-      if (url.origin !== location.origin) return
+      if (url.origin !== location.origin || url.search) return
       // Keep native anchors on the current page. Use the studio transition from Gifts.
       const toServices = isGiftsRoute(location.pathname) && isStudioRoute(url.pathname) && url.hash === '#services'
       if (url.hash && !toServices) return

@@ -1,6 +1,6 @@
 import { useStudioMotion } from '../utils/motion';
 import React from 'react';
-import { motion } from 'framer-motion';
+import { motion, useInView } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
 import { MagneticPull, LusionHoverSweep } from './NoomoMotion';
 import { RollingText } from './LandoMotion';
@@ -19,10 +19,18 @@ export const WorkPreview: React.FC<WorkPreviewProps> = ({
   projects,
   onViewPortfolio,
 }) => {
-  const reduced = useStudioMotion();
   const cards = projects.filter(p => p.category === 'websites' && p.featured && p.liveUrl).slice(0, 3);
   if (!cards.length) return null;
 
+  return <PreviewCards cards={cards} isDarkMode={isDarkMode} onViewPortfolio={onViewPortfolio} />;
+};
+
+// Projects arrive asynchronously. Attach the observer only once the grid exists.
+function PreviewCards({ cards, isDarkMode, onViewPortfolio }: Omit<WorkPreviewProps, 'projects'> & { cards: Project[] }) {
+  const reduced = useStudioMotion();
+  // The 8:5 frame reserves its space while the original images wait offscreen.
+  const pairs = React.useRef<HTMLDivElement>(null);
+  const nearby = useInView(pairs, { once: true, margin: '280px 0px' });
   return (
     <section
       aria-labelledby="preview-heading"
@@ -80,7 +88,7 @@ export const WorkPreview: React.FC<WorkPreviewProps> = ({
           </motion.div>
         </div>
 
-        <div className="preview-pairs">
+        <div ref={pairs} className="preview-pairs">
           {cards.map((card, index) => (
             <motion.article
               key={card.id}
@@ -100,14 +108,14 @@ export const WorkPreview: React.FC<WorkPreviewProps> = ({
                 className="preview-link"
               >
                 <div className="preview-image">
-                  <AdaptiveCloth
+                  {nearby && <AdaptiveCloth
                     project={card}
                     index={index}
                     reduced={reduced}
                     framed
                     aspect={1.6}
                     className="w-full h-full"
-                  />
+                  />}
                 </div>
                 <div className="preview-caption">
                   <div>

@@ -93,7 +93,7 @@ export function App() {
   useEffect(() => {
     // Reposition deep links after the portfolio above these sections adds its cards.
     const target = location.hash.slice(1);
-    if (portfolio.loading || (target !== 'services' && target !== 'gifts')) return;
+    if (portfolio.loading || !['services', 'gifts', 'work'].includes(target)) return;
     let cancelled = false;
     const frame = requestAnimationFrame(async () => {
       // The gift invitation is below every text section. Late fonts can shift it under the banner.

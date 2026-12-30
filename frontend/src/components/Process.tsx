@@ -397,7 +397,7 @@ export const Process: React.FC<ProcessProps> = ({ isDarkMode }) => {
               if (videoSrc === '/studio/train-portrait.mp4') setVideoSrc(VIDEO_720P);
             }}
             style={{ transform: 'translateZ(0)' }}
-            poster={POSTER_URL}
+            poster={reduced || videoSrc ? POSTER_URL : undefined}
             muted
             playsInline
             preload="auto"

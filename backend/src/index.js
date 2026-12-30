@@ -11,6 +11,7 @@ import { inquiryRouter } from './routes/inquiries.js';
 import { portfolioRouter } from './routes/portfolio.js';
 import { mountStudio } from './studio/router.js';
 import { chatRouter } from './routes/chat.js';
+import { missingPage } from './missingPage.js';
 import { redirectPublicPage } from './publicSite.js';
 
 dotenv.config();
@@ -59,10 +60,10 @@ if (existsSync(dist + 'index.html')) {
   app.use(countServedPages());
   // Only content-hashed bundles can be cached across releases. Leave HTML,
   // private responses and range requests to the normal handlers.
-  app.get(/^\/assets\/[\w.-]+-[\w-]{8,}\.(js|css)$/, (req, res, next) => {
+  app.get(/^\/assets\/(?:[\w.-]+-[\w-]{8,}\.(?:js|css)|card-tap\.wav)$/, (req, res, next) => {
     const file = req.path.slice(1);
     if (!existsSync(dist + file)) return next();
-    res.set('Cache-Control', 'public, max-age=31536000, immutable');
+    if (!file.endsWith('.wav')) res.set('Cache-Control', 'public, max-age=31536000, immutable');
     res.vary('Accept-Encoding');
     if (req.headers.range || !req.headers['accept-encoding']) return next();
     const encoding = req.acceptsEncodings('br', 'gzip', 'identity');
@@ -70,14 +71,18 @@ if (existsSync(dist + 'index.html')) {
     if (encoding === 'identity') return next();
     const compressed = file + (encoding === 'br' ? '.br' : '.gz');
     if (!existsSync(dist + compressed)) return next();
-    res.type(file.endsWith('.css') ? 'text/css' : 'application/javascript');
+    res.type(file.endsWith('.wav') ? 'audio/wav' : file.endsWith('.css') ? 'text/css' : 'application/javascript');
     res.set('Content-Encoding', encoding);
     res.sendFile(compressed, { root: dist, acceptRanges: false });
   });
   app.use(express.static(dist));
-  app.get('*', (req, res, next) => {
-    if (!req.accepts('html') || req.path.includes('.')) return next();
-    res.sendFile('index.html', { root: dist });
+  app.use((req, res) => {
+    res.status(404).set({ 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store' });
+    const document = ['GET', 'HEAD'].includes(req.method) && req.accepts('html') &&
+      !/^\/(?:assets|studio|private)(?:\/|$)/i.test(req.path) &&
+      !/\.(?!html?\/?$)[^/]+$/i.test(req.path);
+    if (!document) return res.type('text').send('Not Found');
+    res.type('html').send(missingPage(req.path.startsWith('/gifts/')));
   });
 } else {
   app.get('/', (req, res) => res.send('THE FABRI Digital Creative Agency API is running.'));

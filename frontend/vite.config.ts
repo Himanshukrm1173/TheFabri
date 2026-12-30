@@ -1,3 +1,4 @@
+import { searchHtml } from './searchHtml'
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -30,8 +31,9 @@ export default defineConfig({
     // exactly the bytes written to disk, after those rewrites have finished.
     writeBundle({ dir }, bundle) {
       if (!dir) return
-      for (const { fileName } of Object.values(bundle)) {
-        if (!/\.(js|css)$/.test(fileName)) continue
+      // Include the interaction sound without changing its decoded samples.
+      for (const { fileName } of [...Object.values(bundle), {fileName: 'assets/card-tap.wav'}]) {
+        if (!/\.(js|css|wav)$/.test(fileName)) continue
         const path = join(dir, fileName)
         const data = readFileSync(path)
         if (data.length < 1024) continue
@@ -44,21 +46,17 @@ export default defineConfig({
     enforce: 'post',
     transformIndexHtml: {
       order: 'pre',
-      handler: html => html.replaceAll('__STUDIO_ORIGIN__', origin),
+      handler(html, ctx) {
+        const path = ctx.originalUrl?.split('?')[0] || ctx.path
+        const help = helpPages.find(route => [route, route.slice(0,-1), route+'index.html'].includes(path))
+        return searchHtml(html, origin, help || (path.startsWith('/gifts/') ? '/gifts/' : '/'))
+      },
     },
     generateBundle(_, bundle) {
       const template = bundle['index.html']
       if (template?.type !== 'asset') this.error('Missing website template')
       for (const path of helpPages) {
-        const name = path.startsWith('/gifts/') ? 'The Fabri Gifts' : 'The Fabri'
-        const labels = { faq:'FAQ', support:'Support', terms:'Terms &amp; Conditions', privacy:'Privacy Policy' }
-        const title = labels[path.split('/').at(-2) as keyof typeof labels]+' | '+name
-        const source = String(template.source)
-          .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g,'')
-          .replaceAll(origin+'/"', origin+path+'"')
-          .replace(/<title>.*?<\/title>/, '<title>'+title+'</title>')
-          .replace(/((?:og:|twitter:)title" content=")[^"]+/g, '$1'+title)
-          .replace(/(description" content=")[^"]+/g, '$1'+title+' — Get answers and contact our team.')
+        const source = searchHtml(String(template.source), origin, path)
         this.emitFile({type:'asset',fileName:path.slice(1)+'index.html',source})
       }
       for (const [fileName, source] of Object.entries(crawlFiles)) {

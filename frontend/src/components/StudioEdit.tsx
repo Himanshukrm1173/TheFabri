@@ -72,7 +72,7 @@ export function StudioEdit({enquire}:{enquire:(service:string,draft:string)=>voi
         {playing ? <video onPlay={()=>track('film_play')} controls autoPlay muted playsInline poster={path+'frame-a.webp'} src={path+'film.mp4'} onEnded={()=>play(false)}/> :
           <button onClick={()=>play(true)} aria-label={'Play '+title}>
             <AnimatePresence initial={false}>
-              <motion.img key={index} alt="" src={path+'frame-a.webp'}
+              <motion.img loading="lazy" decoding="async" key={index} alt="" src={path+'frame-a.webp'}
                 initial={reduced?false:{clipPath:'inset(0 100% 0 0)',scale:1.09}}
                 animate={{clipPath:'inset(0 0% 0 0)',scale:1}}
                 exit={{opacity:0}} transition={transition}/>

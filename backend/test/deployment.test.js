@@ -64,10 +64,35 @@ test('the gift landing page can be opened directly or shared', async () => {
   assert.equal(new URL(response.url).searchParams.get('occasion'), 'proposal');
 });
 
-test('SPA navigation falls back to HTML but unknown assets and APIs return 404', async () => {
+test('legacy portfolio link reaches Studio and preserves attribution', async () => {
+  const shortcut = await request('/work?utm_source=sample', {redirect:'manual'});
+  assert.equal(shortcut.headers.get('location'), '/?utm_source=sample#work');
   assert.match(await (await request('/work')).text(), /<title>The Fabri/);
-  for (const path of ['/api/missing', '/assets/missing.js']) {
-    assert.equal((await request(path)).status, 404);
+});
+
+test('unknown public pages return brand-specific 404s without analytics or homepage metadata', async () => {
+  for (const path of ['/missing-page/', '/gifts/missing-page/', '/missing.html']) {
+    const response = await request(path+'?q=private-example',{redirect:'manual'});
+    assert.equal(response.status,404);
+    assert.equal(response.headers.get('x-robots-tag'),'noindex');
+    assert.equal(response.headers.get('cache-control'),'no-store');
+    const html = await response.text();
+    assert.match(html, /<h1>Page not found<\/h1>/);
+    assert.doesNotMatch(html,/canonical|private-example|<script/);
+    const home = path.startsWith('/gifts/') ? '/gifts/' : '/';
+    assert.ok(html.includes('href="'+home+'support/"'));
+    for (const link of ['/', '/gifts/', home+'support/']) assert.ok(html.includes('href="'+link+'"'));
+    const head = await request(path,{method:'HEAD'});
+    assert.equal(head.status,404);
+    assert.equal(await head.text(),'');
+  }
+});
+
+test('missing assets, non-HTML and API requests do not get branded pages', async () => {
+  for (const path of ['/api/missing', '/assets/missing.js', '/studio/missing.mp4', '/assets/unknown']) {
+    const response = await request(path);
+    assert.equal(response.status, 404);
+    assert.doesNotMatch(await response.text(), /<h1>Page not found/);
   }
 });
 
@@ -345,6 +370,22 @@ test('immutable bundles negotiate Brotli or Gzip while HTML stays revalidatable'
     assert.match(asset.headers.get('vary'), /Accept-Encoding/i);
     assert.equal(await asset.text(), original);
   }
+});
+
+test('card sound stays byte-identical, revalidatable and seekable', async () => {
+  const url = '/assets/card-tap.wav';
+  const original = readFileSync(new URL('../../frontend/dist' + url, import.meta.url));
+  for (const encoding of ['br', 'gzip', 'identity']) {
+    const audio = await request(url, {headers:{'Accept-Encoding':encoding}});
+    assert.equal(audio.headers.get('content-encoding'), encoding === 'identity' ? null : encoding);
+    assert.match(audio.headers.get('content-type'), /^audio\//);
+    assert.doesNotMatch(audio.headers.get('cache-control') || '', /immutable/);
+    assert.deepEqual(Buffer.from(await audio.arrayBuffer()), original);
+  }
+  const part = await request(url, {headers:{Range:'bytes=0-15','Accept-Encoding':'br'}});
+  assert.equal(part.status, 206);
+  assert.equal(part.headers.get('content-encoding'), null);
+  assert.deepEqual(Buffer.from(await part.arrayBuffer()), original.subarray(0,16));
 });
 
 test('every compressed JS and CSS asset matches the final build byte for byte', () => {
